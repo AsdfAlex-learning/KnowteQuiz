@@ -19,7 +19,11 @@
     </span>
 
     <!-- Question text -->
-    <h2 class="text-sm font-medium text-[var(--text-primary)] leading-relaxed quiz-md" v-html="renderedQuestion"></h2>
+    <h2
+      v-mermaid
+      class="text-sm font-medium text-[var(--text-primary)] leading-relaxed quiz-md"
+      v-html="renderedQuestion"
+    ></h2>
 
     <!-- Options (for choice questions) -->
     <div v-if="question.options.length > 0" class="space-y-2">
@@ -43,6 +47,7 @@ import OptionCard from './OptionCard.vue';
 import type { OptionState } from './OptionCard.vue';
 import { correctChoiceLetters } from '@/utils/answer';
 import { renderQuizMarkdown } from '@/utils/markdown';
+import { vMermaid } from '@/directives/mermaidDirective';
 
 const props = defineProps<{
   question: QuizQuestion;

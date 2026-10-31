@@ -62,6 +62,7 @@
           <div v-if="currentQuestion.explanation" class="bg-[var(--bg-base)] rounded-lg p-3">
             <p class="text-xs text-[var(--text-muted)] mb-1">{{ t('quiz.explanation') }}</p>
             <div
+              v-mermaid
               class="text-sm text-[var(--text-secondary)] leading-relaxed quiz-md"
               v-html="renderedExplanation"
             ></div>
@@ -164,6 +165,7 @@ import { useMistakeStore } from '@/stores/mistakes';
 import { useSettingsStore } from '@/stores/settings';
 import { useI18n } from '@/composables/useI18n';
 import { renderQuizMarkdown } from '@/utils/markdown';
+import { vMermaid } from '@/directives/mermaidDirective';
 import QuestionCard from './QuestionCard.vue';
 import AnswerInput from './AnswerInput.vue';
 import ReasoningInput from './ReasoningInput.vue';

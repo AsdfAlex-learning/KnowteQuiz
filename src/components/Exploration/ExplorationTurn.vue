@@ -4,7 +4,11 @@
       <p class="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-faint)]">
         {{ conceptTitle }}
       </p>
-      <div class="quiz-md text-[var(--text-sm)] text-[var(--text-primary)] leading-relaxed" v-html="questionHtml"></div>
+      <div
+        v-mermaid
+        class="quiz-md text-[var(--text-sm)] text-[var(--text-primary)] leading-relaxed"
+        v-html="questionHtml"
+      ></div>
     </div>
 
     <div v-if="group.answer" class="flex justify-end">
@@ -31,6 +35,7 @@
       </p>
       <div
         v-if="group.result.feedback_md"
+        v-mermaid
         class="quiz-md text-[var(--text-sm)] text-[var(--text-secondary)] leading-relaxed"
         v-html="feedbackHtml"
       ></div>
@@ -42,6 +47,7 @@
 import { computed } from 'vue';
 import { useI18n } from '@/composables/useI18n';
 import { renderQuizMarkdown } from '@/utils/markdown';
+import { vMermaid } from '@/directives/mermaidDirective';
 import type { TurnGroup } from '@/types/exploration';
 
 const props = defineProps<{

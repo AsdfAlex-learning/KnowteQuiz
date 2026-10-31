@@ -40,6 +40,7 @@
             {{ whiteboard.title }}
           </p>
           <div
+            v-mermaid
             class="quiz-md text-[var(--text-sm)] text-[var(--text-primary)] leading-relaxed"
             v-html="renderedWhiteboard"
           ></div>
@@ -72,6 +73,7 @@ import { computed } from 'vue';
 import { useExplorationStore } from '@/stores/exploration';
 import { useI18n } from '@/composables/useI18n';
 import { renderQuizMarkdown } from '@/utils/markdown';
+import { vMermaid } from '@/directives/mermaidDirective';
 
 const explorationStore = useExplorationStore();
 const { t } = useI18n();

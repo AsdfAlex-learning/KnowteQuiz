@@ -186,6 +186,7 @@
             </span>
           </div>
           <div
+            v-mermaid
             class="quiz-md text-[var(--text-sm)] text-[var(--text-primary)] leading-relaxed"
             v-html="currentQuestionHtml"
           ></div>
@@ -259,6 +260,7 @@ import { computed, ref } from 'vue';
 import { useExplorationStore } from '@/stores/exploration';
 import { useI18n } from '@/composables/useI18n';
 import { renderQuizMarkdown } from '@/utils/markdown';
+import { vMermaid } from '@/directives/mermaidDirective';
 import type { Concept } from '@/types/exploration';
 import DomainConfirm from './DomainConfirm.vue';
 import ExplorationGraph from './ExplorationGraph.vue';

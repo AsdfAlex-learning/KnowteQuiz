@@ -4,6 +4,7 @@ import type { ThemeConfig } from '@/types/settings';
 import { isTauri, convertFileSrc } from '@/services/tauri';
 import { clampBlur } from '@/utils/glass';
 import { findThemePreset, paletteCssVars } from '@/utils/themes';
+import { rerenderMermaidIn } from '@/utils/mermaidRenderer';
 
 const CSS_VAR_BG_BASE = '--bg-base';
 const CSS_VAR_ACCENT_PURPLE = '--accent-purple';
@@ -92,6 +93,7 @@ export function useTheme() {
     const theme = settingsStore.settings.theme_config;
     if (!theme) return;
     applyThemeToRoot(theme);
+    void rerenderMermaidIn();
   }
 
   onMounted(() => {

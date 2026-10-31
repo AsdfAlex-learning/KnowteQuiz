@@ -12,7 +12,7 @@
       >
         {{ letter }}
       </span>
-      <div class="text-sm leading-relaxed min-w-0 quiz-md" :class="textClasses" v-html="renderedText"></div>
+      <div v-mermaid class="text-sm leading-relaxed min-w-0 quiz-md" :class="textClasses" v-html="renderedText"></div>
     </div>
   </button>
 </template>
@@ -20,6 +20,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { renderQuizMarkdown } from '@/utils/markdown';
+import { vMermaid } from '@/directives/mermaidDirective';
 
 export type OptionState = 'default' | 'selected' | 'correct' | 'incorrect';
 
