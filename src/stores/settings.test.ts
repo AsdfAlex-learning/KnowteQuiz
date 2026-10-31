@@ -5,16 +5,10 @@ import * as settingsService from '../services/settings';
 import * as quizService from '../services/quiz';
 import { defaultSettings } from '../utils/defaults';
 
-vi.mock('../services/settings', () => ({
-  getSettings: vi.fn(),
-  saveSettings: vi.fn(),
-  testConnection: vi.fn(),
-  backupData: vi.fn(),
-  getDataStatus: vi.fn(),
-  restoreLatestBackup: vi.fn(),
-  openDataDir: vi.fn(),
-  saveMediaBytes: vi.fn(),
-}));
+vi.mock('../services/settings', async () => {
+  const { settingsServiceMock } = await import('../test/mocks');
+  return settingsServiceMock();
+});
 
 vi.mock('../services/quiz', () => ({
   cleanupSessions: vi.fn(),

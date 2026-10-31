@@ -6,16 +6,15 @@ import { useExplorationStore } from '@/stores/exploration';
 import { useLayoutStore } from '@/stores/layout';
 import type { NoteTreeNode } from '@/types/note';
 
-vi.mock('@/services/note', () => ({
-  selectFolder: vi.fn(),
-  scanNotes: vi.fn(),
-  readNote: vi.fn(),
-}));
+vi.mock('@/services/note', async () => {
+  const { noteServiceMock } = await import('@/test/mocks');
+  return noteServiceMock();
+});
 
-vi.mock('@/services/settings', () => ({
-  getSettings: vi.fn(),
-  saveSettings: vi.fn(),
-}));
+vi.mock('@/services/settings', async () => {
+  const { settingsServiceMock } = await import('@/test/mocks');
+  return settingsServiceMock();
+});
 
 function noteNode(overrides: Partial<NoteTreeNode> = {}): NoteTreeNode {
   return {

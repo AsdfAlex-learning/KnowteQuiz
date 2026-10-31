@@ -36,14 +36,15 @@ vi.mock('@/services/tauri', () => ({
   isTauri: () => false,
 }));
 
-vi.mock('@/services/note', () => ({
-  readNote: vi.fn(),
-}));
+vi.mock('@/services/note', async () => {
+  const { noteServiceMock } = await import('@/test/mocks');
+  return noteServiceMock();
+});
 
-vi.mock('@/services/settings', () => ({
-  getSettings: vi.fn(),
-  saveSettings: vi.fn(),
-}));
+vi.mock('@/services/settings', async () => {
+  const { settingsServiceMock } = await import('@/test/mocks');
+  return settingsServiceMock();
+});
 
 describe('MarkdownRenderer', () => {
   beforeEach(() => {

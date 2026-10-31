@@ -5,10 +5,10 @@ import { useSettingsStore } from './settings';
 import * as settingsService from '../services/settings';
 import { defaultSettings } from '../utils/defaults';
 
-vi.mock('../services/settings', () => ({
-  getSettings: vi.fn(),
-  saveSettings: vi.fn(),
-}));
+vi.mock('../services/settings', async () => {
+  const { settingsServiceMock } = await import('../test/mocks');
+  return settingsServiceMock();
+});
 
 describe('layout store', () => {
   beforeEach(() => {

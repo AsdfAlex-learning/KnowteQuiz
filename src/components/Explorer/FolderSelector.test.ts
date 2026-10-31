@@ -13,15 +13,15 @@ vi.mock('@/services/tauri', () => ({
   webStream: vi.fn(),
 }));
 
-vi.mock('@/services/note', () => ({
-  selectFolder: vi.fn(),
-  scanNotes: vi.fn().mockResolvedValue([]),
-}));
+vi.mock('@/services/note', async () => {
+  const { noteServiceMock } = await import('@/test/mocks');
+  return noteServiceMock({ scanNotes: vi.fn().mockResolvedValue([]) });
+});
 
-vi.mock('@/services/settings', () => ({
-  getSettings: vi.fn(),
-  saveSettings: vi.fn().mockResolvedValue(true),
-}));
+vi.mock('@/services/settings', async () => {
+  const { settingsServiceMock } = await import('@/test/mocks');
+  return settingsServiceMock({ saveSettings: vi.fn().mockResolvedValue(true) });
+});
 
 vi.mock('@/composables/useI18n', () => ({
   useI18n: () => ({ t: (key: string) => key }),

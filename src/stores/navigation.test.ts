@@ -8,16 +8,15 @@ import * as noteService from '../services/note';
 import * as settingsService from '../services/settings';
 import { defaultSettings } from '../utils/defaults';
 
-vi.mock('../services/note', () => ({
-  selectFolder: vi.fn(),
-  scanNotes: vi.fn(),
-  readNote: vi.fn(),
-}));
+vi.mock('../services/note', async () => {
+  const { noteServiceMock } = await import('../test/mocks');
+  return noteServiceMock();
+});
 
-vi.mock('../services/settings', () => ({
-  getSettings: vi.fn(),
-  saveSettings: vi.fn(),
-}));
+vi.mock('../services/settings', async () => {
+  const { settingsServiceMock } = await import('../test/mocks');
+  return settingsServiceMock();
+});
 
 describe('navigation store', () => {
   beforeEach(() => {

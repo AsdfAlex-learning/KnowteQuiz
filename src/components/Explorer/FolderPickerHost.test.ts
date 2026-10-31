@@ -5,9 +5,10 @@ import FolderPickerHost from './FolderPickerHost.vue';
 import { closeFolderPicker, openFolderPicker } from '@/composables/useFolderPicker';
 import { listDirectories } from '@/services/note';
 
-vi.mock('@/services/note', () => ({
-  listDirectories: vi.fn(),
-}));
+vi.mock('@/services/note', async () => {
+  const { noteServiceMock } = await import('@/test/mocks');
+  return noteServiceMock();
+});
 
 const listing = {
   path: '/root',
