@@ -1,4 +1,6 @@
-export { convertFileSrc, invoke } from '@tauri-apps/api/core';
+import { convertFileSrc, invoke } from '@tauri-apps/api/core';
+
+export { convertFileSrc, invoke };
 
 declare global {
   interface Window {
@@ -8,6 +10,31 @@ declare global {
 
 export function isTauri(): boolean {
   return typeof window !== 'undefined' && window.__TAURI_INTERNALS__ !== undefined;
+}
+
+export interface EventStreamSpec<E, A = Record<string, unknown>> {
+  command: string;
+  args: A;
+  path: string;
+  body: unknown;
+  dispatch: (msg: E) => void;
+  signal?: AbortSignal;
+}
+
+/**
+ * Dual-runtime event stream: Tauri Channel invoke or web SSE. The Tauri side
+ * resolves to the command's return value; the web side resolves to undefined
+ * (the backend has no separate return channel for streams).
+ */
+export async function runEventStream<E, R = void>(spec: EventStreamSpec<E>): Promise<R | undefined> {
+  if (isTauri()) {
+    const { Channel } = await import('@tauri-apps/api/core');
+    const channel = new Channel<E>();
+    channel.onmessage = spec.dispatch;
+    return invoke<R>(spec.command, { ...spec.args, onEvent: channel });
+  }
+  await webStream<E>(spec.path, spec.body, spec.dispatch, spec.signal);
+  return undefined;
 }
 
 export async function webStream<T>(

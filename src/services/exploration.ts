@@ -9,7 +9,7 @@ import type {
   ImportExplorationRequest,
   KnowledgeGraph,
 } from '../types/exploration';
-import { invoke, isTauri, webStream } from './tauri';
+import { runEventStream } from './tauri';
 import { apiCall, jsonPost } from './http';
 
 export interface StreamOptions {
@@ -79,15 +79,14 @@ export async function startExplorationStream(
   handlers: ExplorationStreamHandlers,
   options: StreamOptions = {}
 ): Promise<void> {
-  const path = `/api/exploration/sessions/${encodeURIComponent(sessionId)}/start`;
-  if (isTauri()) {
-    const { Channel } = await import('@tauri-apps/api/core');
-    const channel = new Channel<ExplorationStreamEvent>();
-    channel.onmessage = (msg) => dispatchExplorationEvent(msg, handlers);
-    await invoke('exploration_start_stream', { sessionId, onEvent: channel });
-    return;
-  }
-  await webStream<ExplorationStreamEvent>(path, {}, (msg) => dispatchExplorationEvent(msg, handlers), options.signal);
+  await runEventStream<ExplorationStreamEvent>({
+    command: 'exploration_start_stream',
+    args: { sessionId },
+    path: `/api/exploration/sessions/${encodeURIComponent(sessionId)}/start`,
+    body: {},
+    dispatch: (msg) => dispatchExplorationEvent(msg, handlers),
+    signal: options.signal,
+  });
 }
 
 export async function confirmExplorationDomains(
@@ -96,24 +95,14 @@ export async function confirmExplorationDomains(
   handlers: ExplorationStreamHandlers,
   options: StreamOptions = {}
 ): Promise<void> {
-  const path = `/api/exploration/sessions/${encodeURIComponent(sessionId)}/domains`;
-  if (isTauri()) {
-    const { Channel } = await import('@tauri-apps/api/core');
-    const channel = new Channel<ExplorationStreamEvent>();
-    channel.onmessage = (msg) => dispatchExplorationEvent(msg, handlers);
-    await invoke('exploration_confirm_domains', {
-      sessionId,
-      request,
-      onEvent: channel,
-    });
-    return;
-  }
-  await webStream<ExplorationStreamEvent>(
-    path,
-    request,
-    (msg) => dispatchExplorationEvent(msg, handlers),
-    options.signal
-  );
+  await runEventStream<ExplorationStreamEvent>({
+    command: 'exploration_confirm_domains',
+    args: { sessionId, request },
+    path: `/api/exploration/sessions/${encodeURIComponent(sessionId)}/domains`,
+    body: request,
+    dispatch: (msg) => dispatchExplorationEvent(msg, handlers),
+    signal: options.signal,
+  });
 }
 
 export function nextExplorationQuestion(sessionId: string): Promise<ExplorationSession> {

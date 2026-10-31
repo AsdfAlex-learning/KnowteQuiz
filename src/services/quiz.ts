@@ -7,7 +7,7 @@ import type {
   BlindSpot,
   DiagnosisRound,
 } from '../types';
-import { invoke, isTauri, webStream } from './tauri';
+import { runEventStream } from './tauri';
 import { createLocalId } from '../utils/id';
 import { apiCall } from './http';
 
@@ -54,14 +54,14 @@ export async function generateQuiz(
   options: StreamOptions = {}
 ): Promise<void> {
   const handlers: QuizEventHandlers = { onPhase, onChunk, onDone, onError };
-  if (isTauri()) {
-    const { Channel } = await import('@tauri-apps/api/core');
-    const channel = new Channel<QuizEvent>();
-    channel.onmessage = (msg) => dispatchQuizEvent(msg, handlers);
-    await invoke('generate_quiz', { params, onEvent: channel });
-  } else {
-    await webStream<QuizEvent>('/api/quiz/generate', params, (msg) => dispatchQuizEvent(msg, handlers), options.signal);
-  }
+  await runEventStream<QuizEvent>({
+    command: 'generate_quiz',
+    args: { params },
+    path: '/api/quiz/generate',
+    body: params,
+    dispatch: (msg) => dispatchQuizEvent(msg, handlers),
+    signal: options.signal,
+  });
 }
 
 export async function submitAnswerAdvanced(
@@ -78,23 +78,18 @@ export async function submitAnswerAdvanced(
   options: StreamOptions = {}
 ): Promise<string> {
   const handlers: DiagnosisEventHandlers = { onPhase, onInitial, onFollowUp, onReport, onError };
-  if (isTauri()) {
-    const { Channel } = await import('@tauri-apps/api/core');
-    const channel = new Channel<DiagnosisEvent>();
-    channel.onmessage = (msg) => dispatchDiagnosisEvent(msg, handlers);
-    return invoke<string>('submit_answer_advanced', {
+  const sessionId = createLocalId('web');
+  const tauriSessionId = await runEventStream<DiagnosisEvent, string>({
+    command: 'submit_answer_advanced',
+    args: {
       question,
       correctAnswer: correct_answer,
       userAnswer: user_answer,
       userReasoning: user_reasoning,
       notePath: note_path,
-      onEvent: channel,
-    });
-  }
-  const sessionId = createLocalId('web');
-  await webStream<DiagnosisEvent>(
-    '/api/quiz/diagnose',
-    {
+    },
+    path: '/api/quiz/diagnose',
+    body: {
       session_id: sessionId,
       question,
       correct_answer,
@@ -102,10 +97,10 @@ export async function submitAnswerAdvanced(
       user_reasoning,
       note_path,
     },
-    (msg) => dispatchDiagnosisEvent(msg, handlers),
-    options.signal
-  );
-  return sessionId;
+    dispatch: (msg) => dispatchDiagnosisEvent(msg, handlers),
+    signal: options.signal,
+  });
+  return tauriSessionId ?? sessionId;
 }
 
 export async function diagnoseFollowUp(
@@ -118,21 +113,14 @@ export async function diagnoseFollowUp(
   options: StreamOptions = {}
 ): Promise<void> {
   const handlers: DiagnosisEventHandlers = { onPhase, onInitial: () => {}, onFollowUp, onReport, onError };
-  if (isTauri()) {
-    const { Channel } = await import('@tauri-apps/api/core');
-    const channel = new Channel<DiagnosisEvent>();
-    channel.onmessage = (msg) => dispatchDiagnosisEvent(msg, handlers);
-    await invoke('diagnose_follow_up', { sessionId, userReply, onEvent: channel });
-  } else {
-    await webStream<DiagnosisEvent>(
-      `/api/quiz/diagnose/${sessionId}/follow_up`,
-      {
-        user_reply: userReply,
-      },
-      (msg) => dispatchDiagnosisEvent(msg, handlers),
-      options.signal
-    );
-  }
+  await runEventStream<DiagnosisEvent>({
+    command: 'diagnose_follow_up',
+    args: { sessionId, userReply },
+    path: `/api/quiz/diagnose/${encodeURIComponent(sessionId)}/follow_up`,
+    body: { user_reply: userReply },
+    dispatch: (msg) => dispatchDiagnosisEvent(msg, handlers),
+    signal: options.signal,
+  });
 }
 
 export function generateDiagnosisReport(sessionId: string): Promise<DiagnosisReport> {

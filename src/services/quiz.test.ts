@@ -3,11 +3,21 @@ import { cleanupSessions, diagnoseFollowUp, generateDiagnosisReport, generateQui
 import { webStream } from './tauri';
 import type { QuizStreamParams } from '../types/quiz';
 
-vi.mock('./tauri', () => ({
-  isTauri: () => false,
-  invoke: vi.fn(),
-  webStream: vi.fn(),
-}));
+vi.mock('./tauri', async () => {
+  const actual = await vi.importActual<typeof import('./tauri')>('./tauri');
+  const webStream = vi.fn();
+  const runEventStream = vi.fn(async (spec: import('./tauri').EventStreamSpec<unknown>) => {
+    await webStream(spec.path, spec.body, spec.dispatch, spec.signal);
+    return undefined;
+  });
+  return {
+    ...actual,
+    isTauri: () => false,
+    invoke: vi.fn(),
+    webStream,
+    runEventStream,
+  };
+});
 
 describe('quiz service', () => {
   afterEach(() => {
