@@ -61,11 +61,10 @@
           <!-- Explanation after submit -->
           <div v-if="currentQuestion.explanation" class="bg-[var(--bg-base)] rounded-lg p-3">
             <p class="text-xs text-[var(--text-muted)] mb-1">{{ t('quiz.explanation') }}</p>
-            <div
-              v-mermaid
-              class="text-sm text-[var(--text-secondary)] leading-relaxed quiz-md"
-              v-html="renderedExplanation"
-            ></div>
+            <MarkdownContent
+              class="text-sm text-[var(--text-secondary)] leading-relaxed"
+              :content="currentQuestion.explanation"
+            />
           </div>
 
           <button
@@ -164,8 +163,7 @@ import { useReaderStore } from '@/stores/reader';
 import { useMistakeStore } from '@/stores/mistakes';
 import { useSettingsStore } from '@/stores/settings';
 import { useI18n } from '@/composables/useI18n';
-import { renderQuizMarkdown } from '@/utils/markdown';
-import { vMermaid } from '@/directives/mermaidDirective';
+import MarkdownContent from '@/components/common/MarkdownContent.vue';
 import QuestionCard from './QuestionCard.vue';
 import AnswerInput from './AnswerInput.vue';
 import ReasoningInput from './ReasoningInput.vue';
@@ -204,10 +202,6 @@ const generatingLabel = computed(() => {
   if (phase === 'parsing_response') return t('quiz.phase_parsing');
   return t('quiz.generating');
 });
-
-const renderedExplanation = computed(() =>
-  currentQuestion.value ? renderQuizMarkdown(currentQuestion.value.explanation) : ''
-);
 
 // Record activity when quiz completes (for streak tracking)
 watch(

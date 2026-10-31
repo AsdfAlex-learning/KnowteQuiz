@@ -39,11 +39,10 @@
           <p v-if="whiteboard.title" class="text-[var(--text-xs)] font-medium text-[var(--text-secondary)]">
             {{ whiteboard.title }}
           </p>
-          <div
-            v-mermaid
-            class="quiz-md text-[var(--text-sm)] text-[var(--text-primary)] leading-relaxed"
-            v-html="renderedWhiteboard"
-          ></div>
+          <MarkdownContent
+            class="text-[var(--text-sm)] text-[var(--text-primary)] leading-relaxed"
+            :content="whiteboard.content_md"
+          />
         </div>
         <div
           v-else
@@ -72,15 +71,13 @@
 import { computed } from 'vue';
 import { useExplorationStore } from '@/stores/exploration';
 import { useI18n } from '@/composables/useI18n';
-import { renderQuizMarkdown } from '@/utils/markdown';
-import { vMermaid } from '@/directives/mermaidDirective';
+import MarkdownContent from '@/components/common/MarkdownContent.vue';
 
 const explorationStore = useExplorationStore();
 const { t } = useI18n();
 
 const session = computed(() => explorationStore.session);
 const whiteboard = computed(() => explorationStore.currentWhiteboard);
-const renderedWhiteboard = computed(() => (whiteboard.value ? renderQuizMarkdown(whiteboard.value.content_md) : ''));
 
 const statusLabel = computed(() => {
   switch (session.value?.status) {

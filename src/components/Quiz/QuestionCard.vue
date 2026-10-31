@@ -19,11 +19,9 @@
     </span>
 
     <!-- Question text -->
-    <h2
-      v-mermaid
-      class="text-sm font-medium text-[var(--text-primary)] leading-relaxed quiz-md"
-      v-html="renderedQuestion"
-    ></h2>
+    <h2 class="text-sm font-medium text-[var(--text-primary)] leading-relaxed">
+      <MarkdownContent :content="question.question" />
+    </h2>
 
     <!-- Options (for choice questions) -->
     <div v-if="question.options.length > 0" class="space-y-2">
@@ -44,10 +42,9 @@
 import { computed } from 'vue';
 import type { QuizQuestion } from '@/types/quiz';
 import OptionCard from './OptionCard.vue';
+import MarkdownContent from '@/components/common/MarkdownContent.vue';
 import type { OptionState } from './OptionCard.vue';
 import { correctChoiceLetters } from '@/utils/answer';
-import { renderQuizMarkdown } from '@/utils/markdown';
-import { vMermaid } from '@/directives/mermaidDirective';
 
 const props = defineProps<{
   question: QuizQuestion;
@@ -62,8 +59,6 @@ defineEmits<{
 }>();
 
 const progressPercent = computed(() => (props.total > 0 ? ((props.currentIndex + 1) / props.total) * 100 : 0));
-
-const renderedQuestion = computed(() => renderQuizMarkdown(props.question.question));
 
 const typeBadgeClass = computed(() => {
   switch (props.question.question_type) {

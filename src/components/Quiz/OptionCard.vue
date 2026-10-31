@@ -12,15 +12,14 @@
       >
         {{ letter }}
       </span>
-      <div v-mermaid class="text-sm leading-relaxed min-w-0 quiz-md" :class="textClasses" v-html="renderedText"></div>
+      <MarkdownContent class="text-sm leading-relaxed min-w-0" :class="textClasses" :content="text" />
     </div>
   </button>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { renderQuizMarkdown } from '@/utils/markdown';
-import { vMermaid } from '@/directives/mermaidDirective';
+import MarkdownContent from '@/components/common/MarkdownContent.vue';
 
 export type OptionState = 'default' | 'selected' | 'correct' | 'incorrect';
 
@@ -34,8 +33,6 @@ const props = defineProps<{
 defineEmits<{
   select: [];
 }>();
-
-const renderedText = computed(() => renderQuizMarkdown(props.text));
 
 const optionClasses = computed(() => {
   switch (props.state) {

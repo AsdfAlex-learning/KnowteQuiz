@@ -7,11 +7,7 @@
       <span class="text-xs font-medium text-[var(--accent-purple)]">{{ spot.tag }}</span>
     </div>
 
-    <div
-      v-mermaid
-      class="text-xs text-[var(--text-secondary)] leading-relaxed quiz-md"
-      v-html="renderedDescription"
-    ></div>
+    <MarkdownContent class="text-xs text-[var(--text-secondary)] leading-relaxed" :content="spot.description" />
 
     <div v-if="spot.note_reference" class="bg-[var(--bg-base)] rounded-md px-2.5 py-1.5">
       <p class="text-[11px] text-[var(--text-faint)] italic">
@@ -21,11 +17,7 @@
 
     <div v-if="spot.suggestion" class="flex items-start gap-1.5">
       <span class="text-[var(--accent-green)] text-xs mt-0.5">&rarr;</span>
-      <div
-        v-mermaid
-        class="text-xs text-[var(--accent-green)] leading-relaxed quiz-md"
-        v-html="renderedSuggestion"
-      ></div>
+      <MarkdownContent class="text-xs text-[var(--accent-green)] leading-relaxed" :content="spot.suggestion" />
     </div>
   </div>
 </template>
@@ -33,15 +25,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { BlindSpot } from '@/types/diagnosis';
-import { renderQuizMarkdown } from '@/utils/markdown';
-import { vMermaid } from '@/directives/mermaidDirective';
+import MarkdownContent from '@/components/common/MarkdownContent.vue';
 
 const props = defineProps<{
   spot: BlindSpot;
 }>();
-
-const renderedDescription = computed(() => renderQuizMarkdown(props.spot.description));
-const renderedSuggestion = computed(() => (props.spot.suggestion ? renderQuizMarkdown(props.spot.suggestion) : ''));
 
 const severityClass = computed(() => {
   switch (props.spot.severity) {

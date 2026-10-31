@@ -9,7 +9,7 @@
       <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-2">
         {{ t('quiz.diagnosis_report') }}
       </h3>
-      <div v-mermaid class="text-sm text-[var(--text-primary)] leading-relaxed quiz-md" v-html="renderedSummary"></div>
+      <MarkdownContent class="text-sm text-[var(--text-primary)] leading-relaxed" :content="report.summary" />
     </div>
 
     <!-- Overall level -->
@@ -40,7 +40,7 @@
           class="flex items-start gap-2 text-sm text-[var(--text-secondary)]"
         >
           <span class="text-[var(--accent-purple)] mt-0.5 text-xs">{{ i + 1 }}.</span>
-          <span v-mermaid class="quiz-md" v-html="renderQuizMarkdown(step)"></span>
+          <MarkdownContent :content="step" />
         </li>
       </ul>
     </div>
@@ -52,8 +52,7 @@ import { computed } from 'vue';
 import { useI18n } from '@/composables/useI18n';
 import type { DiagnosisReport } from '@/types/diagnosis';
 import DiagnosisReportCard from './DiagnosisReportCard.vue';
-import { renderQuizMarkdown } from '@/utils/markdown';
-import { vMermaid } from '@/directives/mermaidDirective';
+import MarkdownContent from '@/components/common/MarkdownContent.vue';
 
 const { t } = useI18n();
 
@@ -62,8 +61,6 @@ const props = defineProps<{
   noteTitle?: string | null;
   notePath?: string | null;
 }>();
-
-const renderedSummary = computed(() => renderQuizMarkdown(props.report.summary));
 
 const levelClass = computed(() => {
   switch (props.report.overall_level) {

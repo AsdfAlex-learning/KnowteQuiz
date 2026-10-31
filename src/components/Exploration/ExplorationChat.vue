@@ -185,11 +185,10 @@
               {{ t('exploration.hint_label') }}
             </span>
           </div>
-          <div
-            v-mermaid
-            class="quiz-md text-[var(--text-sm)] text-[var(--text-primary)] leading-relaxed"
-            v-html="currentQuestionHtml"
-          ></div>
+          <MarkdownContent
+            class="text-[var(--text-sm)] text-[var(--text-primary)] leading-relaxed"
+            :content="currentGroup.question.prompt_md"
+          />
           <AsideBubble v-for="aside in asidesAt(activeIndex)" :key="aside.id" :aside="aside" />
           <ExplorationComposer :busy="explorationStore.thinking" />
         </div>
@@ -259,8 +258,7 @@
 import { computed, ref } from 'vue';
 import { useExplorationStore } from '@/stores/exploration';
 import { useI18n } from '@/composables/useI18n';
-import { renderQuizMarkdown } from '@/utils/markdown';
-import { vMermaid } from '@/directives/mermaidDirective';
+import MarkdownContent from '@/components/common/MarkdownContent.vue';
 import type { Concept } from '@/types/exploration';
 import DomainConfirm from './DomainConfirm.vue';
 import ExplorationGraph from './ExplorationGraph.vue';
@@ -292,10 +290,6 @@ function asidesAt(index: number) {
   if (explorationStore.isReplaying && explorationStore.skipAsides) return [];
   return asides.value.filter((aside) => aside.group_index === index);
 }
-
-const currentQuestionHtml = computed(() =>
-  currentGroup.value ? renderQuizMarkdown(currentGroup.value.question.prompt_md) : ''
-);
 
 const uncovered = computed<Concept[]>(() => {
   const current = session.value;

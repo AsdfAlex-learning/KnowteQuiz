@@ -4,11 +4,10 @@
       <p class="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-faint)]">
         {{ conceptTitle }}
       </p>
-      <div
-        v-mermaid
-        class="quiz-md text-[var(--text-sm)] text-[var(--text-primary)] leading-relaxed"
-        v-html="questionHtml"
-      ></div>
+      <MarkdownContent
+        class="text-[var(--text-sm)] text-[var(--text-primary)] leading-relaxed"
+        :content="group.question.prompt_md"
+      />
     </div>
 
     <div v-if="group.answer" class="flex justify-end">
@@ -33,12 +32,11 @@
         <span class="font-medium">{{ t('exploration.hint_label') }}:</span>
         {{ group.result.hint }}
       </p>
-      <div
+      <MarkdownContent
         v-if="group.result.feedback_md"
-        v-mermaid
-        class="quiz-md text-[var(--text-sm)] text-[var(--text-secondary)] leading-relaxed"
-        v-html="feedbackHtml"
-      ></div>
+        class="text-[var(--text-sm)] text-[var(--text-secondary)] leading-relaxed"
+        :content="group.result.feedback_md"
+      />
     </div>
   </div>
 </template>
@@ -46,8 +44,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from '@/composables/useI18n';
-import { renderQuizMarkdown } from '@/utils/markdown';
-import { vMermaid } from '@/directives/mermaidDirective';
+import MarkdownContent from '@/components/common/MarkdownContent.vue';
 import type { TurnGroup } from '@/types/exploration';
 
 const props = defineProps<{
@@ -56,9 +53,6 @@ const props = defineProps<{
 }>();
 
 const { t } = useI18n();
-
-const questionHtml = computed(() => renderQuizMarkdown(props.group.question.prompt_md));
-const feedbackHtml = computed(() => (props.group.result ? renderQuizMarkdown(props.group.result.feedback_md) : ''));
 
 const verdictLabel = computed(() => {
   switch (props.group.result?.verdict) {
