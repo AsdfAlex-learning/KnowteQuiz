@@ -7,70 +7,37 @@ import type {
   Settings,
 } from '../types/settings';
 import { invoke, isTauri } from './tauri';
-import { throwHttpError, parseJsonResponse } from './http';
+import { apiCall, jsonPost, parseJsonResponse, throwHttpError } from './http';
 
-export async function getSettings(): Promise<Settings> {
-  if (isTauri()) {
-    return invoke<Settings>('get_settings');
-  }
-  const res = await fetch('/api/settings');
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<Settings>(res);
+export function getSettings(): Promise<Settings> {
+  return apiCall({ command: 'get_settings', path: '/api/settings' });
 }
 
-export async function saveSettings(settings: Settings): Promise<boolean> {
-  if (isTauri()) {
-    return invoke<boolean>('save_settings', { settings });
-  }
-  const res = await fetch('/api/settings', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(settings),
-  });
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<boolean>(res);
+export function saveSettings(settings: Settings): Promise<boolean> {
+  return apiCall({ command: 'save_settings', args: { settings }, path: '/api/settings', init: jsonPost(settings) });
 }
 
-export async function testConnection(llm?: LlmConfig): Promise<ConnectionTestResult> {
+export function testConnection(llm?: LlmConfig): Promise<ConnectionTestResult> {
   // A provided llm probes an edited-but-unsaved config; omitting it probes
   // the saved settings (both runtimes treat a null field the same way).
-  if (isTauri()) {
-    return invoke<ConnectionTestResult>('test_connection', { llm: llm ?? null });
-  }
-  const res = await fetch('/api/test-connection', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ llm: llm ?? null }),
+  return apiCall({
+    command: 'test_connection',
+    args: { llm: llm ?? null },
+    path: '/api/test-connection',
+    init: jsonPost({ llm: llm ?? null }),
   });
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<ConnectionTestResult>(res);
 }
 
-export async function backupData(): Promise<DataBackupResult> {
-  if (isTauri()) {
-    return invoke<DataBackupResult>('backup_data');
-  }
-  const res = await fetch('/api/data/backup', { method: 'POST' });
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<DataBackupResult>(res);
+export function backupData(): Promise<DataBackupResult> {
+  return apiCall({ command: 'backup_data', path: '/api/data/backup', init: { method: 'POST' } });
 }
 
-export async function getDataStatus(): Promise<DataStatus> {
-  if (isTauri()) {
-    return invoke<DataStatus>('get_data_status');
-  }
-  const res = await fetch('/api/data/status');
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<DataStatus>(res);
+export function getDataStatus(): Promise<DataStatus> {
+  return apiCall({ command: 'get_data_status', path: '/api/data/status' });
 }
 
-export async function restoreLatestBackup(): Promise<DataRestoreResult> {
-  if (isTauri()) {
-    return invoke<DataRestoreResult>('restore_latest_backup');
-  }
-  const res = await fetch('/api/data/restore-latest', { method: 'POST' });
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<DataRestoreResult>(res);
+export function restoreLatestBackup(): Promise<DataRestoreResult> {
+  return apiCall({ command: 'restore_latest_backup', path: '/api/data/restore-latest', init: { method: 'POST' } });
 }
 
 export async function openDataDir(): Promise<string> {
@@ -120,24 +87,15 @@ export interface LlmCapabilities {
   default_model: string;
 }
 
-export async function probeLlm(): Promise<LlmCapabilities> {
-  if (isTauri()) {
-    return invoke<LlmCapabilities>('probe_llm');
-  }
-  const res = await fetch('/api/probe-llm', { method: 'POST' });
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<LlmCapabilities>(res);
+export function probeLlm(): Promise<LlmCapabilities> {
+  return apiCall({ command: 'probe_llm', path: '/api/probe-llm', init: { method: 'POST' } });
 }
 
-export async function listLlmModels(llm?: LlmConfig): Promise<string[]> {
-  if (isTauri()) {
-    return invoke<string[]>('list_models', { llm: llm ?? null });
-  }
-  const res = await fetch('/api/llm/models', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ llm: llm ?? null }),
+export function listLlmModels(llm?: LlmConfig): Promise<string[]> {
+  return apiCall({
+    command: 'list_models',
+    args: { llm: llm ?? null },
+    path: '/api/llm/models',
+    init: jsonPost({ llm: llm ?? null }),
   });
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<string[]>(res);
 }

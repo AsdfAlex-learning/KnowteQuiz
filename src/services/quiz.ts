@@ -9,7 +9,7 @@ import type {
 } from '../types';
 import { invoke, isTauri, webStream } from './tauri';
 import { createLocalId } from '../utils/id';
-import { throwHttpError, parseJsonResponse } from './http';
+import { apiCall } from './http';
 
 export interface StreamOptions {
   signal?: AbortSignal;
@@ -135,13 +135,12 @@ export async function diagnoseFollowUp(
   }
 }
 
-export async function generateDiagnosisReport(sessionId: string): Promise<DiagnosisReport> {
-  if (isTauri()) {
-    return invoke<DiagnosisReport>('generate_diagnosis_report', { sessionId });
-  }
-  const res = await fetch(`/api/quiz/diagnose/${sessionId}/report`);
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<DiagnosisReport>(res);
+export function generateDiagnosisReport(sessionId: string): Promise<DiagnosisReport> {
+  return apiCall({
+    command: 'generate_diagnosis_report',
+    args: { sessionId },
+    path: `/api/quiz/diagnose/${encodeURIComponent(sessionId)}/report`,
+  });
 }
 
 export interface SessionCleanupResult {
@@ -149,11 +148,6 @@ export interface SessionCleanupResult {
   remaining_count: number;
 }
 
-export async function cleanupSessions(): Promise<SessionCleanupResult> {
-  if (isTauri()) {
-    return invoke<SessionCleanupResult>('cleanup_sessions');
-  }
-  const res = await fetch('/api/sessions/cleanup', { method: 'POST' });
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<SessionCleanupResult>(res);
+export function cleanupSessions(): Promise<SessionCleanupResult> {
+  return apiCall({ command: 'cleanup_sessions', path: '/api/sessions/cleanup', init: { method: 'POST' } });
 }

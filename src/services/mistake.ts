@@ -1,28 +1,14 @@
 import type { MistakeEntry, MistakeFilter } from '../types/mistake';
-import { invoke, isTauri } from './tauri';
-import { throwHttpError, parseJsonResponse } from './http';
+import { isTauri } from './tauri';
+import { apiCall, jsonPost } from './http';
 
-export async function saveMistake(entry: MistakeEntry): Promise<boolean> {
-  if (isTauri()) {
-    return invoke<boolean>('save_mistake', { entry });
-  }
-  const res = await fetch('/api/mistakes', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(entry),
-  });
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<boolean>(res);
+export function saveMistake(entry: MistakeEntry): Promise<boolean> {
+  return apiCall({ command: 'save_mistake', args: { entry }, path: '/api/mistakes', init: jsonPost(entry) });
 }
 
-export async function loadMistakes(filter?: MistakeFilter): Promise<MistakeEntry[]> {
-  if (isTauri()) {
-    return invoke<MistakeEntry[]>('load_mistakes', { filter: filter ?? null });
-  }
+export function loadMistakes(filter?: MistakeFilter): Promise<MistakeEntry[]> {
   const query = mistakeFilterQuery(filter);
-  const res = await fetch(`/api/mistakes${query}`);
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<MistakeEntry[]>(res);
+  return apiCall({ command: 'load_mistakes', args: { filter: filter ?? null }, path: `/api/mistakes${query}` });
 }
 
 function mistakeFilterQuery(filter?: MistakeFilter): string {
@@ -40,27 +26,20 @@ function mistakeFilterQuery(filter?: MistakeFilter): string {
 }
 
 export async function listPromptTemplates(): Promise<Array<{ name: string; label: string; description: string }>> {
-  if (isTauri()) {
-    const result = await invoke<Array<[string, string, string]>>('list_prompt_templates');
-    return result.map(([name, label, description]) => ({ name, label, description }));
-  }
-  const res = await fetch('/api/prompt-templates');
-  if (!res.ok) await throwHttpError(res);
-  const result = await parseJsonResponse<Array<[string, string, string]>>(res);
+  const result = await apiCall<Array<[string, string, string]>>({
+    command: 'list_prompt_templates',
+    path: '/api/prompt-templates',
+  });
   return result.map(([name, label, description]) => ({ name, label, description }));
 }
 
-export async function markMistakeReviewed(mistakeId: string, quality: number): Promise<boolean> {
-  if (isTauri()) {
-    return invoke<boolean>('mark_mistake_reviewed', { mistakeId, quality });
-  }
-  const res = await fetch('/api/mistakes/review', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ mistake_id: mistakeId, quality }),
+export function markMistakeReviewed(mistakeId: string, quality: number): Promise<boolean> {
+  return apiCall({
+    command: 'mark_mistake_reviewed',
+    args: { mistakeId, quality },
+    path: '/api/mistakes/review',
+    init: jsonPost({ mistake_id: mistakeId, quality }),
   });
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<boolean>(res);
 }
 
 function dateStamp(): string {

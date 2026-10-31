@@ -10,7 +10,7 @@ import type {
   KnowledgeGraph,
 } from '../types/exploration';
 import { invoke, isTauri, webStream } from './tauri';
-import { parseJsonResponse, throwHttpError } from './http';
+import { apiCall, jsonPost } from './http';
 
 export interface StreamOptions {
   signal?: AbortSignal;
@@ -44,46 +44,34 @@ function dispatchExplorationEvent(msg: ExplorationStreamEvent, handlers: Explora
   }
 }
 
-export async function createExplorationSession(request: CreateExplorationSessionRequest): Promise<ExplorationSession> {
-  if (isTauri()) {
-    return invoke<ExplorationSession>('exploration_create', { request });
-  }
-  const res = await fetch('/api/exploration/sessions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(request),
+export function createExplorationSession(request: CreateExplorationSessionRequest): Promise<ExplorationSession> {
+  return apiCall({
+    command: 'exploration_create',
+    args: { request },
+    path: '/api/exploration/sessions',
+    init: jsonPost(request),
   });
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<ExplorationSession>(res);
 }
 
-export async function listExplorationSessions(): Promise<ExplorationSessionSummary[]> {
-  if (isTauri()) {
-    return invoke<ExplorationSessionSummary[]>('exploration_list');
-  }
-  const res = await fetch('/api/exploration/sessions');
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<ExplorationSessionSummary[]>(res);
+export function listExplorationSessions(): Promise<ExplorationSessionSummary[]> {
+  return apiCall({ command: 'exploration_list', path: '/api/exploration/sessions' });
 }
 
-export async function getExplorationSession(sessionId: string): Promise<ExplorationSession> {
-  if (isTauri()) {
-    return invoke<ExplorationSession>('exploration_get', { sessionId });
-  }
-  const res = await fetch(`/api/exploration/sessions/${encodeURIComponent(sessionId)}`);
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<ExplorationSession>(res);
-}
-
-export async function deleteExplorationSession(sessionId: string): Promise<boolean> {
-  if (isTauri()) {
-    return invoke<boolean>('exploration_delete', { sessionId });
-  }
-  const res = await fetch(`/api/exploration/sessions/${encodeURIComponent(sessionId)}`, {
-    method: 'DELETE',
+export function getExplorationSession(sessionId: string): Promise<ExplorationSession> {
+  return apiCall({
+    command: 'exploration_get',
+    args: { sessionId },
+    path: `/api/exploration/sessions/${encodeURIComponent(sessionId)}`,
   });
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<boolean>(res);
+}
+
+export function deleteExplorationSession(sessionId: string): Promise<boolean> {
+  return apiCall({
+    command: 'exploration_delete',
+    args: { sessionId },
+    path: `/api/exploration/sessions/${encodeURIComponent(sessionId)}`,
+    init: { method: 'DELETE' },
+  });
 }
 
 export async function startExplorationStream(
@@ -128,115 +116,85 @@ export async function confirmExplorationDomains(
   );
 }
 
-export async function nextExplorationQuestion(sessionId: string): Promise<ExplorationSession> {
-  if (isTauri()) {
-    return invoke<ExplorationSession>('exploration_next_question', { sessionId });
-  }
-  const res = await fetch(`/api/exploration/sessions/${encodeURIComponent(sessionId)}/question`, { method: 'POST' });
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<ExplorationSession>(res);
-}
-
-export async function askExploration(sessionId: string, answer: string): Promise<ExplorationSession> {
-  if (isTauri()) {
-    return invoke<ExplorationSession>('exploration_ask', {
-      sessionId,
-      request: { answer },
-    });
-  }
-  const res = await fetch(`/api/exploration/sessions/${encodeURIComponent(sessionId)}/ask`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ answer }),
+export function nextExplorationQuestion(sessionId: string): Promise<ExplorationSession> {
+  return apiCall({
+    command: 'exploration_next_question',
+    args: { sessionId },
+    path: `/api/exploration/sessions/${encodeURIComponent(sessionId)}/question`,
+    init: { method: 'POST' },
   });
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<ExplorationSession>(res);
 }
 
-async function postSessionAction(sessionId: string, action: string, body?: unknown): Promise<ExplorationSession> {
-  const res = await fetch(`/api/exploration/sessions/${encodeURIComponent(sessionId)}/${action}`, {
-    method: 'POST',
-    ...(body === undefined
-      ? {}
-      : {
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        }),
+export function askExploration(sessionId: string, answer: string): Promise<ExplorationSession> {
+  return apiCall({
+    command: 'exploration_ask',
+    args: { sessionId, request: { answer } },
+    path: `/api/exploration/sessions/${encodeURIComponent(sessionId)}/ask`,
+    init: jsonPost({ answer }),
   });
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<ExplorationSession>(res);
 }
 
-export async function undoExploration(sessionId: string): Promise<ExplorationSession> {
-  if (isTauri()) return invoke<ExplorationSession>('exploration_undo', { sessionId });
-  return postSessionAction(sessionId, 'undo');
-}
-
-export async function redoExploration(sessionId: string): Promise<ExplorationSession> {
-  if (isTauri()) return invoke<ExplorationSession>('exploration_redo', { sessionId });
-  return postSessionAction(sessionId, 'redo');
-}
-
-export async function finishExploration(sessionId: string): Promise<ExplorationSession> {
-  if (isTauri()) return invoke<ExplorationSession>('exploration_finish', { sessionId });
-  return postSessionAction(sessionId, 'finish');
-}
-
-export async function skipExploration(sessionId: string): Promise<ExplorationSession> {
-  if (isTauri()) return invoke<ExplorationSession>('exploration_skip', { sessionId });
-  return postSessionAction(sessionId, 'skip');
-}
-
-export async function askExplorationAside(sessionId: string, question: string): Promise<ExplorationSession> {
-  if (isTauri()) {
-    return invoke<ExplorationSession>('exploration_aside', {
-      sessionId,
-      request: { question },
-    });
-  }
-  return postSessionAction(sessionId, 'btw', { question });
-}
-
-export async function exportExplorationSession(sessionId: string): Promise<ExplorationExportResult> {
-  if (isTauri()) {
-    return invoke<ExplorationExportResult>('exploration_export', { sessionId });
-  }
-  const res = await fetch(`/api/exploration/sessions/${encodeURIComponent(sessionId)}/export`, { method: 'POST' });
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<ExplorationExportResult>(res);
-}
-
-export async function saveExplorationToVault(sessionId: string, fileName: string): Promise<string> {
-  if (isTauri()) {
-    return invoke<string>('exploration_save_to_vault', { sessionId, fileName });
-  }
-  const res = await fetch(`/api/exploration/sessions/${encodeURIComponent(sessionId)}/save`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ file_name: fileName }),
+function sessionAction<T>(command: string, sessionId: string, action: string, body?: unknown): Promise<T> {
+  return apiCall<T>({
+    command,
+    args: body === undefined ? { sessionId } : { sessionId, request: body },
+    path: `/api/exploration/sessions/${encodeURIComponent(sessionId)}/${action}`,
+    init: body === undefined ? { method: 'POST' } : jsonPost(body),
   });
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<string>(res);
 }
 
-export async function importExplorationHistory(request: ImportExplorationRequest): Promise<ExplorationSession> {
-  if (isTauri()) {
-    return invoke<ExplorationSession>('exploration_import', { request });
-  }
-  const res = await fetch('/api/exploration/import', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(request),
+export function undoExploration(sessionId: string): Promise<ExplorationSession> {
+  return sessionAction('exploration_undo', sessionId, 'undo');
+}
+
+export function redoExploration(sessionId: string): Promise<ExplorationSession> {
+  return sessionAction('exploration_redo', sessionId, 'redo');
+}
+
+export function finishExploration(sessionId: string): Promise<ExplorationSession> {
+  return sessionAction('exploration_finish', sessionId, 'finish');
+}
+
+export function skipExploration(sessionId: string): Promise<ExplorationSession> {
+  return sessionAction('exploration_skip', sessionId, 'skip');
+}
+
+export function askExplorationAside(sessionId: string, question: string): Promise<ExplorationSession> {
+  return sessionAction('exploration_aside', sessionId, 'btw', { question });
+}
+
+export function exportExplorationSession(sessionId: string): Promise<ExplorationExportResult> {
+  return apiCall({
+    command: 'exploration_export',
+    args: { sessionId },
+    path: `/api/exploration/sessions/${encodeURIComponent(sessionId)}/export`,
+    init: { method: 'POST' },
   });
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<ExplorationSession>(res);
 }
 
-export async function continueExploration(sessionId: string): Promise<ExplorationSession> {
-  if (isTauri()) {
-    return invoke<ExplorationSession>('exploration_continue', { sessionId });
-  }
-  const res = await fetch(`/api/exploration/sessions/${encodeURIComponent(sessionId)}/continue`, { method: 'POST' });
-  if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<ExplorationSession>(res);
+export function saveExplorationToVault(sessionId: string, fileName: string): Promise<string> {
+  return apiCall({
+    command: 'exploration_save_to_vault',
+    args: { sessionId, fileName },
+    path: `/api/exploration/sessions/${encodeURIComponent(sessionId)}/save`,
+    init: jsonPost({ file_name: fileName }),
+  });
+}
+
+export function importExplorationHistory(request: ImportExplorationRequest): Promise<ExplorationSession> {
+  return apiCall({
+    command: 'exploration_import',
+    args: { request },
+    path: '/api/exploration/import',
+    init: jsonPost(request),
+  });
+}
+
+export function continueExploration(sessionId: string): Promise<ExplorationSession> {
+  return apiCall({
+    command: 'exploration_continue',
+    args: { sessionId },
+    path: `/api/exploration/sessions/${encodeURIComponent(sessionId)}/continue`,
+    init: { method: 'POST' },
+  });
 }
