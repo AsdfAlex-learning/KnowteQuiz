@@ -13,6 +13,8 @@ export interface MarkdownOptions {
   typographer?: boolean;
   katex?: boolean;
   highlight?: boolean;
+  /** Wrap recognised code blocks in `<pre class="hljs">` (reader styling) instead of relying on markdown-it's default wrapper. */
+  wrapHighlighted?: boolean;
 }
 
 type ResolvedMarkdownOptions = Required<MarkdownOptions>;
@@ -25,16 +27,15 @@ const defaultOptions: ResolvedMarkdownOptions = {
   typographer: true,
   katex: true,
   highlight: true,
+  wrapHighlighted: false,
 };
 
 const markdownInstances = new Map<string, MarkdownIt>();
 
-export function getMarkdown_it(options: MarkdownOptions = {}): MarkdownIt {
+/** Build an uncached MarkdownIt with katex + mermaid installed. Callers that need per-instance mutations (heading ids, asset rewrites) should use this instead of `getMarkdown_it`. */
+export function createMarkdownIt(options: MarkdownOptions = {}): MarkdownIt {
   const resolvedOptions = resolveMarkdownOptions(options);
-  const cacheKey = JSON.stringify(resolvedOptions);
-  const cached = markdownInstances.get(cacheKey);
-  if (cached) return cached;
-
+  const { escapeHtml } = new MarkdownIt().utils;
   const md = new MarkdownIt({
     html: resolvedOptions.html,
     xhtmlOut: resolvedOptions.xhtmlOut,
@@ -46,12 +47,15 @@ export function getMarkdown_it(options: MarkdownOptions = {}): MarkdownIt {
           const langLower = lang.toLowerCase();
           if (langLower && hljs.getLanguage(langLower)) {
             try {
-              return hljs.highlight(str, { language: langLower }).value;
+              const highlighted = hljs.highlight(str, { language: langLower }).value;
+              return resolvedOptions.wrapHighlighted
+                ? `<pre class="hljs"><code>${highlighted}</code></pre>`
+                : highlighted;
             } catch {
               // fallback to plain text
             }
           }
-          return '';
+          return resolvedOptions.wrapHighlighted ? `<pre class="hljs"><code>${escapeHtml(str)}</code></pre>` : '';
         }
       : undefined,
   });
@@ -64,6 +68,17 @@ export function getMarkdown_it(options: MarkdownOptions = {}): MarkdownIt {
   }
 
   installMermaidFence(md);
+
+  return md;
+}
+
+export function getMarkdown_it(options: MarkdownOptions = {}): MarkdownIt {
+  const resolvedOptions = resolveMarkdownOptions(options);
+  const cacheKey = JSON.stringify(resolvedOptions);
+  const cached = markdownInstances.get(cacheKey);
+  if (cached) return cached;
+
+  const md = createMarkdownIt(options);
 
   markdownInstances.set(cacheKey, md);
   return md;
@@ -160,5 +175,6 @@ function resolveMarkdownOptions(options: MarkdownOptions): ResolvedMarkdownOptio
     typographer: options.typographer ?? defaultOptions.typographer,
     katex: options.katex ?? defaultOptions.katex,
     highlight: options.highlight ?? defaultOptions.highlight,
+    wrapHighlighted: options.wrapHighlighted ?? defaultOptions.wrapHighlighted,
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { extractHeadings, renderMarkdownWithFallback, renderQuizMarkdown } from './markdown';
+import { createMarkdownIt, extractHeadings, renderMarkdownWithFallback, renderQuizMarkdown } from './markdown';
 
 describe('markdown rendering safety', () => {
   it('returns rendered html when the renderer succeeds', () => {
@@ -39,6 +39,32 @@ describe('quiz markdown rendering', () => {
     expect(html).toContain('data-mermaid-block');
     expect(html).toContain('data-mermaid-source');
     expect(html).not.toContain('<pre><code class="language-mermaid">');
+  });
+});
+
+describe('createMarkdownIt', () => {
+  it('wraps highlighted code blocks when wrapHighlighted is set', () => {
+    const md = createMarkdownIt({ highlight: true, wrapHighlighted: true, breaks: false });
+
+    const html = md.render('```python\nprint("hi")\n```');
+
+    expect(html).toContain('<pre class="hljs"><code>');
+    expect(html).toContain('hljs-');
+  });
+
+  it('escapes unknown languages into the hljs wrapper', () => {
+    const md = createMarkdownIt({ highlight: true, wrapHighlighted: true, breaks: false });
+
+    const html = md.render('```notalang\nconst a = 1 < 2;\n```');
+
+    expect(html).toContain('<pre class="hljs"><code>');
+    expect(html).toContain('1 &lt; 2');
+  });
+
+  it('installs the mermaid fence by default', () => {
+    const md = createMarkdownIt({ breaks: false });
+
+    expect(md.render('```mermaid\ngraph TD; A-->B\n```')).toContain('data-mermaid-block');
   });
 });
 

@@ -121,16 +121,12 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import MarkdownIt from 'markdown-it';
-import mk from '@traptitech/markdown-it-katex';
-import hljs from 'highlight.js';
-import 'katex/dist/katex.min.css';
 import { useReaderStore } from '@/stores/reader';
 import { convertFileSrc, isTauri } from '@/services/tauri';
-import { renderMarkdownWithFallback, uniqueHeadingId } from '@/utils/markdown';
+import { createMarkdownIt, renderMarkdownWithFallback, uniqueHeadingId } from '@/utils/markdown';
 import { extractHeadings, type TocHeading } from '@/utils/markdown';
 import { configureMarkdownAssetRenderer, markdownWebAssetUrl } from '@/utils/markdownAssets';
-import { installMermaidFence, MERMAID_BLOCK_SELECTOR, renderMermaidIn } from '@/utils/mermaidRenderer';
+import { MERMAID_BLOCK_SELECTOR, renderMermaidIn } from '@/utils/mermaidRenderer';
 import { vMermaid } from '@/directives/mermaidDirective';
 import { useI18n } from '@/composables/useI18n';
 import EmptyState from './EmptyState.vue';
@@ -139,24 +135,12 @@ import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
 const readerStore = useReaderStore();
 const { t } = useI18n();
 
-const md = new MarkdownIt({
-  html: false,
+const md = createMarkdownIt({
+  breaks: false,
   linkify: true,
   typographer: true,
-  highlight(str: string, lang: string): string {
-    if (lang && hljs.getLanguage(lang)) {
-      try {
-        return `<pre class="hljs"><code>${hljs.highlight(str, { language: lang }).value}</code></pre>`;
-      } catch {
-        // fall through
-      }
-    }
-    return `<pre class="hljs"><code>${md.utils.escapeHtml(str)}</code></pre>`;
-  },
+  wrapHighlighted: true,
 });
-
-md.use(mk);
-installMermaidFence(md);
 configureMarkdownAssetRenderer(
   md,
   () => readerStore.currentNote?.path,
