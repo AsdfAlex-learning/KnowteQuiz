@@ -234,7 +234,8 @@
     "loading": "Loading...",
     "error": "Error",
     "success": "Success",
-    "missing": "Missing"
+    "missing": "Missing",
+    "mermaid_render_failed": "Diagram failed to render — showing its source"
   },
   "mistakes": {
     "again": "Again",

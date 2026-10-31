@@ -32,6 +32,14 @@ describe('quiz markdown rendering', () => {
 
     expect(html).toContain('katex');
   });
+
+  it('turns mermaid fences into render placeholders', () => {
+    const html = renderQuizMarkdown(['```mermaid', 'graph TD; A-->B', '```'].join('\n'));
+
+    expect(html).toContain('data-mermaid-block');
+    expect(html).toContain('data-mermaid-source');
+    expect(html).not.toContain('<pre><code class="language-mermaid">');
+  });
 });
 
 describe('extract headings for TOC', () => {

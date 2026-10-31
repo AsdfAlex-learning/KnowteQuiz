@@ -312,3 +312,39 @@ body[data-glassmorphism]::after {
 .quiz-md code {
   font-size: 0.9em;
 }
+
+.mermaid-block {
+  margin: var(--space-4) 0;
+  overflow-x: auto;
+}
+
+.mermaid-output svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.mermaid-fallback {
+  border: 1px solid color-mix(in srgb, var(--color-error) 45%, transparent);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  background: color-mix(in srgb, var(--color-error) 6%, transparent);
+}
+
+.mermaid-error {
+  margin-bottom: var(--space-2);
+  color: var(--color-error);
+  font-size: var(--text-xs);
+}
+
+.mermaid-fallback-code {
+  overflow-x: auto;
+  border-radius: var(--radius-sm);
+  background: var(--bg-base);
+  padding: var(--space-2);
+}
+
+.mermaid-fallback-code code {
+  font-size: var(--text-xs);
+}

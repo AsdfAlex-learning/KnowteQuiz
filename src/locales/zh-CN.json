@@ -234,7 +234,8 @@
     "loading": "加载中...",
     "error": "错误",
     "success": "成功",
-    "missing": "缺失"
+    "missing": "缺失",
+    "mermaid_render_failed": "图表渲染失败，已显示源码"
   },
   "mistakes": {
     "again": "忘了",

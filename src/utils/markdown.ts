@@ -3,6 +3,7 @@ import mk from '@traptitech/markdown-it-katex';
 import hljs from 'highlight.js';
 
 import 'katex/dist/katex.min.css';
+import { installMermaidFence } from '@/utils/mermaidRenderer';
 
 export interface MarkdownOptions {
   html?: boolean;
@@ -61,6 +62,8 @@ export function getMarkdown_it(options: MarkdownOptions = {}): MarkdownIt {
       errorColor: '#cc0000',
     });
   }
+
+  installMermaidFence(md);
 
   markdownInstances.set(cacheKey, md);
   return md;

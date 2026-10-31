@@ -97,6 +97,7 @@
         <article
           v-else-if="readerStore.currentNote"
           ref="articleRef"
+          v-mermaid
           class="markdown-body max-w-none"
           v-html="renderedHtml"
         />
@@ -129,6 +130,8 @@ import { convertFileSrc, isTauri } from '@/services/tauri';
 import { renderMarkdownWithFallback, uniqueHeadingId } from '@/utils/markdown';
 import { extractHeadings, type TocHeading } from '@/utils/markdown';
 import { configureMarkdownAssetRenderer, markdownWebAssetUrl } from '@/utils/markdownAssets';
+import { installMermaidFence, MERMAID_BLOCK_SELECTOR, renderMermaidIn } from '@/utils/mermaidRenderer';
+import { vMermaid } from '@/directives/mermaidDirective';
 import { useI18n } from '@/composables/useI18n';
 import EmptyState from './EmptyState.vue';
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue';
@@ -153,6 +156,7 @@ const md = new MarkdownIt({
 });
 
 md.use(mk);
+installMermaidFence(md);
 configureMarkdownAssetRenderer(
   md,
   () => readerStore.currentNote?.path,
@@ -221,6 +225,7 @@ function doSearch() {
 
   // Start from the pristine render so repeated searches never nest marks.
   container.innerHTML = renderedHtml.value;
+  void renderMermaidIn(container);
   searchMatches.value = [];
   activeMatchIndex.value = -1;
 
@@ -228,6 +233,9 @@ function doSearch() {
     acceptNode(node: Node): number {
       const parent = (node as Text).parentElement;
       if (parent && (parent.tagName === 'SCRIPT' || parent.tagName === 'STYLE')) {
+        return NodeFilter.FILTER_REJECT;
+      }
+      if (parent?.closest(MERMAID_BLOCK_SELECTOR)) {
         return NodeFilter.FILTER_REJECT;
       }
       return node.nodeValue && node.nodeValue.toLowerCase().includes(query)
@@ -302,6 +310,7 @@ function clearFind() {
   const container = articleRef.value;
   if (container) {
     container.innerHTML = renderedHtml.value;
+    void renderMermaidIn(container);
   }
   searchMatches.value = [];
   activeMatchIndex.value = -1;

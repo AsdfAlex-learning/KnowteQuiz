@@ -1,9 +1,16 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { nextTick } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MarkdownRenderer from './MarkdownRenderer.vue';
 import { useReaderStore } from '@/stores/reader';
+
+const mermaidMock = vi.hoisted(() => ({
+  initialize: vi.fn(),
+  render: vi.fn(),
+}));
+
+vi.mock('mermaid', () => ({ default: mermaidMock }));
 
 vi.mock('@/composables/useI18n', () => ({
   useI18n: () => ({
@@ -101,6 +108,47 @@ describe('MarkdownRenderer', () => {
     expect(article!.innerHTML).not.toContain('data-search-hit');
 
     vi.useRealTimers();
+    wrapper.unmount();
+  });
+
+  it('re-renders mermaid diagrams after the search DOM is reset', async () => {
+    mermaidMock.render.mockReset();
+    mermaidMock.render.mockResolvedValue({ svg: '<svg data-testid="diagram"></svg>' });
+
+    const readerStore = useReaderStore();
+    readerStore.currentNote = {
+      path: '/notes/ownership.md',
+      title: 'Ownership',
+      content: ['```mermaid', 'graph TD; A-->B', '```', '', 'Ownership moves values.'].join('\n'),
+      metadata: {},
+    };
+
+    const wrapper = mount(MarkdownRenderer, { attachTo: document.body });
+    await flushPromises();
+
+    const article = document.body.querySelector('article');
+    expect(article?.querySelector('[data-mermaid-output] svg')).not.toBeNull();
+    const initialCalls = mermaidMock.render.mock.calls.length;
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true }));
+    await nextTick();
+    const input = document.body.querySelector<HTMLInputElement>('input');
+    input!.value = 'ownership';
+    input!.dispatchEvent(new Event('input'));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await flushPromises();
+
+    expect(article?.querySelector('[data-mermaid-output] svg')).not.toBeNull();
+    expect(article?.querySelector('[data-mermaid-block] mark')).toBeNull();
+    const afterSearchCalls = mermaidMock.render.mock.calls.length;
+    expect(afterSearchCalls).toBeGreaterThan(initialCalls);
+
+    await wrapper.get('button[title="Close search"]').trigger('click');
+    await flushPromises();
+
+    expect(article?.querySelector('[data-mermaid-output] svg')).not.toBeNull();
+    expect(mermaidMock.render.mock.calls.length).toBeGreaterThan(afterSearchCalls);
+
     wrapper.unmount();
   });
 
