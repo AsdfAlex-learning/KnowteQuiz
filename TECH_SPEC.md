@@ -828,6 +828,33 @@
 
 ---
 
+### 7.4 Mermaid 图渲染
+
+**范围**：阅读器、出题/解析、诊断报告、探索白板/旁支/回合的全部 Markdown 表面。
+
+**管线**：
+
+````text
+```mermaid 围栏
+  → markdown-it fence 规则 installMermaidFence
+  → <div data-mermaid-block> + <template data-mermaid-source>（源码转义）
+  → v-mermaid 指令
+  → 动态 import('mermaid') → mermaid.render
+  → 成功：内联 SVG；失败：错误提示 + 转义源码
+```
+````
+
+**约定**：
+
+- 依赖 `mermaid@^12.2.0`（MIT），动态 import，独立异步 chunk；无图页面不加载。
+- `securityLevel: 'strict'`、`startOnLoad: false`、`suppressErrorRendering: true`；主题 dark → `dark`，light → `default`。
+- 全局递增 `mermaid-<seq>` 作为渲染 id；每个 block 用 `WeakMap` 缓存 `{ source, theme }`，源码/主题不变不重渲；异步结果带序号，过期丢弃。
+- 主题切换由 `useTheme` 调 `rerenderMermaidIn()` 强制重渲。
+- 阅读器搜索 `doSearch` / `clearFind` 重置 innerHTML 后必须显式重渲；搜索 `TreeWalker` 跳过 Mermaid block，避免高亮注入 SVG。
+- 渲染失败只降级当前 block，不抛异常、不影响同篇其它内容。
+
+---
+
 ## 8. 开发路线图
 
 ### V1.0 — 严格 MVP（当前目标 — 已基本完成）
@@ -868,9 +895,11 @@
 - [x] CI/CD（GitHub Actions：type-check + test + build + Rust test + clippy + 冒烟）
 - [x] 冒烟测试脚本（PowerShell，9 步覆盖核心路径）
 - [x] 发布检查清单与备份恢复文档
-- [x] 单元测试（当前 189 Rust + 269 前端测试用例，42 个前端测试文件）
+- [x] 单元测试（当前 197 Rust + 311 前端测试用例，50 个前端测试文件）
 
 ### V1.1 — 文档智能增强
+
+- [x] **Mermaid 图渲染（2026-10-31 完成）**：覆盖阅读器、出题/解析、诊断报告、探索白板/旁支/回合；动态加载 `mermaid@^12.2.0`，主题跟随预设；失败降级为错误提示 + 转义源码；阅读器搜索重置后重渲。
 
 - [x] **PDF / Word / PPT / HTML → Markdown 转换（纯 Rust，无外部运行时）**（2026-10-12 完成）
   - [x] `doc_parser` 分派与 `ParsedDocument` 统一输出契约（Markdown + 图片 + 标题 + warnings）

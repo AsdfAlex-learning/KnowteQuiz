@@ -20,6 +20,7 @@
 - **Daily streak tracking** — Consecutive study days are tracked and shown in the status bar.
 - **Retry wrong answers** — After a quiz, re-practice only the questions you got wrong.
 - **Markdown quiz content** — Quiz questions and diagnosis reports render full Markdown + KaTeX.
+- **Mermaid diagrams** — `mermaid` fenced blocks in notes, quiz questions/explanations, diagnosis reports, and exploration whiteboards render as theme-aware SVG. Invalid diagrams fall back to an error message plus the escaped source.
 - **Document conversion** — Drop PDF / DOCX / PPTX / HTML files into your vault; they show up in the tree and convert to Markdown with one click. Text, headings, DOCX tables and embedded images are recovered, and the source file stays for lineage (a "stale" badge appears if you edit the original afterwards). Conversion is pure Rust — no Python, no external runtime.
 - **Exploratory learning** — Pick notes and let the AI reorganise them into a shallow-to-deep knowledge map, then learn it through Socratic questions with a per-turn whiteboard. A 0–100 baseline slider tunes the map and question difficulty. Sessions auto-save and resume on re-entry (silently within 2 hours, otherwise via a restore prompt with full session history). Supports `/undo` `/redo` `/btw` `/skip` `/end`, Markdown learning-history export/import, and step-by-step replay.
 - **Cross-platform** — Built with Tauri v2 for Windows, macOS, and Linux.
@@ -178,7 +179,7 @@ Use **Test Connection** in Settings to verify your endpoint is reachable, and **
 
 ## Testing
 
-The project includes **194 Rust unit tests** and **289 frontend tests** (42 files) covering:
+The project includes **197 Rust unit tests** and **311 frontend tests** (50 files) covering:
 
 - Atomic JSON writes and backup recovery
 - Quiz JSON parsing and validation
@@ -190,6 +191,7 @@ The project includes **194 Rust unit tests** and **289 frontend tests** (42 file
 - SSE stream parsing (multi-line and malformed events)
 - Settings persistence and write queue serialization
 - Theme color helpers, video-background controls, and glass blur clamping
+- Mermaid fence escaping, render success/failure, theme selection, idempotency, and reader-search re-rendering
 - SM-2 golden vectors (shared between Rust and TypeScript)
 - Exploration graph normalization, the turn state machine, undo/redo, and learning-history export → import round-trips
 
