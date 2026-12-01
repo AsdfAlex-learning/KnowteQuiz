@@ -220,4 +220,40 @@ mod tests {
         assert_eq!(loaded.llm.model, "custom-model");
         assert_eq!(loaded.quiz.default_count, 10);
     }
+
+    #[test]
+    fn default_settings_match_cross_runtime_golden() {
+        let golden: serde_json::Value =
+            serde_json::from_str(include_str!("../../../src/test/settings-defaults.json"))
+                .expect("shared defaults golden should be valid JSON");
+        let actual = serde_json::to_value(default_settings()).expect("settings should serialize");
+
+        for pointer in [
+            "/version",
+            "/ui_language",
+            "/llm/base_url",
+            "/llm/model",
+            "/llm/max_tokens",
+            "/llm/temperature",
+            "/quiz/default_types",
+            "/quiz/default_language",
+            "/quiz/default_count",
+            "/quiz/default_mode",
+            "/quiz/default_difficulty",
+            "/quiz/prompt_template",
+            "/quiz/advanced/max_diagnosis_rounds",
+            "/quiz/advanced/require_reasoning",
+            "/quiz/advanced/show_diagnosis_report",
+            "/theme_config/preset",
+            "/theme_config/background_color",
+            "/theme_config/accent_color",
+            "/exploration/default_baseline",
+        ] {
+            assert_eq!(
+                actual.pointer(pointer),
+                golden.pointer(pointer),
+                "default settings diverged from the shared golden at {pointer}"
+            );
+        }
+    }
 }

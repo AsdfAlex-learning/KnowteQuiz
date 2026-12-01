@@ -1,0 +1,31 @@
+{
+  "version": "1.0.0",
+  "ui_language": "zh-CN",
+  "llm": {
+    "base_url": "",
+    "model": "qwen2.5:7b",
+    "max_tokens": 4096,
+    "temperature": 0.7
+  },
+  "quiz": {
+    "default_types": ["single", "short"],
+    "default_language": "zh",
+    "default_count": 5,
+    "default_mode": "basic",
+    "default_difficulty": "medium",
+    "prompt_template": "default",
+    "advanced": {
+      "max_diagnosis_rounds": 3,
+      "require_reasoning": true,
+      "show_diagnosis_report": true
+    }
+  },
+  "theme_config": {
+    "preset": "vscode-dark-plus",
+    "background_color": "#1e1e1e",
+    "accent_color": "#007acc"
+  },
+  "exploration": {
+    "default_baseline": 50
+  }
+}
