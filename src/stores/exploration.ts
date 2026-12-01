@@ -226,43 +226,14 @@ export const useExplorationStore = defineStore('exploration', () => {
 
   /** Submits one learner answer and replaces the session with the result. */
   async function answer(text: string): Promise<boolean> {
-    const current = session.value;
     const trimmed = text.trim();
-    if (!current || thinking.value || !trimmed) return false;
-    const epoch = nextSessionEpoch();
-    thinking.value = true;
-    error.value = null;
-    try {
-      const updated = await askExploration(current.id, trimmed);
-      if (!isCurrentSessionEpoch(epoch) || session.value?.id !== current.id) return false;
-      session.value = updated;
-      return true;
-    } catch (e) {
-      if (isCurrentSessionEpoch(epoch)) error.value = String(e);
-      return false;
-    } finally {
-      if (isCurrentSessionEpoch(epoch)) thinking.value = false;
-    }
+    if (!trimmed) return false;
+    return runSessionAction((sessionId) => askExploration(sessionId, trimmed));
   }
 
   /** Generates the pending question when the session is active but has none. */
-  async function requestNextQuestion(): Promise<boolean> {
-    const current = session.value;
-    if (!current || thinking.value) return false;
-    const epoch = nextSessionEpoch();
-    thinking.value = true;
-    error.value = null;
-    try {
-      const updated = await nextExplorationQuestion(current.id);
-      if (!isCurrentSessionEpoch(epoch) || session.value?.id !== current.id) return false;
-      session.value = updated;
-      return true;
-    } catch (e) {
-      if (isCurrentSessionEpoch(epoch)) error.value = String(e);
-      return false;
-    } finally {
-      if (isCurrentSessionEpoch(epoch)) thinking.value = false;
-    }
+  function requestNextQuestion(): Promise<boolean> {
+    return runSessionAction(nextExplorationQuestion);
   }
 
   /** Runs one cursor-only session action and replaces the local snapshot. */
@@ -282,6 +253,26 @@ export const useExplorationStore = defineStore('exploration', () => {
       return false;
     } finally {
       if (isCurrentSessionEpoch(epoch)) thinking.value = false;
+    }
+  }
+
+  /** Runs a session-scoped side effect (no session replacement) under the same epoch guard. */
+  async function runSideEffect<T>(
+    action: (sessionId: string) => Promise<T>,
+    apply: (value: T) => void
+  ): Promise<boolean> {
+    const current = session.value;
+    if (!current) return false;
+    const epoch = nextSessionEpoch();
+    error.value = null;
+    try {
+      const value = await action(current.id);
+      if (!isCurrentSessionEpoch(epoch) || session.value?.id !== current.id) return false;
+      apply(value);
+      return true;
+    } catch (e) {
+      if (isCurrentSessionEpoch(epoch)) error.value = String(e);
+      return false;
     }
   }
 
@@ -307,37 +298,21 @@ export const useExplorationStore = defineStore('exploration', () => {
     return runSessionAction((sessionId) => askExplorationAside(sessionId, trimmed));
   }
 
-  async function exportSession(): Promise<boolean> {
-    const current = session.value;
-    if (!current) return false;
-    const epoch = nextSessionEpoch();
-    error.value = null;
-    try {
-      const exported = await exportExplorationSession(current.id);
-      if (!isCurrentSessionEpoch(epoch) || session.value?.id !== current.id) return false;
+  function exportSession(): Promise<boolean> {
+    return runSideEffect(exportExplorationSession, (exported) => {
       lastExport.value = exported;
-      return true;
-    } catch (e) {
-      if (isCurrentSessionEpoch(epoch)) error.value = String(e);
-      return false;
-    }
+    });
   }
 
-  async function saveToVault(fileName: string): Promise<boolean> {
-    const current = session.value;
+  function saveToVault(fileName: string): Promise<boolean> {
     const name = fileName.trim();
-    if (!current || !name) return false;
-    const epoch = nextSessionEpoch();
-    error.value = null;
-    try {
-      const saved = await saveExplorationToVault(current.id, name);
-      if (!isCurrentSessionEpoch(epoch) || session.value?.id !== current.id) return false;
-      lastVaultPath.value = saved;
-      return true;
-    } catch (e) {
-      if (isCurrentSessionEpoch(epoch)) error.value = String(e);
-      return false;
-    }
+    if (!name) return Promise.resolve(false);
+    return runSideEffect(
+      (sessionId) => saveExplorationToVault(sessionId, name),
+      (saved) => {
+        lastVaultPath.value = saved;
+      }
+    );
   }
 
   async function importHistory(markdown: string, sourceName?: string): Promise<boolean> {
