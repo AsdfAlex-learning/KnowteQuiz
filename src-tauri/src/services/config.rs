@@ -7,7 +7,6 @@ use std::path::Path;
 fn default_settings() -> Settings {
     Settings {
         version: "1.0.0".to_string(),
-        theme: default_theme_name(),
         ui_language: "zh-CN".to_string(),
         llm: LlmConfig {
             provider: "custom".to_string(),
@@ -93,6 +92,77 @@ mod tests {
             .join(uuid::Uuid::new_v4().to_string());
         std::fs::create_dir_all(&dir).expect("test temp dir should be created");
         dir
+    }
+
+    /// Shared, language-neutral settings schema. The frontend test
+    /// (`src/types/settings.test.ts`) validates the same file, so a field
+    /// added on one side only fails here.
+    const SETTINGS_CONTRACT: &str = include_str!("../../../src/test/settings-contract.json");
+
+    fn collect_shape(
+        value: &serde_json::Value,
+        prefix: &str,
+        out: &mut std::collections::BTreeMap<String, String>,
+    ) {
+        match value {
+            serde_json::Value::Object(map) if !map.is_empty() => {
+                for (key, child) in map {
+                    let path = if prefix.is_empty() {
+                        key.clone()
+                    } else {
+                        format!("{prefix}.{key}")
+                    };
+                    collect_shape(child, &path, out);
+                }
+            }
+            serde_json::Value::Object(_) => {
+                out.insert(prefix.to_string(), "object".to_string());
+            }
+            serde_json::Value::Array(_) => {
+                out.insert(prefix.to_string(), "array".to_string());
+            }
+            serde_json::Value::String(_) => {
+                out.insert(prefix.to_string(), "string".to_string());
+            }
+            serde_json::Value::Number(_) => {
+                out.insert(prefix.to_string(), "number".to_string());
+            }
+            serde_json::Value::Bool(_) => {
+                out.insert(prefix.to_string(), "boolean".to_string());
+            }
+            serde_json::Value::Null => {
+                out.insert(prefix.to_string(), "null".to_string());
+            }
+        }
+    }
+
+    #[test]
+    fn serialized_settings_match_the_shared_schema_contract() {
+        // Populate every optional field so the shape covers the whole schema,
+        // not just the keys `None` happens to omit.
+        let mut settings = default_settings();
+        settings.llm.supports_response_format = Some(true);
+        settings.llm.verified_at = Some("2026-01-01T00:00:00.000Z".to_string());
+        settings.workspace.root_path = Some("/notes".to_string());
+        settings.workspace.selected_path = Some("/notes/rust.md".to_string());
+        settings.workspace.last_active_date = Some("2026-01-01".to_string());
+        settings.theme_config.background_image = Some("bg.png".to_string());
+        settings.theme_config.background_video = Some("bg.mp4".to_string());
+
+        let value = serde_json::to_value(&settings).expect("settings should serialize");
+        let mut actual = std::collections::BTreeMap::new();
+        collect_shape(&value, "", &mut actual);
+
+        let contract: serde_json::Value =
+            serde_json::from_str(SETTINGS_CONTRACT).expect("contract should be valid json");
+        let expected: std::collections::BTreeMap<String, String> =
+            serde_json::from_value(contract["paths"].clone())
+                .expect("contract paths should map paths to types");
+
+        assert_eq!(
+            actual, expected,
+            "settings schema drifted from src/test/settings-contract.json"
+        );
     }
 
     #[test]
@@ -187,7 +257,6 @@ mod tests {
 
         let loaded = get_settings_path(&dir).expect("load after save should succeed");
         assert_eq!(loaded.version, settings.version);
-        assert_eq!(loaded.theme, settings.theme);
         assert_eq!(loaded.ui_language, settings.ui_language);
         assert_eq!(loaded.llm.model, settings.llm.model);
         assert_eq!(loaded.quiz.default_count, settings.quiz.default_count);

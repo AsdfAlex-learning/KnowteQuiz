@@ -9,6 +9,8 @@ export interface LlmConfig {
   model: string;
   max_tokens: number;
   temperature: number;
+  /** Persisted result of the last capability probe; `null`/absent = never probed. */
+  supports_response_format?: boolean | null;
   /** Whether to persist prompt/raw response of each LLM call under `debug/`. */
   record_llm_io?: boolean;
   /**
