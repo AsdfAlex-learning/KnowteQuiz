@@ -51,7 +51,7 @@ function renderMermaidPlaceholder(source: string, escape: (value: string) => str
   ].join('');
 }
 
-export function getMermaidTheme(): MermaidTheme {
+function getMermaidTheme(): MermaidTheme {
   return document.documentElement.style.colorScheme === 'light' ? 'light' : 'dark';
 }
 

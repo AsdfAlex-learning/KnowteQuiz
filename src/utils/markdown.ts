@@ -192,7 +192,7 @@ export function extractHeadings(content: string): TocHeading[] {
   return headings;
 }
 
-export function baseHeadingId(text: string): string {
+function baseHeadingId(text: string): string {
   return text
     .toLowerCase()
     .replace(/[^\w\u4e00-\u9fff\s-]/g, '')
