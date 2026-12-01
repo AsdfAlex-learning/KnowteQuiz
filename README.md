@@ -108,7 +108,7 @@ Pre-commit hooks run Prettier + ESLint automatically on staged files. Commit mes
 └─────────────────────────────────────────────┘
 ```
 
-- **Dual runtime**: The same Vue frontend runs inside Tauri **and** as a standalone web app served by Axum (`src-tauri/src/web_server.rs`).
+- **Dual runtime**: The same Vue frontend runs inside Tauri **and** as a standalone web app served by Axum (`src-tauri/src/web_server/`).
 - **Unified service layer**: All backend calls go through `src/services/`. Each service checks `isTauri()` and branches to `invoke()` (desktop) or `fetch()` (web).
 - **Streaming**: Quiz generation and diagnosis use Tauri `Channel` on desktop and SSE on web, emitting the same event shapes.
 
