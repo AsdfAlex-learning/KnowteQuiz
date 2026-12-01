@@ -2,10 +2,10 @@
   <div v-if="session" class="h-full flex flex-col">
     <header class="px-6 py-4 border-b border-[var(--border-subtle)] flex items-start justify-between gap-4">
       <div class="min-w-0">
-        <h1 class="truncate text-[var(--text-lg)] font-semibold text-[var(--text-primary)]">
+        <h1 class="truncate text-[length:var(--text-lg)] font-semibold text-[var(--text-primary)]">
           {{ session.title }}
         </h1>
-        <p class="mt-1 text-[var(--text-xs)] text-[var(--text-muted)] flex items-center gap-2">
+        <p class="mt-1 text-[length:var(--text-xs)] text-[var(--text-muted)] flex items-center gap-2">
           {{ t('exploration.session_sources', { count: session.source_paths.length }) }}
           <span
             v-if="explorationStore.autoResumed"
@@ -16,7 +16,7 @@
         </p>
       </div>
       <button
-        class="shrink-0 px-2.5 py-1 rounded-[var(--radius-sm)] text-[var(--text-xs)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors"
+        class="shrink-0 px-2.5 py-1 rounded-[var(--radius-sm)] text-[length:var(--text-xs)] text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-colors"
         @click="explorationStore.closeSession()"
       >
         {{ t('exploration.exit_session') }}
@@ -27,11 +27,11 @@
       v-if="explorationStore.isReadOnly"
       class="px-6 py-2 border-b border-[var(--border-subtle)] bg-[var(--color-warning)]/10 flex items-center justify-between gap-3"
     >
-      <p class="text-[var(--text-xs)] text-[var(--text-muted)]">
+      <p class="text-[length:var(--text-xs)] text-[var(--text-muted)]">
         {{ t('exploration.readonly_badge') }} · {{ t('exploration.readonly_hint') }}
       </p>
       <button
-        class="shrink-0 px-3 py-1 rounded-[var(--radius-sm)] bg-[var(--accent-purple)] text-[var(--bg-base)] text-[var(--text-xs)] font-medium hover:bg-[var(--accent-purple)]/85 transition-colors"
+        class="shrink-0 px-3 py-1 rounded-[var(--radius-sm)] bg-[var(--accent-purple)] text-[var(--bg-base)] text-[length:var(--text-xs)] font-medium hover:bg-[var(--accent-purple)]/85 transition-colors"
         @click="explorationStore.continueSession()"
       >
         {{ t('exploration.continue_learning') }}
@@ -54,7 +54,7 @@
           class="flex flex-wrap items-center gap-2 rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2"
         >
           <button
-            class="px-2 py-1 rounded-[var(--radius-sm)] text-[var(--text-xs)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:opacity-40"
+            class="px-2 py-1 rounded-[var(--radius-sm)] text-[length:var(--text-xs)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:opacity-40"
             :title="t('exploration.replay_prev')"
             :disabled="explorationStore.displayedGroupCount === 0"
             @click="explorationStore.replayPrev()"
@@ -65,7 +65,7 @@
             {{ explorationStore.displayedGroupCount }} / {{ session.active_group }}
           </span>
           <button
-            class="px-2 py-1 rounded-[var(--radius-sm)] text-[var(--text-xs)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:opacity-40"
+            class="px-2 py-1 rounded-[var(--radius-sm)] text-[length:var(--text-xs)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:opacity-40"
             :title="t('exploration.replay_next')"
             :disabled="explorationStore.displayedGroupCount >= session.active_group"
             @click="explorationStore.replayNext()"
@@ -92,13 +92,13 @@
           v-if="isCompleted"
           class="rounded-[var(--radius-md)] border border-[var(--color-success)]/30 bg-[var(--color-success)]/10 px-4 py-3 space-y-1.5"
         >
-          <h2 class="text-[var(--text-sm)] font-semibold text-[var(--color-success)]">
+          <h2 class="text-[length:var(--text-sm)] font-semibold text-[var(--color-success)]">
             {{ t('exploration.completed_title') }}
           </h2>
-          <p v-if="session.completed_early" class="text-[var(--text-xs)] text-[var(--color-warning)]">
+          <p v-if="session.completed_early" class="text-[length:var(--text-xs)] text-[var(--color-warning)]">
             {{ t('exploration.completed_early') }}
           </p>
-          <p class="text-[var(--text-xs)] text-[var(--text-secondary)]">
+          <p class="text-[length:var(--text-xs)] text-[var(--text-secondary)]">
             {{
               t('exploration.completed_summary', {
                 covered: explorationStore.coverage.covered,
@@ -118,19 +118,19 @@
           </div>
           <div class="flex flex-wrap items-center gap-2 pt-1">
             <button
-              class="px-3 py-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-purple)] text-[var(--bg-base)] text-[var(--text-xs)] font-medium hover:bg-[var(--accent-purple)]/85 transition-colors"
+              class="px-3 py-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-purple)] text-[var(--bg-base)] text-[length:var(--text-xs)] font-medium hover:bg-[var(--accent-purple)]/85 transition-colors"
               @click="explorationStore.exportSession()"
             >
               {{ t('exploration.export') }}
             </button>
             <button
-              class="px-3 py-1.5 rounded-[var(--radius-sm)] border border-[var(--border-default)] text-[var(--text-xs)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition-colors"
+              class="px-3 py-1.5 rounded-[var(--radius-sm)] border border-[var(--border-default)] text-[length:var(--text-xs)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition-colors"
               @click="showVault = !showVault"
             >
               {{ t('exploration.save_to_vault') }}
             </button>
             <button
-              class="px-3 py-1.5 rounded-[var(--radius-sm)] border border-[var(--border-default)] text-[var(--text-xs)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition-colors"
+              class="px-3 py-1.5 rounded-[var(--radius-sm)] border border-[var(--border-default)] text-[length:var(--text-xs)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition-colors"
               @click="explorationStore.startReplay()"
             >
               {{ t('exploration.replay') }}
@@ -141,10 +141,10 @@
               v-model="vaultName"
               type="text"
               :placeholder="t('exploration.vault_file_name')"
-              class="flex-1 px-2 py-1 text-[var(--text-xs)] bg-[var(--bg-base)] text-[var(--text-primary)] border border-[var(--border-default)] rounded focus:border-[var(--border-focus)] focus:outline-none"
+              class="flex-1 px-2 py-1 text-[length:var(--text-xs)] bg-[var(--bg-base)] text-[var(--text-primary)] border border-[var(--border-default)] rounded focus:border-[var(--border-focus)] focus:outline-none"
             />
             <button
-              class="px-3 py-1 rounded-[var(--radius-sm)] bg-[var(--accent-purple)] text-[var(--bg-base)] text-[var(--text-xs)] font-medium disabled:opacity-50"
+              class="px-3 py-1 rounded-[var(--radius-sm)] bg-[var(--accent-purple)] text-[var(--bg-base)] text-[length:var(--text-xs)] font-medium disabled:opacity-50"
               :disabled="!vaultName.trim() || savingVault"
               @click="saveVault"
             >
@@ -186,7 +186,7 @@
             </span>
           </div>
           <MarkdownContent
-            class="text-[var(--text-sm)] text-[var(--text-primary)] leading-relaxed"
+            class="text-[length:var(--text-sm)] text-[var(--text-primary)] leading-relaxed"
             :content="currentGroup.question.prompt_md"
           />
           <AsideBubble v-for="aside in asidesAt(activeIndex)" :key="aside.id" :aside="aside" />
@@ -195,7 +195,7 @@
 
         <div v-else-if="session.status === 'active'" class="text-center">
           <button
-            class="px-4 py-2 rounded-[var(--radius-md)] bg-[var(--accent-purple)] text-[var(--bg-base)] font-medium text-[var(--text-sm)] hover:bg-[var(--accent-purple)]/85 transition-colors disabled:opacity-50"
+            class="px-4 py-2 rounded-[var(--radius-md)] bg-[var(--accent-purple)] text-[var(--bg-base)] font-medium text-[length:var(--text-sm)] hover:bg-[var(--accent-purple)]/85 transition-colors disabled:opacity-50"
             :disabled="explorationStore.thinking"
             @click="explorationStore.requestNextQuestion()"
           >
@@ -203,13 +203,13 @@
           </button>
         </div>
 
-        <p v-if="explorationStore.error" class="text-[var(--text-xs)] text-[var(--color-error)]">
+        <p v-if="explorationStore.error" class="text-[length:var(--text-xs)] text-[var(--color-error)]">
           {{ explorationStore.error }}
         </p>
 
         <details class="rounded-[var(--radius-md)] border border-[var(--border-subtle)]">
           <summary
-            class="cursor-pointer px-3 py-2 text-[var(--text-xs)] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            class="cursor-pointer px-3 py-2 text-[length:var(--text-xs)] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
           >
             {{
               t('exploration.graph_summary', {
@@ -231,18 +231,18 @@
             <span
               class="inline-block w-5 h-5 border-2 border-[var(--border-focus)] border-t-transparent rounded-full animate-spin"
             />
-            <p class="text-[var(--text-sm)] text-[var(--text-secondary)]">{{ phaseLabel }}</p>
-            <p class="text-[var(--text-xs)] text-[var(--text-faint)] leading-relaxed">
+            <p class="text-[length:var(--text-sm)] text-[var(--text-secondary)]">{{ phaseLabel }}</p>
+            <p class="text-[length:var(--text-xs)] text-[var(--text-faint)] leading-relaxed">
               {{ t('exploration.initializing_hint') }}
             </p>
           </template>
           <template v-else>
-            <p class="text-[var(--text-sm)] text-[var(--text-secondary)]">
+            <p class="text-[length:var(--text-sm)] text-[var(--text-secondary)]">
               {{ explorationStore.error || t('exploration.initializing_hint') }}
             </p>
             <button
               v-if="explorationStore.error"
-              class="px-4 py-2 rounded-[var(--radius-md)] bg-[var(--accent-purple)] text-[var(--bg-base)] font-medium text-[var(--text-sm)] hover:bg-[var(--accent-purple)]/85 transition-colors"
+              class="px-4 py-2 rounded-[var(--radius-md)] bg-[var(--accent-purple)] text-[var(--bg-base)] font-medium text-[length:var(--text-sm)] hover:bg-[var(--accent-purple)]/85 transition-colors"
               @click="explorationStore.retryInitialization()"
             >
               {{ t('exploration.retry_initialization') }}

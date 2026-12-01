@@ -102,6 +102,7 @@ import { ref, computed, watch } from 'vue';
 import { useQuizStore } from '@/stores/quiz';
 import { useSettingsStore } from '@/stores/settings';
 import { useExplorerStore } from '@/stores/explorer';
+import { useReaderStore } from '@/stores/reader';
 import { useMistakeStore } from '@/stores/mistakes';
 import { useI18n } from '@/composables/useI18n';
 import ModeToggle from './ModeToggle.vue';
@@ -112,6 +113,7 @@ const quizStore = useQuizStore();
 const { t } = useI18n();
 const settingsStore = useSettingsStore();
 const explorerStore = useExplorerStore();
+const readerStore = useReaderStore();
 const mistakeStore = useMistakeStore();
 
 const mode = ref<QuizMode>('basic');
@@ -164,13 +166,16 @@ async function handleGenerate() {
   quizStore.setMode(mode.value);
   mistakeStore.clearSaveState();
 
-  await quizStore.startQuiz({
-    path: notePath.value,
-    types: [...selectedTypes.value],
-    count: count.value,
-    difficulty: difficulty.value,
-    lang: lang.value,
-  });
+  await quizStore.startQuiz(
+    {
+      path: notePath.value,
+      types: [...selectedTypes.value],
+      count: count.value,
+      difficulty: difficulty.value,
+      lang: lang.value,
+    },
+    readerStore.currentNote?.title ?? null
+  );
 }
 
 watch(
@@ -181,9 +186,16 @@ watch(
   { immediate: true }
 );
 
+let lastQuizDefaultsSignature = '';
 watch(
   () => settingsStore.settings.quiz,
   (defaults) => {
+    // Apply defaults only when their values actually change. A settings save
+    // replaces the object while preserving values; that must not reset the
+    // learner's in-progress choices in this panel.
+    const signature = JSON.stringify(defaults);
+    if (signature === lastQuizDefaultsSignature) return;
+    lastQuizDefaultsSignature = signature;
     mode.value = defaults.default_mode === 'advanced' ? 'advanced' : 'basic';
     selectedTypes.value = normalizeQuestionTypes(defaults.default_types);
     count.value = normalizeCount(defaults.default_count);

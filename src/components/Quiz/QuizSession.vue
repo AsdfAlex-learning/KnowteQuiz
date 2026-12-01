@@ -100,8 +100,8 @@
     >
       <DiagnosisReportComponent
         :report="quizStore.diagnosisReport"
-        :note-title="readerStore.currentNote?.title"
-        :note-path="explorerStore.selectedPath"
+        :note-title="quizStore.activeNoteTitle ?? readerStore.currentNote?.title"
+        :note-path="quizStore.activeNotePath ?? explorerStore.selectedPath"
       />
 
       <div class="space-y-2 pt-2">
@@ -255,7 +255,7 @@ function handleSubmit() {
 
 async function startDiagnosis(answer: string) {
   if (!currentQuestion.value) return;
-  const notePath = explorerStore.selectedPath || '';
+  const notePath = quizStore.activeNotePath || explorerStore.selectedPath || '';
   await quizStore.startDiagnosis(
     currentQuestion.value.question,
     currentQuestion.value.answer,
@@ -320,8 +320,8 @@ async function handleSaveMistakeFromDiagnosis() {
   if (!currentQuestion.value) return;
   const answer = quizStore.userAnswers.get(currentQuestion.value.id);
   const answerStr = answer ? answer : '';
-  const notePath = explorerStore.selectedPath || '';
-  const noteTitle = readerStore.currentNote?.title || '';
+  const notePath = quizStore.activeNotePath || explorerStore.selectedPath || '';
+  const noteTitle = quizStore.activeNoteTitle || readerStore.currentNote?.title || '';
 
   const entry: MistakeEntry = {
     id: createLocalId('mistake'),

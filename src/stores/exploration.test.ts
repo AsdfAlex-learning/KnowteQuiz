@@ -318,6 +318,27 @@ describe('exploration store', () => {
     expect(store.thinking).toBe(false);
   });
 
+  it('does not revive a session closed while an answer is in flight', async () => {
+    const updated = session({ status: 'active', graph: graph(), active_group: 1 });
+    let resolveAnswer!: (value: typeof updated) => void;
+    vi.mocked(explorationService.askExploration).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveAnswer = resolve;
+        })
+    );
+    const store = useExplorationStore();
+    store.session = session({ status: 'active', graph: graph() });
+
+    const pending = store.answer('Because.');
+    store.closeSession();
+    resolveAnswer(updated);
+
+    await expect(pending).resolves.toBe(false);
+    expect(store.session).toBeNull();
+    expect(store.thinking).toBe(false);
+  });
+
   it('keeps the session and reports errors when an answer fails', async () => {
     vi.mocked(explorationService.askExploration).mockRejectedValue(new Error('model down'));
     const store = useExplorationStore();

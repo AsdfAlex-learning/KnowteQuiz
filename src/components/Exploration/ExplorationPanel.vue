@@ -3,7 +3,7 @@
     <!-- Status -->
     <div class="px-3 py-2 border-b border-[var(--border-subtle)] space-y-1.5">
       <div class="flex items-center justify-between gap-2">
-        <h2 class="text-[var(--text-xs)] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+        <h2 class="text-[length:var(--text-xs)] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
           {{ t('exploration.status_title') }}
         </h2>
         <span
@@ -13,7 +13,7 @@
           {{ statusLabel }}
         </span>
       </div>
-      <div class="flex items-center justify-between gap-2 text-[var(--text-xs)] text-[var(--text-faint)]">
+      <div class="flex items-center justify-between gap-2 text-[length:var(--text-xs)] text-[var(--text-faint)]">
         <span>
           {{
             t('exploration.coverage', {
@@ -31,16 +31,18 @@
 
     <!-- Whiteboard -->
     <div class="flex-1 flex flex-col min-h-0">
-      <h2 class="px-3 pt-3 pb-1 text-[var(--text-xs)] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+      <h2
+        class="px-3 pt-3 pb-1 text-[length:var(--text-xs)] font-semibold uppercase tracking-wider text-[var(--text-muted)]"
+      >
         {{ t('exploration.whiteboard') }}
       </h2>
       <div class="flex-1 min-h-0 overflow-auto px-3 pb-4">
         <div v-if="whiteboard" class="space-y-2">
-          <p v-if="whiteboard.title" class="text-[var(--text-xs)] font-medium text-[var(--text-secondary)]">
+          <p v-if="whiteboard.title" class="text-[length:var(--text-xs)] font-medium text-[var(--text-secondary)]">
             {{ whiteboard.title }}
           </p>
           <MarkdownContent
-            class="text-[var(--text-sm)] text-[var(--text-primary)] leading-relaxed"
+            class="text-[length:var(--text-sm)] text-[var(--text-primary)] leading-relaxed"
             :content="whiteboard.content_md"
           />
         </div>
@@ -58,7 +60,7 @@
             <rect x="3" y="4" width="18" height="13" rx="1.5" />
             <path d="M12 17v3M8 20h8" />
           </svg>
-          <p class="text-[var(--text-xs)] text-[var(--text-faint)] leading-relaxed max-w-[220px]">
+          <p class="text-[length:var(--text-xs)] text-[var(--text-faint)] leading-relaxed max-w-[220px]">
             {{ t('exploration.whiteboard_empty') }}
           </p>
         </div>

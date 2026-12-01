@@ -20,12 +20,18 @@ import {
   testConnection as testSettingsConnection,
 } from '../services/settings';
 import { cleanupSessions } from '../services/quiz';
+import { isTauri } from '../services/tauri';
 import { updateStreak } from '../utils/streak';
 import { defaultSettings } from '../utils/defaults';
+import { webMediaUrlFromPath } from '../utils/media';
 
 export const useSettingsStore = defineStore('settings', () => {
   const settings = ref<Settings>(defaultSettings());
   const loading = ref(false);
+  /** True only after a successful read. Writes are blocked until then so a
+   * transient read failure cannot overwrite the real settings file with the
+   * in-memory defaults. */
+  const loaded = ref(false);
   const error = ref<string | null>(null);
   const llmConnected = ref(false);
   const llmConnectionResult = ref<ConnectionTestResult | null>(null);
@@ -39,10 +45,15 @@ export const useSettingsStore = defineStore('settings', () => {
     error.value = null;
     try {
       settings.value = await getSettings();
+      loaded.value = true;
       void migrateLegacyThemeMedia();
     } catch (e) {
       error.value = String(e);
-      settings.value = defaultSettings();
+      // Keep the last known-good tree if we ever loaded one. Only the initial
+      // failure falls back to defaults (and writes stay blocked).
+      if (!loaded.value) {
+        settings.value = defaultSettings();
+      }
     } finally {
       loading.value = false;
     }
@@ -72,6 +83,15 @@ export const useSettingsStore = defineStore('settings', () => {
         next[key] = saved.path;
         changed = true;
       }
+      if (!isTauri()) {
+        for (const key of ['background_image', 'background_video'] as const) {
+          const normalized = webMediaUrlFromPath(next[key]);
+          if (normalized !== next[key]) {
+            next[key] = normalized;
+            changed = true;
+          }
+        }
+      }
       if (changed) {
         await queueUpdate((s) => {
           s.theme_config = next;
@@ -83,7 +103,11 @@ export const useSettingsStore = defineStore('settings', () => {
   }
 
   async function persistSettings() {
-    loading.value = true;
+    if (!loaded.value) {
+      const message = 'Settings are not loaded; refusing to overwrite them';
+      error.value = message;
+      throw new Error(message);
+    }
     error.value = null;
     try {
       await saveSettings(settings.value);
@@ -92,8 +116,6 @@ export const useSettingsStore = defineStore('settings', () => {
       // Callers that care (queueUpdate) need the failure; fire-and-forget
       // callers wrap queueUpdate in their own catch.
       throw e;
-    } finally {
-      loading.value = false;
     }
   }
 
@@ -106,12 +128,22 @@ export const useSettingsStore = defineStore('settings', () => {
   let writeQueue: Promise<void> = Promise.resolve();
 
   function queueUpdate(mutator: (s: Settings) => void): Promise<void> {
+    if (!loaded.value) {
+      const message = 'Settings are not loaded; refusing to overwrite them';
+      error.value = message;
+      return Promise.reject(new Error(message));
+    }
     const task = writeQueue.then(() => {
       mutator(settings.value);
       return persistSettings();
     });
     writeQueue = task.catch(() => undefined);
     return task;
+  }
+
+  /** Wait for every queued settings write (used before a restore). */
+  async function flushWrites(): Promise<void> {
+    await writeQueue.catch(() => undefined);
   }
 
   function recordActivity() {
@@ -141,6 +173,8 @@ export const useSettingsStore = defineStore('settings', () => {
     loading.value = true;
     error.value = null;
     try {
+      // Let pending scroll/layout writes land before taking the snapshot.
+      await flushWrites();
       const result = await backupData();
       lastBackupResult.value = result;
       await loadDataStatus();
@@ -168,7 +202,13 @@ export const useSettingsStore = defineStore('settings', () => {
     loading.value = true;
     error.value = null;
     try {
+      // A queued scroll/layout save must not land after the restore and
+      // overwrite the restored settings.json.
+      await flushWrites();
       const result = await restoreLatestBackup();
+      const refreshed = await getSettings();
+      settings.value = refreshed;
+      loaded.value = true;
       lastRestoreResult.value = result;
       await loadDataStatus();
       return result;
@@ -232,7 +272,9 @@ export const useSettingsStore = defineStore('settings', () => {
   return {
     settings,
     loading,
+    loaded,
     error,
+    flushWrites,
     llmConnected,
     llmConnectionResult,
     lastBackupResult,

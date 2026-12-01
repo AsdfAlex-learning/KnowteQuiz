@@ -114,11 +114,23 @@ struct RawConcept {
 /// The model only supplies titles; ids, depth, prereq wiring, and display order
 /// are all derived here so a plausible-looking but inconsistent response can
 /// never corrupt the timeline.
+#[cfg(test)]
 pub fn normalize_graph(
     value: &Value,
     allowed_paths: &[String],
 ) -> Result<KnowledgeGraph, AppError> {
-    let raws = collect_raw_concepts(value, allowed_paths)?;
+    normalize_graph_with_sources(value, allowed_paths, &[])
+}
+
+/// Normalize a graph with the source notes available for citation checks.
+/// Snippets that are not present in the cited note are dropped rather than
+/// shown to the learner as if they were quotes.
+pub fn normalize_graph_with_sources(
+    value: &Value,
+    allowed_paths: &[String],
+    sources: &[(String, String)],
+) -> Result<KnowledgeGraph, AppError> {
+    let raws = collect_raw_concepts(value, allowed_paths, sources)?;
 
     let mut by_title: HashMap<String, usize> = HashMap::new();
     for (index, raw) in raws.iter().enumerate() {
@@ -187,6 +199,7 @@ pub fn normalize_graph(
 fn collect_raw_concepts(
     value: &Value,
     allowed_paths: &[String],
+    sources: &[(String, String)],
 ) -> Result<Vec<RawConcept>, AppError> {
     let array = value
         .get("concepts")
@@ -206,7 +219,7 @@ fn collect_raw_concepts(
         let key = normalize_title(&title);
         let summary = non_empty(item.get("summary")).unwrap_or_default();
         let prereqs = string_array(item.get("prereqs"));
-        let refs = parse_refs(item.get("source_refs"), allowed_paths);
+        let refs = parse_refs(item.get("source_refs"), allowed_paths, sources);
 
         if let Some(&existing) = index_by_title.get(&key) {
             let target = &mut concepts[existing];
@@ -328,7 +341,11 @@ fn kahn(prereqs: &[Vec<usize>]) -> Vec<usize> {
     order
 }
 
-fn parse_refs(value: Option<&Value>, allowed_paths: &[String]) -> Vec<SourceRef> {
+fn parse_refs(
+    value: Option<&Value>,
+    allowed_paths: &[String],
+    sources: &[(String, String)],
+) -> Vec<SourceRef> {
     let Some(items) = value.and_then(|v| v.as_array()) else {
         return Vec::new();
     };
@@ -347,6 +364,13 @@ fn parse_refs(value: Option<&Value>, allowed_paths: &[String]) -> Vec<SourceRef>
             .chars()
             .take(MAX_SNIPPET_CHARS)
             .collect();
+        if !snippet.is_empty() {
+            if let Some((_, content)) = sources.iter().find(|(path, _)| path == &note_path) {
+                if !normalized_text(content).contains(&normalized_text(&snippet)) {
+                    continue;
+                }
+            }
+        }
         refs.push(SourceRef {
             note_path,
             heading: non_empty(item.get("heading")),
@@ -364,7 +388,22 @@ fn resolve_allowed_path(raw: &str, allowed: &[String]) -> Option<String> {
         return Some(exact.clone());
     }
     let file = file_name(raw);
-    allowed.iter().find(|path| file_name(path) == file).cloned()
+    let matches = allowed
+        .iter()
+        .filter(|path| file_name(path) == file)
+        .collect::<Vec<_>>();
+    if matches.len() == 1 {
+        Some(matches[0].clone())
+    } else {
+        None
+    }
+}
+
+fn normalized_text(text: &str) -> String {
+    text.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_ascii_lowercase()
 }
 
 fn file_name(path: &str) -> String {
@@ -516,6 +555,59 @@ mod tests {
         assert_eq!(graph.domains.len(), 1);
         assert_eq!(graph.domains[0].concept_ids, vec!["c1", "c2", "c3"]);
         assert!(!graph.domains_confirmed);
+    }
+
+    #[test]
+    fn basename_resolution_requires_a_unique_match() {
+        let allowed = vec![
+            "C:/notes/a/index.md".to_string(),
+            "D:/notes/b/index.md".to_string(),
+        ];
+        let graph = serde_json::json!({
+            "concepts": [{
+                "title": "Only",
+                "summary": "Summary",
+                "prereqs": [],
+                "source_refs": [{ "note_path": "index.md", "heading": "x", "snippet": "" }]
+            }],
+            "domains": [],
+            "root_order": ["Only"]
+        });
+
+        let normalized = normalize_graph(&graph, &allowed).expect("graph should normalize");
+
+        assert!(normalized.concepts[0].source_refs.is_empty());
+    }
+
+    #[test]
+    fn source_ref_snippets_must_appear_in_the_cited_note() {
+        let allowed = vec!["a.md".to_string()];
+        let sources = vec![(
+            "a.md".to_string(),
+            "Ownership means values have one owner at a time.".to_string(),
+        )];
+        let graph = serde_json::json!({
+            "concepts": [{
+                "title": "Only",
+                "summary": "Summary",
+                "prereqs": [],
+                "source_refs": [
+                    { "note_path": "a.md", "heading": "x", "snippet": "Ownership means values" },
+                    { "note_path": "a.md", "heading": "y", "snippet": "invented quotation" }
+                ]
+            }],
+            "domains": [],
+            "root_order": ["Only"]
+        });
+
+        let normalized = normalize_graph_with_sources(&graph, &allowed, &sources)
+            .expect("graph should normalize");
+
+        assert_eq!(normalized.concepts[0].source_refs.len(), 1);
+        assert_eq!(
+            normalized.concepts[0].source_refs[0].heading.as_deref(),
+            Some("x")
+        );
     }
 
     #[test]

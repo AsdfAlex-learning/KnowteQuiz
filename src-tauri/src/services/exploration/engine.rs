@@ -112,7 +112,8 @@ pub async fn initialize_session(
     )
     .await?;
     let value = graph::parse_json_object(&raw)?;
-    let mut knowledge = graph::normalize_graph(&value, &session.source_paths)?;
+    let mut knowledge =
+        graph::normalize_graph_with_sources(&value, &session.source_paths, &inputs)?;
     if graph::first_concept_index(&knowledge).is_none() {
         return Err(AppError::Llm(
             "Knowledge graph has no startable concept".to_string(),
@@ -547,37 +548,45 @@ struct TurnResponse {
     covered_concepts: Vec<String>,
 }
 
+fn normalize_verdict(raw: &str) -> Option<Verdict> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "correct" | "mostly correct" | "right" | "true" => Some(Verdict::Correct),
+        "partial" | "partially correct" | "partly correct" | "partly" => Some(Verdict::Partial),
+        "wrong" | "incorrect" | "false" => Some(Verdict::Wrong),
+        "unknown" | "not sure" | "don't know" | "do not know" | "idk" => Some(Verdict::Unknown),
+        _ => None,
+    }
+}
+
+fn normalize_next_action(raw: &str) -> Option<NextAction> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "question" | "ask" | "follow_up" | "follow-up" => Some(NextAction::Question),
+        "hint" | "clue" => Some(NextAction::Hint),
+        "advance" | "next" | "move_on" | "move on" => Some(NextAction::Advance),
+        "complete" | "completed" | "done" | "finish" => Some(NextAction::Complete),
+        _ => None,
+    }
+}
+
 fn parse_turn(value: &Value) -> Result<TurnResponse, AppError> {
-    let verdict = match value
+    let raw_verdict = value
         .get("verdict")
         .and_then(|v| v.as_str())
-        .unwrap_or_default()
-    {
-        "correct" => Verdict::Correct,
-        "partial" => Verdict::Partial,
-        "wrong" => Verdict::Wrong,
-        "unknown" => Verdict::Unknown,
-        other => {
-            return Err(AppError::Llm(format!(
-                "Turn response has an unknown verdict: {other:?}"
-            )))
-        }
-    };
-    let next_action = match value
+        .unwrap_or_default();
+    let verdict = normalize_verdict(raw_verdict).ok_or_else(|| {
+        AppError::Llm(format!(
+            "Turn response has an unknown verdict: {raw_verdict:?}"
+        ))
+    })?;
+    let raw_action = value
         .get("next_action")
         .and_then(|v| v.as_str())
-        .unwrap_or_default()
-    {
-        "question" => NextAction::Question,
-        "hint" => NextAction::Hint,
-        "advance" => NextAction::Advance,
-        "complete" => NextAction::Complete,
-        other => {
-            return Err(AppError::Llm(format!(
-                "Turn response has an unknown next_action: {other:?}"
-            )))
-        }
-    };
+        .unwrap_or_default();
+    let next_action = normalize_next_action(raw_action).ok_or_else(|| {
+        AppError::Llm(format!(
+            "Turn response has an unknown next_action: {raw_action:?}"
+        ))
+    })?;
 
     Ok(TurnResponse {
         verdict,
@@ -625,11 +634,25 @@ fn apply_turn(session: &mut ExplorationSession, answer: &str, response: TurnResp
         .map(|concept| concept.title.clone())
         .unwrap_or_default();
 
+    // Accept only the concept being discussed and, when advancing, the
+    // explicit next concept. A model that names arbitrary future ids must not
+    // inflate coverage.
+    let allowed_next = if response.next_action == NextAction::Advance {
+        response.next_concept_id.clone()
+    } else {
+        None
+    };
     let mut covered: Vec<String> = response
         .covered_concepts
         .into_iter()
-        .filter(|id| session.graph.concepts.iter().any(|c| &c.id == id))
+        .filter(|id| {
+            id == &concept_id
+                || (allowed_next.as_ref() == Some(id)
+                    && session.graph.concepts.iter().any(|c| &c.id == id))
+        })
         .collect();
+    covered.sort();
+    covered.dedup();
 
     let mut next_action = response.next_action;
     if next_action == NextAction::Hint && consecutive_hints(session, &concept_id) >= 3 {
@@ -997,6 +1020,30 @@ mod tests {
             whiteboard_md: Some("| a | b |".to_string()),
             covered_concepts: covered.iter().map(|id| id.to_string()).collect(),
         }
+    }
+
+    #[test]
+    fn parse_turn_normalizes_common_enum_aliases() {
+        let raw = serde_json::json!({
+            "verdict": "mostly correct",
+            "next_action": "next"
+        });
+        let parsed = parse_turn(&raw).expect("aliases should parse");
+        assert_eq!(parsed.verdict, Verdict::Correct);
+        assert_eq!(parsed.next_action, NextAction::Advance);
+    }
+
+    #[test]
+    fn apply_turn_ignores_coverage_of_unrelated_concepts() {
+        let mut session = active_session();
+
+        apply_turn(
+            &mut session,
+            "Because.",
+            response(NextAction::Advance, &["c1", "c99"]),
+        );
+
+        assert_eq!(session.groups[0].covered_after, vec!["c1"]);
     }
 
     #[test]

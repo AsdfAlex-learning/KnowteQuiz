@@ -128,6 +128,7 @@ export function generateDiagnosisReport(sessionId: string): Promise<DiagnosisRep
     command: 'generate_diagnosis_report',
     args: { sessionId },
     path: `/api/quiz/diagnose/${encodeURIComponent(sessionId)}/report`,
+    init: { method: 'POST' },
   });
 }
 

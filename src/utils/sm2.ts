@@ -2,7 +2,8 @@
 export function sm2Update(
   easeFactor: number,
   intervalDays: number,
-  quality: number
+  quality: number,
+  now: Date = new Date()
 ): { easeFactor: number; intervalDays: number; nextReviewDate: string } {
   let ef = easeFactor;
   let iv = intervalDays;
@@ -32,8 +33,10 @@ export function sm2Update(
     ef = ef + 0.15;
   }
 
-  const next = new Date();
-  next.setDate(next.getDate() + iv);
+  // Date arithmetic is done in UTC so it matches the Rust backend and cannot
+  // shift by a day near local midnight.
+  const base = new Date(now);
+  const next = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate() + iv));
   const nextReviewDate = next.toISOString().slice(0, 10);
 
   return { easeFactor: ef, intervalDays: iv, nextReviewDate };

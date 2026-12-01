@@ -50,7 +50,7 @@
         v-model="reply"
         class="flex-1 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[#585b70] focus:outline-none focus:border-[var(--border-focus)] transition-colors"
         :placeholder="t('quiz.reply_placeholder')"
-        @keydown.enter="handleSubmit"
+        @keydown.enter="handleEnter"
       />
       <button
         class="px-3 py-2 rounded-lg bg-[var(--accent-purple)] text-[var(--bg-base)] text-sm font-medium hover:bg-[var(--accent-lavender)] transition-colors disabled:opacity-50"
@@ -100,6 +100,12 @@ const emit = defineEmits<{
 }>();
 
 const reply = ref('');
+
+function handleEnter(event: KeyboardEvent) {
+  if (event.isComposing || event.keyCode === 229) return;
+  event.preventDefault();
+  handleSubmit();
+}
 
 function handleSubmit() {
   const text = reply.value.trim();

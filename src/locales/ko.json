@@ -53,7 +53,12 @@
     "kind_diagnosis_followup": "후속 질문",
     "kind_diagnosis_report": "리포트",
     "kind_connection_test": "연결 테스트",
-    "kind_probe": "기능 탐지"
+    "kind_probe": "기능 탐지",
+    "kind_exploration_summary": "요약",
+    "kind_exploration_graph": "지식 지도",
+    "kind_exploration_turn": "탐색 대화",
+    "kind_exploration_repair": "복구",
+    "kind_exploration_aside": "곁가지"
   },
   "quiz": {
     "start": "퀴즈 시작",
@@ -104,6 +109,7 @@
     "provider_custom": "사용자 지정 / OpenAI 호환",
     "provider_hint": "공급자를 선택하면 API URL이 자동으로 채워집니다. 직접 입력하려면 '사용자 지정'을 선택하세요.",
     "api_key_optional": "로컬 엔드포인트는 비워 두어도 됩니다.",
+    "api_key_saved_hint": "저장된 키가 있습니다. 비워 두고 저장하면 유지되고, 새 키를 입력하면 교체됩니다.",
     "fetch_models": "모델 가져오기",
     "fetching_models": "가져오는 중…",
     "models_found": "모델 {count}개",
@@ -156,6 +162,8 @@
     "json_object": "json_object",
     "available_models": "사용 가능",
     "settings_error": "설정 오류",
+    "settings_load_failed": "설정을 불러오지 못했습니다. 데이터 보호를 위해 쓰기를 중단했습니다.",
+    "reload_settings": "설정 다시 불러오기",
     "general_tab": "일반",
     "appearance_tab": "외형"
   },
@@ -244,6 +252,7 @@
     "easy": "쉬움",
     "due": "복습 예정",
     "due_count": "{count}개의 복습 예정 오답",
+    "due_count_page": "이 페이지에 {count}개 복습 예정",
     "next_review": "다음 복습",
     "ref": "참조:"
   },
@@ -348,7 +357,8 @@
     "resume_dismiss": "무시",
     "resume_banner": "이전 진행 상황 복원됨",
     "history_title": "세션 기록",
-    "history_delete": "삭제"
+    "history_delete": "삭제",
+    "confirm_delete": "이 세션을 삭제할까요? 되돌릴 수 없습니다."
   },
   "folder_picker": {
     "title": "노트 폴더 선택",

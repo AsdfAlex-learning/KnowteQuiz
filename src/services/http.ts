@@ -1,8 +1,19 @@
 import { invoke, isTauri } from './tauri';
 
-export async function throwHttpError(res: Response): Promise<never> {
+async function readErrorMessage(res: Response): Promise<string> {
   const body = await res.text();
-  throw new Error(body ? `HTTP ${res.status}: ${body}` : `HTTP ${res.status}`);
+  if (!body) return `HTTP ${res.status}`;
+  try {
+    const payload = JSON.parse(body) as { message?: unknown };
+    if (typeof payload.message === 'string' && payload.message) return payload.message;
+  } catch {
+    // Plain-text error body; use it verbatim.
+  }
+  return `HTTP ${res.status}: ${body}`;
+}
+
+export async function throwHttpError(res: Response): Promise<never> {
+  throw new Error(await readErrorMessage(res));
 }
 
 export async function parseJsonResponse<T>(res: Response): Promise<T> {

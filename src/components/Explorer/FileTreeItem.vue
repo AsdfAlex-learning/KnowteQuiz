@@ -2,10 +2,12 @@
   <div>
     <!-- Directory node -->
     <div v-if="node.is_dir" class="select-none">
-      <div
-        class="tree-item"
+      <button
+        type="button"
+        class="tree-item w-full"
         :style="{ paddingLeft: depth * 12 + 8 + 'px' }"
         :title="node.name"
+        :aria-expanded="isExpanded"
         @click="explorerStore.toggleDir(node.path)"
       >
         <!-- Chevron -->
@@ -26,7 +28,7 @@
         </svg>
 
         <span class="truncate">{{ node.name }}</span>
-      </div>
+      </button>
 
       <!-- Children (recursive) -->
       <div v-show="isExpanded">
@@ -35,9 +37,10 @@
     </div>
 
     <!-- File node -->
-    <div
+    <button
       v-else
-      class="tree-item"
+      type="button"
+      class="tree-item w-full"
       :class="{
         'tree-item--active': isActive,
         'tree-item--document': isDocument,
@@ -45,6 +48,8 @@
       }"
       :style="{ paddingLeft: depth * 12 + 20 + 'px' }"
       :title="isDisabled || isDocument ? t('sidebar.document_hint', { name: node.name }) : node.name"
+      :disabled="isDisabled"
+      :aria-pressed="isExploration && !isDocument ? isChecked : undefined"
       @click="handleClick"
     >
       <!-- Exploration checkbox -->
@@ -87,7 +92,7 @@
       >
         {{ documentExt }}
       </span>
-    </div>
+    </button>
   </div>
 </template>
 
@@ -145,6 +150,11 @@ function handleClick() {
 <style scoped>
 .tree-item {
   display: flex;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
   align-items: center;
   gap: 6px;
   height: 26px;

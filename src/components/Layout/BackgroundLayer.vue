@@ -89,29 +89,31 @@ const screenshotStyle = computed(() => ({
 }));
 
 const pendingTime = ref<number | null>(null);
-let timeUpdateTimer: ReturnType<typeof setTimeout> | null = null;
+let lastPersistedTime: number | null = theme.value.video_time ?? null;
 
+/**
+ * Persist the coarse playback position. One write per 10 seconds plus
+ * pause/stop/unmount keeps settings.json from being rewritten every second.
+ */
 function flushTimeUpdate() {
-  if (timeUpdateTimer) {
-    clearTimeout(timeUpdateTimer);
-    timeUpdateTimer = null;
-  }
-  if (pendingTime.value !== null) {
-    settingsStore.settings.theme_config.video_time = pendingTime.value;
-    pendingTime.value = null;
-  }
+  const next = pendingTime.value;
+  if (next === null) return;
+  pendingTime.value = null;
+  settingsStore.settings.theme_config.video_time = next;
+  if (lastPersistedTime !== null && Math.abs(next - lastPersistedTime) < 0.5) return;
+  lastPersistedTime = next;
+  void settingsStore
+    .queueUpdate((s) => {
+      s.theme_config.video_time = next;
+    })
+    .catch(() => undefined);
 }
 
 function onVideoTimeUpdate(currentTime: number) {
   pendingTime.value = currentTime;
-  if (timeUpdateTimer) clearTimeout(timeUpdateTimer);
-  timeUpdateTimer = setTimeout(() => {
-    if (pendingTime.value !== null) {
-      settingsStore.settings.theme_config.video_time = pendingTime.value;
-      pendingTime.value = null;
-    }
-    timeUpdateTimer = null;
-  }, 1000);
+  if (lastPersistedTime === null || Math.abs(currentTime - lastPersistedTime) >= 10) {
+    flushTimeUpdate();
+  }
 }
 
 function onVideoStopped(dataUrl: string) {

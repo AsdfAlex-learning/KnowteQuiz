@@ -5,9 +5,9 @@
     <p class="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-faint)]">
       {{ t('exploration.aside_label') }}
     </p>
-    <p class="text-[var(--text-xs)] text-[var(--text-secondary)]">{{ aside.question }}</p>
+    <p class="text-[length:var(--text-xs)] text-[var(--text-secondary)]">{{ aside.question }}</p>
     <MarkdownContent
-      class="text-[var(--text-sm)] text-[var(--text-primary)] leading-relaxed"
+      class="text-[length:var(--text-sm)] text-[var(--text-primary)] leading-relaxed"
       :content="aside.answer_md"
     />
   </div>

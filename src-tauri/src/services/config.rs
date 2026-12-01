@@ -3,7 +3,6 @@ use crate::models::quiz::QuestionType;
 use crate::models::settings::*;
 use crate::services::storage;
 use std::path::Path;
-use tauri::AppHandle;
 
 fn default_settings() -> Settings {
     Settings {
@@ -65,18 +64,22 @@ pub fn get_settings_path(data_dir: &Path) -> Result<Settings, AppError> {
 }
 
 pub fn save_settings_path(data_dir: &Path, settings: &Settings) -> Result<(), AppError> {
-    storage::write_json_path(data_dir, "settings.json", settings)
-}
-
-// Backward-compatible wrappers for Tauri commands
-pub fn get_settings(app: &AppHandle) -> Result<Settings, AppError> {
-    let dir = crate::services::storage::get_data_dir(app)?;
-    get_settings_path(&dir)
-}
-
-pub fn save_settings(app: &AppHandle, settings: &Settings) -> Result<(), AppError> {
-    let dir = crate::services::storage::get_data_dir(app)?;
-    save_settings_path(&dir, settings)
+    let mut effective = settings.clone();
+    if let Ok(current) = get_settings_path(data_dir) {
+        let endpoint_changed = match (
+            crate::services::llm_service::normalize_base_url(&current.llm.base_url),
+            crate::services::llm_service::normalize_base_url(&effective.llm.base_url),
+        ) {
+            (Ok(old), Ok(new)) => old != new,
+            _ => true,
+        };
+        if endpoint_changed || current.llm.model != effective.llm.model {
+            // A capability probe describes one model at one endpoint; it must
+            // not follow the user to a different provider or model.
+            effective.llm.supports_response_format = None;
+        }
+    }
+    storage::write_json_path(data_dir, "settings.json", &effective)
 }
 
 #[cfg(test)]
@@ -154,6 +157,7 @@ mod tests {
             get_settings_path(&dir).expect("missing settings file should be initialized");
 
         assert_eq!(settings.version, "1.0.0");
+        assert_eq!(settings.ui_language, "zh-CN");
         assert_eq!(settings.exploration.default_baseline, 50);
         assert!(dir.join("settings.json").exists());
     }

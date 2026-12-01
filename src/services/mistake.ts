@@ -2,7 +2,7 @@ import type { MistakeEntry, MistakeFilter } from '../types/mistake';
 import { isTauri } from './tauri';
 import { apiCall, jsonPost } from './http';
 
-export function saveMistake(entry: MistakeEntry): Promise<boolean> {
+export function saveMistake(entry: MistakeEntry): Promise<MistakeEntry> {
   return apiCall({ command: 'save_mistake', args: { entry }, path: '/api/mistakes', init: jsonPost(entry) });
 }
 

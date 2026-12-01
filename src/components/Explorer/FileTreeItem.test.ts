@@ -44,6 +44,14 @@ describe('FileTreeItem', () => {
     expect(wrapper.text()).not.toContain('Longform.Markdown');
   });
 
+  it('renders each node as a native keyboard-accessible button', () => {
+    const wrapper = mount(FileTreeItem, {
+      props: { depth: 0, node: noteNode({ path: '/notes/a.md' }) },
+    });
+
+    expect(wrapper.find('.tree-item').element.tagName).toBe('BUTTON');
+  });
+
   it('toggles exploration selection instead of opening the note', async () => {
     useLayoutStore().viewMode = 'exploration';
     const explorationStore = useExplorationStore();

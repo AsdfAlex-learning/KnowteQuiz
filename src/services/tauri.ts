@@ -51,8 +51,15 @@ export async function webStream<T>(
   });
 
   if (!response.ok) {
-    const message = await response.text().catch(() => '');
-    throw new Error(message ? `HTTP ${response.status}: ${message}` : `HTTP ${response.status}`);
+    const body = await response.text().catch(() => '');
+    let message = body;
+    try {
+      const payload = JSON.parse(body) as { message?: unknown };
+      if (typeof payload.message === 'string' && payload.message) message = payload.message;
+    } catch {
+      // Plain-text error body; keep it.
+    }
+    throw new Error(message ? message : `HTTP ${response.status}`);
   }
 
   const reader = response.body?.getReader();

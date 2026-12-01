@@ -22,16 +22,22 @@
             {{ isCorrect(q) ? '\u2713' : '\u2717' }}
           </span>
           <div class="flex-1 min-w-0">
-            <p class="text-sm text-[var(--text-primary)] leading-snug">{{ q.question }}</p>
+            <MarkdownContent class="text-sm text-[var(--text-primary)] leading-snug" :content="q.question" />
             <div class="mt-1.5 flex items-center gap-3 text-xs">
-              <span class="text-[var(--color-error)]">
-                {{ t('quiz.wrong') }}: {{ formatUserAnswer(answers.get(q.id)) }}
+              <span class="text-[var(--color-error)] flex items-start gap-1">
+                {{ t('quiz.wrong') }}:
+                <MarkdownContent class="inline-block" :content="formatUserAnswer(answers.get(q.id))" />
               </span>
-              <span class="text-[var(--accent-green)]"> {{ t('quiz.correct') }}: {{ q.answer }} </span>
+              <span class="text-[var(--accent-green)] flex items-start gap-1">
+                {{ t('quiz.correct') }}:
+                <MarkdownContent class="inline-block" :content="q.answer" />
+              </span>
             </div>
-            <p v-if="!isCorrect(q) && q.explanation" class="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
-              {{ q.explanation }}
-            </p>
+            <MarkdownContent
+              v-if="!isCorrect(q) && q.explanation"
+              class="text-xs text-[var(--text-muted)] mt-1 leading-relaxed"
+              :content="q.explanation"
+            />
           </div>
         </div>
 
@@ -79,6 +85,7 @@ import { useExplorerStore } from '@/stores/explorer';
 import { useReaderStore } from '@/stores/reader';
 import { useMistakeStore } from '@/stores/mistakes';
 import { useI18n } from '@/composables/useI18n';
+import MarkdownContent from '@/components/common/MarkdownContent.vue';
 import { isQuizAnswerCorrect } from '@/utils/answer';
 import { createLocalId } from '@/utils/id';
 import type { QuizQuestion } from '@/types/quiz';
@@ -130,8 +137,8 @@ function formatUserAnswer(answer: string | undefined): string {
 
 async function handleSaveMistake(q: QuizQuestion) {
   const userAnswer = answers.value.get(q.id) || '';
-  const notePath = explorerStore.selectedPath || '';
-  const noteTitle = readerStore.currentNote?.title || '';
+  const notePath = quizStore.activeNotePath || explorerStore.selectedPath || '';
+  const noteTitle = quizStore.activeNoteTitle || readerStore.currentNote?.title || '';
   const questionReasoning =
     props.mode === 'advanced' ? (quizStore.advancedReasoningFor(q.id) ?? props.reasoning) : props.reasoning;
   const questionDiagnosis = diagnosisFor(q.id);

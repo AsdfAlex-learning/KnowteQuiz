@@ -60,6 +60,18 @@ export const useExplorationStore = defineStore('exploration', () => {
   const autoResumed = ref(false);
   const dismissedSessionIds = ref<string[]>([]);
   const streamRequest = useRequestId();
+  // Invalidates ordinary API awaits (answer/next/open) when the session is
+  // closed or replaced; a late response must not resurrect a stale session.
+  let sessionEpoch = 0;
+
+  function nextSessionEpoch(): number {
+    sessionEpoch += 1;
+    return sessionEpoch;
+  }
+
+  function isCurrentSessionEpoch(epoch: number): boolean {
+    return epoch === sessionEpoch;
+  }
 
   const selectedCount = computed(() => selectedPaths.value.length);
   const canStart = computed(() => selectedPaths.value.length > 0 && !creating.value);
@@ -137,19 +149,21 @@ export const useExplorationStore = defineStore('exploration', () => {
     autoResumed.value = false;
     creating.value = true;
     error.value = null;
+    const epoch = nextSessionEpoch();
     try {
-      session.value = await createExplorationSession({
+      const created = await createExplorationSession({
         source_paths: [...selectedPaths.value],
         ...(title ? { title } : {}),
         ...(baseline !== undefined ? { baseline } : {}),
       });
+      if (!isCurrentSessionEpoch(epoch)) return;
+      session.value = created;
       selectedPaths.value = [];
-      creating.value = false;
-      await runInitialization(session.value.id);
+      await runInitialization(created.id);
     } catch (e) {
-      error.value = String(e);
+      if (isCurrentSessionEpoch(epoch)) error.value = String(e);
     } finally {
-      creating.value = false;
+      if (isCurrentSessionEpoch(epoch)) creating.value = false;
     }
   }
 
@@ -215,16 +229,19 @@ export const useExplorationStore = defineStore('exploration', () => {
     const current = session.value;
     const trimmed = text.trim();
     if (!current || thinking.value || !trimmed) return false;
+    const epoch = nextSessionEpoch();
     thinking.value = true;
     error.value = null;
     try {
-      session.value = await askExploration(current.id, trimmed);
+      const updated = await askExploration(current.id, trimmed);
+      if (!isCurrentSessionEpoch(epoch) || session.value?.id !== current.id) return false;
+      session.value = updated;
       return true;
     } catch (e) {
-      error.value = String(e);
+      if (isCurrentSessionEpoch(epoch)) error.value = String(e);
       return false;
     } finally {
-      thinking.value = false;
+      if (isCurrentSessionEpoch(epoch)) thinking.value = false;
     }
   }
 
@@ -232,16 +249,19 @@ export const useExplorationStore = defineStore('exploration', () => {
   async function requestNextQuestion(): Promise<boolean> {
     const current = session.value;
     if (!current || thinking.value) return false;
+    const epoch = nextSessionEpoch();
     thinking.value = true;
     error.value = null;
     try {
-      session.value = await nextExplorationQuestion(current.id);
+      const updated = await nextExplorationQuestion(current.id);
+      if (!isCurrentSessionEpoch(epoch) || session.value?.id !== current.id) return false;
+      session.value = updated;
       return true;
     } catch (e) {
-      error.value = String(e);
+      if (isCurrentSessionEpoch(epoch)) error.value = String(e);
       return false;
     } finally {
-      thinking.value = false;
+      if (isCurrentSessionEpoch(epoch)) thinking.value = false;
     }
   }
 
@@ -249,16 +269,19 @@ export const useExplorationStore = defineStore('exploration', () => {
   async function runSessionAction(action: (sessionId: string) => Promise<ExplorationSession>): Promise<boolean> {
     const current = session.value;
     if (!current || thinking.value) return false;
+    const epoch = nextSessionEpoch();
     thinking.value = true;
     error.value = null;
     try {
-      session.value = await action(current.id);
+      const updated = await action(current.id);
+      if (!isCurrentSessionEpoch(epoch) || session.value?.id !== current.id) return false;
+      session.value = updated;
       return true;
     } catch (e) {
-      error.value = String(e);
+      if (isCurrentSessionEpoch(epoch)) error.value = String(e);
       return false;
     } finally {
-      thinking.value = false;
+      if (isCurrentSessionEpoch(epoch)) thinking.value = false;
     }
   }
 
@@ -287,12 +310,15 @@ export const useExplorationStore = defineStore('exploration', () => {
   async function exportSession(): Promise<boolean> {
     const current = session.value;
     if (!current) return false;
+    const epoch = nextSessionEpoch();
     error.value = null;
     try {
-      lastExport.value = await exportExplorationSession(current.id);
+      const exported = await exportExplorationSession(current.id);
+      if (!isCurrentSessionEpoch(epoch) || session.value?.id !== current.id) return false;
+      lastExport.value = exported;
       return true;
     } catch (e) {
-      error.value = String(e);
+      if (isCurrentSessionEpoch(epoch)) error.value = String(e);
       return false;
     }
   }
@@ -301,12 +327,15 @@ export const useExplorationStore = defineStore('exploration', () => {
     const current = session.value;
     const name = fileName.trim();
     if (!current || !name) return false;
+    const epoch = nextSessionEpoch();
     error.value = null;
     try {
-      lastVaultPath.value = await saveExplorationToVault(current.id, name);
+      const saved = await saveExplorationToVault(current.id, name);
+      if (!isCurrentSessionEpoch(epoch) || session.value?.id !== current.id) return false;
+      lastVaultPath.value = saved;
       return true;
     } catch (e) {
-      error.value = String(e);
+      if (isCurrentSessionEpoch(epoch)) error.value = String(e);
       return false;
     }
   }
@@ -314,16 +343,19 @@ export const useExplorationStore = defineStore('exploration', () => {
   async function importHistory(markdown: string, sourceName?: string): Promise<boolean> {
     const text = markdown.trim();
     if (!text) return false;
+    const epoch = nextSessionEpoch();
     error.value = null;
     try {
-      session.value = await importExplorationHistory({
+      const imported = await importExplorationHistory({
         markdown: text,
         source_name: sourceName ?? null,
       });
-      replayIndex.value = session.value.active_group;
+      if (!isCurrentSessionEpoch(epoch)) return false;
+      session.value = imported;
+      replayIndex.value = imported.active_group;
       return true;
     } catch (e) {
-      error.value = String(e);
+      if (isCurrentSessionEpoch(epoch)) error.value = String(e);
       return false;
     }
   }
@@ -409,8 +441,10 @@ export const useExplorationStore = defineStore('exploration', () => {
 
   async function openSession(sessionId: string): Promise<void> {
     error.value = null;
+    const epoch = nextSessionEpoch();
     try {
       const loaded = await getExplorationSession(sessionId);
+      if (!isCurrentSessionEpoch(epoch)) return;
       session.value = loaded;
       pendingDomains.value = loaded.status === 'awaiting_domain_confirm' ? loaded.graph.domains : null;
       // A session can be left mid-initialization (app closed before the graph
@@ -419,7 +453,7 @@ export const useExplorationStore = defineStore('exploration', () => {
         await runInitialization(loaded.id);
       }
     } catch (e) {
-      error.value = String(e);
+      if (isCurrentSessionEpoch(epoch)) error.value = String(e);
     }
   }
 
@@ -482,8 +516,11 @@ export const useExplorationStore = defineStore('exploration', () => {
     if (id && !dismissedSessionIds.value.includes(id)) {
       dismissedSessionIds.value.push(id);
     }
-    // Invalidate in-flight stream events so a slow initialization cannot
-    // repopulate a session the user just left.
+    // Invalidate in-flight stream events and ordinary API awaits so a slow
+    // initialization or answer cannot repopulate a session the user left.
+    sessionEpoch += 1;
+    creating.value = false;
+    thinking.value = false;
     streamRequest.next();
     streaming.value = false;
     phase.value = null;

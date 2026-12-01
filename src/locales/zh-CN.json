@@ -53,7 +53,12 @@
     "kind_diagnosis_followup": "追问",
     "kind_diagnosis_report": "报告",
     "kind_connection_test": "连接测试",
-    "kind_probe": "能力探测"
+    "kind_probe": "能力探测",
+    "kind_exploration_summary": "摘要",
+    "kind_exploration_graph": "知识脉络",
+    "kind_exploration_turn": "探索问答",
+    "kind_exploration_repair": "修复",
+    "kind_exploration_aside": "旁支"
   },
   "quiz": {
     "start": "开始出题",
@@ -104,6 +109,7 @@
     "provider_custom": "自定义 / OpenAI 兼容",
     "provider_hint": "选择服务商会自动填入 API 地址；也可以选「自定义」手动填写。",
     "api_key_optional": "本地服务可留空。",
+    "api_key_saved_hint": "已保存密钥。留空保存会保留原密钥；输入新密钥可替换。",
     "fetch_models": "获取模型",
     "fetching_models": "获取中…",
     "models_found": "找到 {count} 个模型",
@@ -156,6 +162,8 @@
     "json_object": "json_object",
     "available_models": "可用",
     "settings_error": "设置错误",
+    "settings_load_failed": "设置加载失败，已暂停写入以保护你的数据。",
+    "reload_settings": "重新加载设置",
     "general_tab": "常规",
     "appearance_tab": "外观"
   },
@@ -244,6 +252,7 @@
     "easy": "简单",
     "due": "待复习",
     "due_count": "{count} 道错题待复习",
+    "due_count_page": "本页有 {count} 条到期",
     "next_review": "下次复习",
     "ref": "参考："
   },
@@ -348,7 +357,8 @@
     "resume_dismiss": "忽略",
     "resume_banner": "已恢复上次进度",
     "history_title": "历史会话",
-    "history_delete": "删除"
+    "history_delete": "删除",
+    "confirm_delete": "删除这个学习会话？此操作无法撤销。"
   },
   "folder_picker": {
     "title": "选择笔记文件夹",

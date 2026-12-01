@@ -25,6 +25,10 @@ export const useQuizStore = defineStore('quiz', () => {
   const error = ref<string | null>(null);
   const generatingPhase = ref<string | null>(null);
   const diagnosisPhase = ref<string | null>(null);
+  // Frozen at generation time so switching notes cannot re-home a running
+  // quiz, its diagnosis, or the mistakes saved from it.
+  const activeNotePath = ref<string | null>(null);
+  const activeNoteTitle = ref<string | null>(null);
 
   // Guards every stream callback against stale events and aborts the web
   // transport when a newer flow (or reset) supersedes the running one.
@@ -82,15 +86,21 @@ export const useQuizStore = defineStore('quiz', () => {
     error.value = null;
     generatingPhase.value = null;
     diagnosisPhase.value = null;
+    activeNotePath.value = null;
+    activeNoteTitle.value = null;
   }
 
   function retryWrongAnswers() {
+    const frozenPath = activeNotePath.value;
+    const frozenTitle = activeNoteTitle.value;
     const wrongQuestions = questions.value.filter((q) => {
       const userAnswer = answers.value.get(q.id);
       return !isQuizAnswerCorrect(q, userAnswer);
     });
     if (wrongQuestions.length === 0) return;
     reset();
+    activeNotePath.value = frozenPath;
+    activeNoteTitle.value = frozenTitle;
     questions.value = wrongQuestions;
     quizState.value = 'answering';
   }
@@ -170,8 +180,10 @@ export const useQuizStore = defineStore('quiz', () => {
     quizState.value = 'answering';
   }
 
-  async function startQuiz(params: QuizStreamParams) {
+  async function startQuiz(params: QuizStreamParams, noteTitle?: string | null) {
     reset();
+    activeNotePath.value = params.path;
+    activeNoteTitle.value = noteTitle ?? null;
     quizState.value = 'generating';
     generatingPhase.value = null;
     const { requestId, signal } = beginStream();
@@ -209,6 +221,11 @@ export const useQuizStore = defineStore('quiz', () => {
         },
         { signal }
       );
+      // A stream that closes without `done`, `error` or an abort leaves the UI
+      // spinning forever. Treat that as a retryable failure.
+      if (streamRequests.isLatest(requestId) && quizState.value === 'generating') {
+        failGeneration('Generation stream ended unexpectedly');
+      }
     } catch (e) {
       // An aborted stream was superseded on purpose, not a generation failure.
       if (!streamRequests.isLatest(requestId)) return;
@@ -224,6 +241,7 @@ export const useQuizStore = defineStore('quiz', () => {
     notePath: string
   ) {
     const { requestId, signal } = beginStream();
+    const frozenNotePath = activeNotePath.value ?? notePath;
     quizState.value = 'diagnosing';
     error.value = null;
     sessionId.value = null;
@@ -235,7 +253,7 @@ export const useQuizStore = defineStore('quiz', () => {
         correctAnswer,
         userAnswer,
         userReasoning,
-        notePath,
+        frozenNotePath,
         (phase) => {
           if (!streamRequests.isLatest(requestId)) return;
           diagnosisPhase.value = phase;
@@ -258,11 +276,18 @@ export const useQuizStore = defineStore('quiz', () => {
           setDiagnosisReport(report);
         },
         (err) => {
+          if (!streamRequests.isLatest(requestId)) return;
           failDiagnosis(err);
         },
         { signal }
       );
       if (!streamRequests.isLatest(requestId)) return;
+      // No initial/error event means the connection closed before the backend
+      // produced anything; otherwise the input would be stuck on "diagnosing".
+      if (quizState.value === 'diagnosing' && diagnosisMessages.value.length === 0 && !error.value) {
+        failDiagnosis('Diagnosis stream ended unexpectedly');
+        return;
+      }
       if (!error.value) {
         sessionId.value = sid;
       }
@@ -276,6 +301,9 @@ export const useQuizStore = defineStore('quiz', () => {
     if (!sessionId.value) return;
     const { requestId, signal } = beginStream();
     error.value = null;
+    // Show the learner's reply immediately; waiting for the follow-up callback
+    // loses it from the transcript/export when the request fails.
+    addDiagnosisMessage({ role: 'user', content: userReply, blind_spots: [] });
     try {
       await diagnoseFollowUp(
         sessionId.value,
@@ -286,7 +314,6 @@ export const useQuizStore = defineStore('quiz', () => {
         },
         (data) => {
           if (!streamRequests.isLatest(requestId)) return;
-          addDiagnosisMessage({ role: 'user', content: userReply, blind_spots: [] });
           addDiagnosisMessage({
             role: 'ai',
             content: data.question,
@@ -336,6 +363,8 @@ export const useQuizStore = defineStore('quiz', () => {
     diagnosisContexts,
     error,
     generatingPhase,
+    activeNotePath,
+    activeNoteTitle,
     currentQuestion,
     totalQuestions,
     isGenerating,

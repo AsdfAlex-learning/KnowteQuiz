@@ -125,8 +125,9 @@ describe('reader store scroll persistence', () => {
   it('persists scroll position by note path', async () => {
     const settings = defaultSettings();
     settings.workspace.selected_path = '/notes/vue/reactivity.md';
+    vi.mocked(settingsService.getSettings).mockResolvedValue(settings);
     vi.mocked(settingsService.saveSettings).mockResolvedValue(true);
-    useSettingsStore().settings = settings;
+    await useSettingsStore().loadSettings();
     const store = useReaderStore();
 
     await store.saveScrollPosition('/notes/vue/reactivity.md', 640);
@@ -143,6 +144,8 @@ describe('reader store scroll persistence', () => {
   });
 
   it('records scroll persistence errors without throwing', async () => {
+    vi.mocked(settingsService.getSettings).mockResolvedValue(defaultSettings());
+    await useSettingsStore().loadSettings();
     vi.mocked(settingsService.saveSettings).mockRejectedValue(new Error('Failed to parse settings.json'));
     const store = useReaderStore();
 

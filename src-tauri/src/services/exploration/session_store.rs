@@ -159,7 +159,24 @@ pub fn cleanup_expired_sessions(
 
     for entry in entries.flatten() {
         let path = entry.path();
-        if path.extension().and_then(|e| e.to_str()) != Some("json") {
+        let name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or_default();
+        let is_session = name.ends_with(".json");
+        let is_aux = name.ends_with(".json.bak") || name.ends_with(".json.tmp");
+        if !is_session && !is_aux {
+            continue;
+        }
+        let elapsed = entry
+            .metadata()
+            .and_then(|metadata| metadata.modified())
+            .ok()
+            .and_then(|modified| now.duration_since(modified).ok());
+        if is_aux {
+            if matches!(elapsed, Some(elapsed) if elapsed > cutoff) {
+                let _ = std::fs::remove_file(&path);
+            }
             continue;
         }
         let Ok(session) = crate::services::storage::read_json_path::<ExplorationSession>(
@@ -173,11 +190,6 @@ pub fn cleanup_expired_sessions(
             remaining += 1;
             continue;
         }
-        let elapsed = entry
-            .metadata()
-            .and_then(|metadata| metadata.modified())
-            .ok()
-            .and_then(|modified| now.duration_since(modified).ok());
         match elapsed {
             Some(elapsed) if elapsed > cutoff => {
                 if std::fs::remove_file(&path).is_ok() {
@@ -359,6 +371,23 @@ mod tests {
 
         assert_eq!(result.deleted_count, 1);
         assert!(sessions_dir.join("README.txt").exists());
+    }
+
+    #[test]
+    fn cleanup_removes_session_backups_and_temps() {
+        let dir = temp_data_dir("cleanup_removes_session_backups_and_temps");
+        let session = saved_session(&dir, "backup", SessionStatus::Completed);
+        save_session(&dir, &session).expect("second save creates .bak");
+        let sessions_dir = dir.join("exploration").join("sessions");
+        std::fs::write(sessions_dir.join("stale.json.tmp"), "partial")
+            .expect("stale tmp should write");
+
+        let result = cleanup_expired_sessions(&dir, 0).expect("cleanup should succeed");
+
+        assert_eq!(result.deleted_count, 1, "only real sessions are counted");
+        assert!(!sessions_dir.join("backup.json").exists());
+        assert!(!sessions_dir.join("backup.json.bak").exists());
+        assert!(!sessions_dir.join("stale.json.tmp").exists());
     }
 
     #[test]

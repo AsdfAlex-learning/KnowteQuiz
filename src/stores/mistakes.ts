@@ -60,14 +60,17 @@ export const useMistakeStore = defineStore('mistakes', () => {
     errors.value.delete(key);
     try {
       const saved = await saveMistake(entry);
-      if (!saved) {
+      if (!saved?.id) {
         errors.value.set(key, 'Mistake was not saved');
         return false;
       }
       savedIds.value.add(key);
-      const itemsWithoutEntry = items.value.filter((item) => item.id !== entry.id);
-      if (matchesActiveFilters(entry)) {
-        items.value = [entry, ...itemsWithoutEntry];
+      // The backend merges a duplicate by note + normalized question + mode and
+      // returns the stable existing id, so drop both the new id and any row
+      // with the same natural key before prepending the merged entry.
+      const itemsWithoutEntry = items.value.filter((item) => item.id !== saved.id && !sameMistake(item, saved));
+      if (matchesActiveFilters(saved)) {
+        items.value = [saved, ...itemsWithoutEntry];
       } else {
         items.value = itemsWithoutEntry;
       }
@@ -78,6 +81,18 @@ export const useMistakeStore = defineStore('mistakes', () => {
     } finally {
       savingIds.value.delete(key);
     }
+  }
+
+  function sameMistake(a: MistakeEntry, b: MistakeEntry): boolean {
+    return (
+      a.note_path === b.note_path &&
+      a.mode === b.mode &&
+      normalizeMistakeQuestion(a.question) === normalizeMistakeQuestion(b.question)
+    );
+  }
+
+  function normalizeMistakeQuestion(question: string): string {
+    return question.trim().replace(/\s+/g, ' ');
   }
 
   async function loadPage(offset = 0): Promise<void> {

@@ -1,5 +1,6 @@
 use crate::errors::AppError;
 use serde::Serialize;
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 const MEDIA_DIR_NAME: &str = "media";
@@ -101,6 +102,59 @@ pub fn media_path_by_name(data_dir: &Path, name: &str) -> Result<PathBuf, AppErr
     Ok(path)
 }
 
+/// Delete files in `media/` that the current theme settings do not reference.
+/// Run at startup (not on every settings save) so an upload cannot race a
+/// concurrent settings write and be removed before its reference is stored.
+pub fn cleanup_orphaned_media(
+    data_dir: &Path,
+    referenced: &[Option<String>],
+) -> Result<usize, AppError> {
+    let dir = media_dir(data_dir);
+    if !dir.is_dir() {
+        return Ok(0);
+    }
+
+    let keep: HashSet<String> = referenced
+        .iter()
+        .flatten()
+        .filter_map(|value| media_name_from_setting(value))
+        .collect();
+
+    let mut deleted = 0;
+    for entry in std::fs::read_dir(&dir)? {
+        let entry = entry?;
+        if !entry.file_type()?.is_file() {
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy().to_string();
+        if keep.contains(&name) {
+            continue;
+        }
+        if std::fs::remove_file(entry.path()).is_ok() {
+            deleted += 1;
+        }
+    }
+    Ok(deleted)
+}
+
+fn media_name_from_setting(value: &str) -> Option<String> {
+    if value.starts_with("data:") || value.starts_with("http") {
+        return None;
+    }
+    if let Some((_, rest)) = value.split_once("name=") {
+        let name = rest.split('&').next().unwrap_or(rest);
+        if !name.is_empty() {
+            return Some(name.to_string());
+        }
+    }
+    let name = value.rsplit(['/', '\\']).next().unwrap_or(value);
+    if name.is_empty() {
+        None
+    } else {
+        Some(name.to_string())
+    }
+}
+
 pub fn media_content_type(name: &str) -> &'static str {
     match name
         .rsplit_once('.')
@@ -182,6 +236,37 @@ mod tests {
             let result = media_path_by_name(&data_dir, hostile);
             assert!(result.is_err(), "{} should be rejected", hostile);
         }
+    }
+
+    #[test]
+    fn cleanup_orphaned_media_keeps_referenced_files_only() {
+        let data_dir = temp_data_dir("cleanup_orphaned_media_keeps_referenced_files_only");
+        let kept = save_media_file(&data_dir, "image", "wall.png", b"wall")
+            .expect("kept image should save");
+        let removed = save_media_file(&data_dir, "video", "clip.mp4", b"clip")
+            .expect("orphan video should save");
+
+        let deleted = cleanup_orphaned_media(
+            &data_dir,
+            &[Some(format!("/api/data/media?name={}", kept.name)), None],
+        )
+        .expect("cleanup should succeed");
+
+        assert_eq!(deleted, 1);
+        assert!(data_dir.join("media").join(&kept.name).is_file());
+        assert!(!data_dir.join("media").join(&removed.name).exists());
+    }
+
+    #[test]
+    fn cleanup_orphaned_media_keeps_absolute_path_references() {
+        let data_dir = temp_data_dir("cleanup_orphaned_media_keeps_absolute_path_references");
+        let kept = save_media_file(&data_dir, "image", "wall.png", b"wall")
+            .expect("kept image should save");
+
+        cleanup_orphaned_media(&data_dir, &[Some(kept.path.clone())])
+            .expect("cleanup should succeed");
+
+        assert!(data_dir.join("media").join(&kept.name).is_file());
     }
 
     #[test]

@@ -72,6 +72,10 @@ fn parse_relationships<R: Read + Seek>(
     map
 }
 
+const MAX_IMAGES: usize = 200;
+const MAX_IMAGE_BYTES: u64 = 10 * 1024 * 1024;
+const MAX_TOTAL_IMAGE_BYTES: usize = 100 * 1024 * 1024;
+
 /// Collect `word/media/*` or `ppt/media/*` entries keyed by basename.
 fn collect_media<R: Read + Seek>(
     archive: &mut ZipArchive<R>,
@@ -83,13 +87,23 @@ fn collect_media<R: Read + Seek>(
         .map(|n| n.to_string())
         .collect();
     let mut out = BTreeMap::new();
+    let mut total_bytes = 0usize;
     for name in names {
+        if out.len() >= MAX_IMAGES {
+            break;
+        }
         let mut file = match archive.by_name(&name) {
             Ok(f) => f,
             Err(_) => continue,
         };
-        let mut bytes = Vec::new();
-        if file.read_to_end(&mut bytes).is_ok() {
+        if file.size() > MAX_IMAGE_BYTES {
+            continue;
+        }
+        let mut bytes = Vec::with_capacity(file.size() as usize);
+        if file.read_to_end(&mut bytes).is_ok()
+            && total_bytes.saturating_add(bytes.len()) <= MAX_TOTAL_IMAGE_BYTES
+        {
+            total_bytes += bytes.len();
             let base = name.rsplit('/').next().unwrap_or("").to_string();
             out.insert(base, bytes);
         }

@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   frontend:
-    name: Frontend (lint + type-check + test + build)
+    name: Frontend (lint + type-check + coverage + build)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -31,11 +31,31 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Format check
+        run: npm run format:check
+
       - name: Type-check
         run: npx vue-tsc --noEmit
 
-      - name: Unit tests
-        run: npm run test:unit
+      - name: Unit tests with coverage
+        # Baseline when the thresholds were introduced: 68.2% statements,
+        # 53.5% branches, 61.8% functions, 70.8% lines. The floors sit just
+        # below that baseline so coverage cannot silently regress.
+        run: >-
+          npx vitest run --coverage
+          --coverage.thresholds.statements=65
+          --coverage.thresholds.branches=50
+          --coverage.thresholds.functions=55
+          --coverage.thresholds.lines=65
+
+      - name: Upload coverage report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: coverage/
+          retention-days: 7
+          if-no-files-found: warn
 
       - name: Build
         run: npm run build
@@ -82,12 +102,33 @@ jobs:
         working-directory: src-tauri
         run: cargo check --release
 
+  backend-macos:
+    name: Backend (Rust test on macOS)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('src-tauri/Cargo.lock') }}
+
+      - name: Cargo test
+        working-directory: src-tauri
+        run: cargo test
+
   backend-windows:
     name: Backend (Rust test on Windows)
     runs-on: windows-latest
     timeout-minutes: 45
-    # First runs on Windows are unverified; keep them advisory until green.
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
 
@@ -168,6 +209,7 @@ jobs:
 
           ./target/debug/knowtequiz --mode=web --port=14201 --data-dir=/tmp/kq-smoke-data &
           SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
           wait_for_server
 
           # 1. Server ready check
@@ -235,6 +277,7 @@ jobs:
 
           cargo run -- --mode=web --port=14201 --data-dir=/tmp/kq-smoke-data &
           SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
           wait_for_server
 
           curl -sSf http://127.0.0.1:14201/api/settings > /tmp/settings_after.json

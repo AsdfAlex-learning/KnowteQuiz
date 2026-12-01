@@ -1,5 +1,18 @@
 <template>
   <div class="h-screen w-screen flex flex-col text-[var(--text-primary)] overflow-hidden bg-transparent">
+    <div
+      v-if="settingsStore.error && !settingsStore.loaded"
+      class="relative z-20 flex flex-wrap items-center justify-center gap-2 bg-[var(--color-error)]/15 px-3 py-1.5 text-xs text-[var(--color-error)]"
+    >
+      <span>{{ t('settings_page.settings_load_failed') }}</span>
+      <button
+        class="underline disabled:opacity-50"
+        :disabled="settingsStore.loading"
+        @click="settingsStore.loadSettings()"
+      >
+        {{ t('settings_page.reload_settings') }}
+      </button>
+    </div>
     <BackgroundLayer />
     <div class="relative z-10 flex flex-1 flex-col min-h-0">
       <TitleBar>
@@ -66,6 +79,7 @@ import { useExplorerStore } from './stores/explorer';
 import { useSettingsStore } from './stores/settings';
 import { useNavigationStore } from './stores/navigation';
 import { useTheme } from './composables/useTheme';
+import { useI18n } from './composables/useI18n';
 import TitleBar from './components/Layout/TitleBar.vue';
 import StatusBar from './components/Layout/StatusBar.vue';
 import BackgroundLayer from './components/Layout/BackgroundLayer.vue';
@@ -84,6 +98,7 @@ const explorerStore = useExplorerStore();
 const settingsStore = useSettingsStore();
 const navigationStore = useNavigationStore();
 const readerMain = ref<HTMLElement | null>(null);
+const { t } = useI18n();
 
 useTheme();
 

@@ -24,15 +24,18 @@ pub fn load_mistakes(
     data_dir: &Path,
     filter: &MistakeFilter,
 ) -> Result<Vec<MistakeEntry>, AppError> {
+    // Serialize with writers so a legacy-json migration cannot race a save.
+    let _guard = lock_mistakes_write()?;
     let mistakes = read_mistakes_or_empty(data_dir)?;
     Ok(filter_mistakes(&mistakes, filter))
 }
 
-pub fn save_mistake(data_dir: &Path, entry: MistakeEntry) -> Result<(), AppError> {
+pub fn save_mistake(data_dir: &Path, entry: MistakeEntry) -> Result<MistakeEntry, AppError> {
     let _guard = lock_mistakes_write()?;
     let mistakes = read_mistakes_or_empty(data_dir)?;
-    let updated = upsert_mistake(mistakes, entry);
-    write_mistakes_jsonl(data_dir, &updated)
+    let (updated, saved) = upsert_mistake(mistakes, entry);
+    write_mistakes_jsonl(data_dir, &updated)?;
+    Ok(saved)
 }
 
 pub fn mark_mistake_reviewed(
@@ -48,15 +51,14 @@ pub fn mark_mistake_reviewed(
     }
     let _guard = lock_mistakes_write()?;
     let mut mistakes = read_mistakes_or_empty(data_dir)?;
-    let now = chrono::Local::now()
-        .format("%Y-%m-%dT%H:%M:%S%.3fZ")
-        .to_string();
+    let now = chrono::Utc::now();
     let mut found = false;
     for entry in &mut mistakes {
         if entry.id == mistake_id {
             entry.review_count += 1;
-            entry.last_reviewed_at = Some(now.clone());
-            let (ef, iv, next_date) = sm2_update(entry.ease_factor, entry.interval_days, quality);
+            entry.last_reviewed_at = Some(now.to_rfc3339());
+            let (ef, iv, next_date) =
+                sm2_update(entry.ease_factor, entry.interval_days, quality, now);
             entry.ease_factor = ef;
             entry.interval_days = iv;
             entry.next_review_date = Some(next_date);
@@ -73,7 +75,12 @@ pub fn mark_mistake_reviewed(
     write_mistakes_jsonl(data_dir, &mistakes)
 }
 
-fn sm2_update(ease_factor: f64, interval_days: u32, quality: u32) -> (f64, u32, String) {
+fn sm2_update(
+    ease_factor: f64,
+    interval_days: u32,
+    quality: u32,
+    now: chrono::DateTime<chrono::Utc>,
+) -> (f64, u32, String) {
     let mut ef = ease_factor;
     let mut iv = interval_days;
 
@@ -98,7 +105,7 @@ fn sm2_update(ease_factor: f64, interval_days: u32, quality: u32) -> (f64, u32, 
         ef += 0.15;
     }
 
-    let next = chrono::Local::now() + chrono::Duration::days(iv.into());
+    let next = now + chrono::Duration::days(iv.into());
     let next_review_date = next.format("%Y-%m-%d").to_string();
     (ef, iv, next_review_date)
 }
@@ -108,9 +115,27 @@ fn read_mistakes_or_empty(data_dir: &Path) -> Result<Vec<MistakeEntry>, AppError
     let jsonl_path = data_dir.join(MISTAKES_FILE);
     let json_path = data_dir.join(MISTAKES_LEGACY_FILE);
 
-    // If jsonl exists, read it
+    // If jsonl exists, read it. A truncated/corrupt primary falls back to the
+    // last good `.bak`; the recovered content is written back so the next read
+    // does not have to recover again.
     if jsonl_path.exists() {
-        return read_jsonl(&jsonl_path);
+        match read_jsonl(&jsonl_path) {
+            Ok(mistakes) => return Ok(mistakes),
+            Err(primary_error) => {
+                let backup_path = data_dir.join(format!("{}.bak", MISTAKES_FILE));
+                if !backup_path.exists() {
+                    return Err(primary_error);
+                }
+                let mistakes = read_jsonl(&backup_path).map_err(|backup_error| {
+                    AppError::Internal(format!(
+                        "{primary_error}; backup {} is also unreadable: {backup_error}",
+                        backup_path.display()
+                    ))
+                })?;
+                restore_jsonl_from_backup(&jsonl_path, &backup_path)?;
+                return Ok(mistakes);
+            }
+        }
     }
 
     // If only legacy json exists, migrate it
@@ -153,6 +178,25 @@ fn read_jsonl(path: &Path) -> Result<Vec<MistakeEntry>, AppError> {
 }
 
 /// Write mistakes as jsonl (one JSON object per line) with atomic write.
+fn restore_jsonl_from_backup(target: &Path, backup: &Path) -> Result<(), AppError> {
+    let tmp = target.with_extension("jsonl.recover.tmp");
+    fs::copy(backup, &tmp).map_err(|e| {
+        AppError::Internal(format!(
+            "Failed to copy mistake backup {}: {}",
+            backup.display(),
+            e
+        ))
+    })?;
+    fs::rename(&tmp, target).map_err(|e| {
+        AppError::Internal(format!(
+            "Failed to restore mistakes from {}: {}",
+            backup.display(),
+            e
+        ))
+    })?;
+    Ok(())
+}
+
 fn write_mistakes_jsonl(data_dir: &Path, mistakes: &[MistakeEntry]) -> Result<(), AppError> {
     let target = data_dir.join(MISTAKES_FILE);
     let tmp = data_dir.join(format!("{}.tmp", MISTAKES_FILE));
@@ -178,10 +222,14 @@ fn write_mistakes_jsonl(data_dir: &Path, mistakes: &[MistakeEntry]) -> Result<()
             .map_err(|e| AppError::Internal(format!("Failed to sync {}: {}", tmp.display(), e)))?;
     }
 
-    // Backup existing
+    // Backup existing, but never replace a good backup with a corrupt primary.
     if target.exists() {
         let bak = data_dir.join(format!("{}.bak", MISTAKES_FILE));
-        let _ = fs::copy(&target, &bak);
+        if read_jsonl(&target).is_ok() {
+            fs::copy(&target, &bak).map_err(|e| {
+                AppError::Internal(format!("Failed to back up {}: {}", target.display(), e))
+            })?;
+        }
     }
 
     // Rename tmp → target
@@ -197,16 +245,52 @@ fn write_mistakes_jsonl(data_dir: &Path, mistakes: &[MistakeEntry]) -> Result<()
     Ok(())
 }
 
-pub fn upsert_mistake(existing: Vec<MistakeEntry>, incoming: MistakeEntry) -> Vec<MistakeEntry> {
+pub fn upsert_mistake(
+    existing: Vec<MistakeEntry>,
+    incoming: MistakeEntry,
+) -> (Vec<MistakeEntry>, MistakeEntry) {
     let incoming_key = mistake_key(&incoming);
+    let mut saved = incoming;
+    if let Some(current) = existing
+        .iter()
+        .find(|entry| mistake_key(entry) == incoming_key)
+    {
+        saved = merge_mistake(current, saved);
+    }
+
     let mut updated = Vec::with_capacity(existing.len() + 1);
-    updated.push(incoming);
+    updated.push(saved.clone());
     updated.extend(
         existing
             .into_iter()
             .filter(|entry| mistake_key(entry) != incoming_key),
     );
-    updated
+    (updated, saved)
+}
+
+/// Re-saving the same question updates its content while preserving the
+/// spaced-repetition history and stable identity of the existing row.
+fn merge_mistake(existing: &MistakeEntry, incoming: MistakeEntry) -> MistakeEntry {
+    MistakeEntry {
+        id: existing.id.clone(),
+        note_path: incoming.note_path,
+        note_title: incoming.note_title,
+        question: incoming.question,
+        user_answer: incoming.user_answer,
+        correct_answer: incoming.correct_answer,
+        explanation: incoming.explanation,
+        mode: incoming.mode,
+        user_reasoning: incoming
+            .user_reasoning
+            .or_else(|| existing.user_reasoning.clone()),
+        diagnosis: incoming.diagnosis.or_else(|| existing.diagnosis.clone()),
+        created_at: existing.created_at.clone(),
+        review_count: existing.review_count,
+        last_reviewed_at: existing.last_reviewed_at.clone(),
+        ease_factor: existing.ease_factor,
+        interval_days: existing.interval_days,
+        next_review_date: existing.next_review_date.clone(),
+    }
 }
 
 pub fn filter_mistakes(mistakes: &[MistakeEntry], filter: &MistakeFilter) -> Vec<MistakeEntry> {
@@ -214,7 +298,7 @@ pub fn filter_mistakes(mistakes: &[MistakeEntry], filter: &MistakeFilter) -> Vec
     let limit = filter.limit.map(|value| value as usize);
     let search_lower = filter.search_text.as_ref().map(|s| s.to_lowercase());
     let blind_spot_tag_lower = filter.blind_spot_tag.as_ref().map(|s| s.to_lowercase());
-    let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
     let mut filtered = mistakes
         .iter()
         .filter(|entry| {
@@ -330,7 +414,7 @@ mod tests {
     }
 
     #[test]
-    fn upsert_mistake_moves_duplicate_to_front_and_replaces_old_entry() {
+    fn upsert_mistake_moves_duplicate_to_front_and_preserves_identity() {
         let existing = vec![
             mistake(
                 "old",
@@ -355,10 +439,11 @@ mod tests {
             "2026-01-03T00:00:00Z",
         );
 
-        let updated = upsert_mistake(existing, incoming);
+        let (updated, saved) = upsert_mistake(existing, incoming);
 
         assert_eq!(updated.len(), 2);
-        assert_eq!(updated[0].id, "new");
+        assert_eq!(saved.id, "old", "stable identity is preserved");
+        assert_eq!(updated[0].id, "old");
         assert_eq!(updated[1].id, "other");
     }
 
@@ -430,6 +515,85 @@ mod tests {
             .expect_err("corrupt mistakes file should not be treated as empty");
 
         assert!(error.to_string().contains("Failed to parse"));
+    }
+
+    #[test]
+    fn load_mistakes_recovers_corrupt_jsonl_from_backup() {
+        let dir = temp_data_dir("load_mistakes_recovers_corrupt_jsonl_from_backup");
+        let first = mistake(
+            "m1",
+            "/notes/test.md",
+            "First question?",
+            MistakeMode::Basic,
+            "2026-01-01T00:00:00Z",
+        );
+        let second = mistake(
+            "m2",
+            "/notes/test.md",
+            "Second question?",
+            MistakeMode::Basic,
+            "2026-01-02T00:00:00Z",
+        );
+        save_mistake(&dir, first).expect("first save");
+        save_mistake(&dir, second).expect("second save creates backup");
+        std::fs::write(dir.join(MISTAKES_FILE), "{ corrupt\n")
+            .expect("primary should be corrupted");
+
+        let mistakes = load_mistakes(&dir, &MistakeFilter::default())
+            .expect("corrupt primary should recover from backup");
+
+        assert_eq!(mistakes.len(), 1);
+        assert_eq!(mistakes[0].id, "m1");
+        let restored = std::fs::read_to_string(dir.join(MISTAKES_FILE))
+            .expect("recovered primary should exist");
+        assert!(restored.contains("\"id\":\"m1\""));
+    }
+
+    #[test]
+    fn load_mistakes_reports_when_primary_and_backup_are_both_corrupt() {
+        let dir = temp_data_dir("load_mistakes_reports_when_primary_and_backup_are_both_corrupt");
+        std::fs::write(dir.join(MISTAKES_FILE), "{ corrupt\n").expect("primary");
+        std::fs::write(dir.join(format!("{}.bak", MISTAKES_FILE)), "also corrupt\n")
+            .expect("backup");
+
+        let error = load_mistakes(&dir, &MistakeFilter::default())
+            .expect_err("both corrupt files should report an error");
+
+        assert!(error.to_string().contains("backup"));
+        assert!(error.to_string().contains("also unreadable"));
+    }
+
+    #[test]
+    fn save_does_not_replace_a_good_backup_with_a_corrupt_primary() {
+        let dir = temp_data_dir("save_does_not_replace_a_good_backup_with_a_corrupt_primary");
+        let first = mistake(
+            "m1",
+            "/notes/test.md",
+            "First question?",
+            MistakeMode::Basic,
+            "2026-01-01T00:00:00Z",
+        );
+        let serialized = serde_json::to_string(&first).expect("entry should serialize");
+        std::fs::write(
+            dir.join(format!("{}.bak", MISTAKES_FILE)),
+            format!("{serialized}\n"),
+        )
+        .expect("good backup");
+        std::fs::write(dir.join(MISTAKES_FILE), "{ corrupt\n").expect("corrupt primary");
+
+        let second = mistake(
+            "m2",
+            "/notes/test.md",
+            "Second question?",
+            MistakeMode::Basic,
+            "2026-01-02T00:00:00Z",
+        );
+        save_mistake(&dir, second).expect("save should recover and write");
+
+        let backup = std::fs::read_to_string(dir.join(format!("{}.bak", MISTAKES_FILE)))
+            .expect("backup should remain readable");
+        assert!(backup.contains("\"id\":\"m1\""));
+        assert!(!backup.contains("corrupt"));
     }
 
     #[test]
@@ -604,59 +768,70 @@ mod tests {
         assert_eq!(filtered[0].id, "ownership");
     }
 
+    fn fixed_utc_now() -> chrono::DateTime<chrono::Utc> {
+        chrono::DateTime::parse_from_rfc3339("2026-01-01T23:30:00Z")
+            .expect("fixed timestamp")
+            .with_timezone(&chrono::Utc)
+    }
+
     #[test]
     fn sm2_update_matches_shared_golden_vectors() {
-        // Vectors are identical to src/utils/sm2.test.ts so the Rust and TS
-        // implementations stay in lockstep. Dates are not compared here
-        // (Rust formats local time, TS formats UTC); only ef/interval.
+        // Vectors are identical to src/utils/sm2.test.ts. Both sides compute
+        // the next review date from UTC so a local timezone cannot shift it.
+        let now = fixed_utc_now();
+
         // quality 0 (again): interval reset to 1, ef drops 0.2.
-        let (ef, iv, _) = sm2_update(2.5, 3, 0);
+        let (ef, iv, next) = sm2_update(2.5, 3, 0, now);
         assert_eq!(ef, 2.3);
         assert_eq!(iv, 1);
+        assert_eq!(next, "2026-01-02");
 
         // quality 1 (hard): interval ×1.2 (min 1), ef drops 0.15.
-        let (ef, iv, _) = sm2_update(2.5, 3, 1);
+        let (ef, iv, next) = sm2_update(2.5, 3, 1, now);
         assert_eq!(ef, 2.35);
         assert_eq!(iv, 4);
+        assert_eq!(next, "2026-01-05");
 
         // quality 2 (good): first success keeps ef, interval starts at 1.
-        let (ef, iv, _) = sm2_update(2.5, 0, 2);
+        let (ef, iv, next) = sm2_update(2.5, 0, 2, now);
         assert_eq!(ef, 2.5);
         assert_eq!(iv, 1);
+        assert_eq!(next, "2026-01-02");
 
         // quality 2 (good): interval × ef.
-        let (ef, iv, _) = sm2_update(2.5, 3, 2);
+        let (ef, iv, next) = sm2_update(2.5, 3, 2, now);
         assert_eq!(ef, 2.5);
         assert_eq!(iv, 8);
+        assert_eq!(next, "2026-01-09");
 
         // quality 3 (easy): first success jumps to 4, ef gains 0.15.
-        let (ef, iv, _) = sm2_update(2.5, 0, 3);
+        let (ef, iv, next) = sm2_update(2.5, 0, 3, now);
         assert_eq!(ef, 2.65);
         assert_eq!(iv, 4);
+        assert_eq!(next, "2026-01-05");
 
         // quality 3 (easy): interval × ef × 1.3.
-        let (ef, iv, _) = sm2_update(2.5, 3, 3);
+        let (ef, iv, next) = sm2_update(2.5, 3, 3, now);
         assert_eq!(ef, 2.65);
         assert_eq!(iv, 10);
+        assert_eq!(next, "2026-01-11");
     }
 
     #[test]
     fn sm2_update_clamps_ease_factor_floor_at_1_3() {
-        let (ef, _, _) = sm2_update(1.35, 3, 0);
+        let (ef, _, _) = sm2_update(1.35, 3, 0, fixed_utc_now());
         assert_eq!(ef, 1.3);
 
-        let (ef, iv, _) = sm2_update(1.4, 10, 1);
+        let (ef, iv, _) = sm2_update(1.4, 10, 1, fixed_utc_now());
         assert_eq!(ef, 1.3);
         assert_eq!(iv, 12);
     }
 
     #[test]
-    fn sm2_update_returns_iso_formatted_next_review_date() {
-        let (_, iv, next) = sm2_update(2.5, 3, 2);
-        let expected_date = (chrono::Local::now() + chrono::Duration::days(iv as i64))
-            .format("%Y-%m-%d")
-            .to_string();
-        assert_eq!(next, expected_date);
+    fn sm2_update_returns_utc_next_review_date() {
+        let (_, iv, next) = sm2_update(2.5, 3, 2, fixed_utc_now());
+        assert_eq!(iv, 8);
+        assert_eq!(next, "2026-01-09");
         assert_eq!(next.len(), 10);
     }
 
@@ -677,10 +852,56 @@ mod tests {
         let mistakes = read_mistakes_or_empty(&dir).expect("read should succeed");
         assert_eq!(mistakes.len(), 1);
         assert_eq!(mistakes[0].review_count, 1);
-        assert!(mistakes[0].last_reviewed_at.is_some());
+        let timestamp = mistakes[0]
+            .last_reviewed_at
+            .as_deref()
+            .expect("timestamp should be set");
+        let parsed =
+            chrono::DateTime::parse_from_rfc3339(timestamp).expect("timestamp should be RFC 3339");
+        assert_eq!(parsed.offset().local_minus_utc(), 0);
         assert_eq!(mistakes[0].ease_factor, 2.5);
         assert_eq!(mistakes[0].interval_days, 1);
         assert!(mistakes[0].next_review_date.is_some());
+    }
+
+    #[test]
+    fn save_mistake_preserves_sm2_progress_for_duplicate() {
+        let dir = temp_data_dir("save_mistake_preserves_sm2_progress_for_duplicate");
+        let original = mistake(
+            "old",
+            "/notes/rust.md",
+            "What is ownership?",
+            MistakeMode::Basic,
+            "2026-01-01T00:00:00Z",
+        );
+        save_mistake(&dir, original).expect("initial save should succeed");
+        mark_mistake_reviewed(&dir, "old", 2).expect("mark reviewed should succeed");
+        let reviewed = read_mistakes_or_empty(&dir)
+            .expect("read should succeed")
+            .remove(0);
+
+        let mut incoming = mistake(
+            "new",
+            "/notes/rust.md",
+            "  What is ownership?  ",
+            MistakeMode::Basic,
+            "2026-01-03T00:00:00Z",
+        );
+        incoming.user_answer = "C".to_string();
+
+        let saved = save_mistake(&dir, incoming).expect("duplicate save should succeed");
+
+        assert_eq!(saved.id, "old", "existing id should be preserved");
+        assert_eq!(saved.created_at, "2026-01-01T00:00:00Z");
+        assert_eq!(saved.review_count, reviewed.review_count);
+        assert_eq!(saved.ease_factor, reviewed.ease_factor);
+        assert_eq!(saved.interval_days, reviewed.interval_days);
+        assert_eq!(saved.next_review_date, reviewed.next_review_date);
+        assert_eq!(saved.user_answer, "C", "content should update");
+
+        let all = read_mistakes_or_empty(&dir).expect("read after duplicate should succeed");
+        assert_eq!(all.len(), 1);
+        assert_eq!(all[0].id, "old");
     }
 
     #[test]

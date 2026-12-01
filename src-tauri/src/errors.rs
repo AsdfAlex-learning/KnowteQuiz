@@ -14,6 +14,8 @@ pub enum AppError {
     NotFound(String),
     /// Invalid input from the user or frontend.
     InvalidInput(String),
+    /// A conflicting operation is already in flight for this resource.
+    Conflict(String),
     /// LLM service errors (connection, timeout, bad response).
     Llm(String),
     /// Internal/unexpected errors.
@@ -27,6 +29,7 @@ impl fmt::Display for AppError {
             AppError::Json(e) => write!(f, "JSON error: {}", e),
             AppError::NotFound(msg) => write!(f, "Not found: {}", msg),
             AppError::InvalidInput(msg) => write!(f, "Invalid input: {}", msg),
+            AppError::Conflict(msg) => write!(f, "Conflict: {}", msg),
             AppError::Llm(msg) => write!(f, "LLM error: {}", msg),
             AppError::Internal(msg) => write!(f, "Internal error: {}", msg),
         }
@@ -82,15 +85,22 @@ impl From<&str> for AppError {
 
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
-        let (status, message) = match &self {
-            AppError::Io(e) => (StatusCode::INTERNAL_SERVER_ERROR, format!("{}", e)),
-            AppError::Json(e) => (StatusCode::BAD_REQUEST, format!("{}", e)),
-            AppError::NotFound(msg) => (StatusCode::NOT_FOUND, msg.clone()),
-            AppError::InvalidInput(msg) => (StatusCode::BAD_REQUEST, msg.clone()),
-            AppError::Llm(msg) => (StatusCode::BAD_GATEWAY, msg.clone()),
-            AppError::Internal(msg) => (StatusCode::INTERNAL_SERVER_ERROR, msg.clone()),
+        let (status, kind, message) = match &self {
+            AppError::Io(e) => (StatusCode::INTERNAL_SERVER_ERROR, "io", format!("{}", e)),
+            AppError::Json(e) => (StatusCode::BAD_REQUEST, "invalid_json", format!("{}", e)),
+            AppError::NotFound(msg) => (StatusCode::NOT_FOUND, "not_found", msg.clone()),
+            AppError::InvalidInput(msg) => (StatusCode::BAD_REQUEST, "invalid_input", msg.clone()),
+            AppError::Conflict(msg) => (StatusCode::CONFLICT, "conflict", msg.clone()),
+            AppError::Llm(msg) => (StatusCode::BAD_GATEWAY, "llm", msg.clone()),
+            AppError::Internal(msg) => (StatusCode::INTERNAL_SERVER_ERROR, "internal", msg.clone()),
         };
-        (status, message).into_response()
+        let body = serde_json::json!({ "kind": kind, "message": message }).to_string();
+        (
+            status,
+            [(axum::http::header::CONTENT_TYPE, "application/json")],
+            body,
+        )
+            .into_response()
     }
 }
 

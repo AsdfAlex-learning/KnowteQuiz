@@ -1,0 +1,84 @@
+{
+  "noAuthSettings1": {
+    "status": 200,
+    "headers": {
+      "content-length": "1026",
+      "content-type": "application/json",
+      "date": "Tue, 03 Nov 2026 13:14:08 GMT",
+      "vary": "origin, access-control-request-method, access-control-request-headers"
+    },
+    "text": "{\"version\":\"1.0.0\",\"ui_language\":\"zh-CN\",\"llm\":{\"provider\":\"custom\",\"base_url\":\"\",\"api_key\":\"\",\"model\":\"qwen2.5:7b\",\"max_tokens\":4096,\"temperature\":0.7,\"record_llm_io\":true},\"ui\":{\"layout\":{\"left_visible\":true,\"right_visible\":true,\"left_width\":280,\"right_width\":360},\"last_mode\":\"reader\"},\"quiz\":{\"default_types\":[\"single\",\"short\"],\"default_language\":\"zh\",\"default_count\":5,\"default_mode\":\"basic\",\"default_difficulty\":\"medium\",\"prompt_template\":\"default\",\"advanced\":{\"max_diagnosis_rounds\":3,\"require_reasoning\":true,\"show_diagnosis_report\":true}},\"workspace\":{\"root_path\":null,\"expanded_dirs\":[],\"selected_path\":null,\"scroll_positions\":{},\"streak_days\":0,\"last_active_date\":null},\"theme_config\":{\"preset\":\"vscode-dark-plus\",\"background_color\":\"#1e1e1e\",\"accent_color\":\"#007acc\",\"background_image\":null,\"glassmorphism\":{\"enabled\":false,\"opacity\":40,\"blur\":40,\"scope\":\"global\"},\"overlay_opacity\":0,\"background_video\":null,\"video_playing\":true,\"video_time\":0.0},\"exploration\":{\"default_baseline\":50},\"cors\":{\"allow_origins\":[]}}"
+  },
+  "postSettings": {
+    "status": 200,
+    "headers": {
+      "content-length": "4",
+      "content-type": "application/json",
+      "date": "Tue, 03 Nov 2026 13:14:08 GMT",
+      "vary": "origin, access-control-request-method, access-control-request-headers"
+    },
+    "text": "true"
+  },
+  "noAuthSettings2": {
+    "status": 200,
+    "headers": {
+      "content-length": "1140",
+      "content-type": "application/json",
+      "date": "Tue, 03 Nov 2026 13:14:08 GMT",
+      "vary": "origin, access-control-request-method, access-control-request-headers"
+    },
+    "text": "{\"version\":\"1.0.0\",\"ui_language\":\"zh-CN\",\"llm\":{\"provider\":\"custom\",\"base_url\":\"http://127.0.0.1:9/v1\",\"api_key\":\"sk-review-secret-123\",\"model\":\"qwen2.5:7b\",\"max_tokens\":4096,\"temperature\":0.7,\"record_llm_io\":true},\"ui\":{\"layout\":{\"left_visible\":true,\"right_visible\":true,\"left_width\":280,\"right_width\":360},\"last_mode\":\"reader\"},\"quiz\":{\"default_types\":[\"single\",\"short\"],\"default_language\":\"zh\",\"default_count\":5,\"default_mode\":\"basic\",\"default_difficulty\":\"medium\",\"prompt_template\":\"default\",\"advanced\":{\"max_diagnosis_rounds\":3,\"require_reasoning\":true,\"show_diagnosis_report\":true}},\"workspace\":{\"root_path\":\"/var/folders/ym/7l458_gj6h5ddpxn0kst4v8m0000gn/T/tmp.SD7cODWHSe/webqa-notes\",\"expanded_dirs\":[],\"selected_path\":null,\"scroll_positions\":{},\"streak_days\":0,\"last_active_date\":null},\"theme_config\":{\"preset\":\"vscode-dark-plus\",\"background_color\":\"#1e1e1e\",\"accent_color\":\"#007acc\",\"background_image\":null,\"glassmorphism\":{\"enabled\":false,\"opacity\":40,\"blur\":40,\"scope\":\"global\"},\"overlay_opacity\":0,\"background_video\":null,\"video_playing\":true,\"video_time\":0.0},\"exploration\":{\"default_baseline\":50},\"cors\":{\"allow_origins\":[]}}"
+  },
+  "fsDirsEtc": {
+    "status": 200,
+    "headers": {
+      "content-length": "1145",
+      "content-type": "application/json",
+      "date": "Tue, 03 Nov 2026 13:14:08 GMT",
+      "vary": "origin, access-control-request-method, access-control-request-headers"
+    },
+    "text": "{\"path\":\"/etc\",\"parent\":\"/\",\"directories\":[{\"name\":\"apache2\",\"path\":\"/etc/apache2\"},{\"name\":\"asl\",\"path\":\"/etc/asl\"},{\"name\":\"cups\",\"path\":\"/etc/cups\"},{\"name\":\"manpaths.d\",\"path\":\"/etc/manpaths.d\"},{\"name\":\"newsyslog.d\",\"path\":\"/etc/newsyslog.d\"},{\"name\":\"openldap\",\"path\":\"/etc/openldap\"},{\"name\":\"pam.d\",\"path\":\"/etc/pam.d\"},{\"name\":\"paths.d\",\"path\":\"/etc/paths.d\"},{\"name\":\"pf.anchors\",\"path\":\"/etc/pf.anchors\"},{\"name\":\"postfix\",\"path\":\"/etc/postfix\"},{\"name\":\"ppp\",\"path\":\"/etc/ppp\"},{\"name\":\"racoon\",\"path\":\"/etc/racoon\"},{\"name\":\"security\",\"path\":\"/etc/security\"},{\"name\":\"snmp\",\"path\":\"/etc/snmp\"},{\"name\":\"ssh\",\"path\":\"/etc/ssh\"},{\"name\":\"ssl\",\"path\":\"/etc/ssl\"},{\"name\":\"sudoers.d\",\"path\":\"/etc/sudoers.d\"},{\"name\":\"todesk\",\"path\":\"/etc/todesk\"},{\"name\":\"uucp\",\"path\":\"/etc/uucp\"},{\"name\":\"wfs\",\"path\":\"/etc/wfs\"}],\"roots\":[{\"name\":\"wenruima\",\"path\":\"/Users/wenruima\"},{\"name\":\"/\",\"path\":\"/\"},{\"name\":\"CC Switch\",\"path\":\"/Volumes/CC Switch\"},{\"name\":\"OmO 2026.1030.1 Installer\",\"path\":\"/Volumes/OmO 2026.1030.1 Installer\"},{\"name\":\"Macintosh HD\",\"path\":\"/Volumes/Macintosh HD\"},{\"name\":\".timemachine\",\"path\":\"/Volumes/.timemachine\"}]}"
+  },
+  "scanOutside": {
+    "status": 200,
+    "headers": {
+      "content-length": "182",
+      "content-type": "application/json",
+      "date": "Tue, 03 Nov 2026 13:14:08 GMT",
+      "vary": "origin, access-control-request-method, access-control-request-headers"
+    },
+    "text": "[{\"name\":\"outside-secret.md\",\"path\":\"/var/folders/ym/7l458_gj6h5ddpxn0kst4v8m0000gn/T/tmp.SD7cODWHSe/webqa-outside/outside-secret.md\",\"kind\":\"markdown\",\"is_dir\":false,\"children\":[]}]"
+  },
+  "scanInside": {
+    "status": 200,
+    "headers": {
+      "content-length": "174",
+      "content-type": "application/json",
+      "date": "Tue, 03 Nov 2026 13:14:08 GMT",
+      "vary": "origin, access-control-request-method, access-control-request-headers"
+    },
+    "text": "[{\"name\":\"review-note.md\",\"path\":\"/var/folders/ym/7l458_gj6h5ddpxn0kst4v8m0000gn/T/tmp.SD7cODWHSe/webqa-notes/review-note.md\",\"kind\":\"markdown\",\"is_dir\":false,\"children\":[]}]"
+  },
+  "svgAsset": {
+    "status": 200,
+    "headers": {
+      "content-length": "110",
+      "content-type": "image/svg+xml",
+      "date": "Tue, 03 Nov 2026 13:14:08 GMT",
+      "vary": "origin, access-control-request-method, access-control-request-headers",
+      "x-content-type-options": "nosniff"
+    },
+    "text": "<svg xmlns=\"http://www.w3.org/2000/svg\"><script>document.body.dataset.pwned='1'</script><text>svg</text></svg>"
+  },
+  "backupNoAuth": {
+    "status": 200,
+    "headers": {
+      "content-length": "195",
+      "content-type": "application/json",
+      "date": "Tue, 03 Nov 2026 13:14:08 GMT",
+      "vary": "origin, access-control-request-method, access-control-request-headers"
+    },
+    "text": "{\"backup_dir\":\"/var/folders/ym/7l458_gj6h5ddpxn0kst4v8m0000gn/T/tmp.SD7cODWHSe/webqa/backups/20261103-131408-34395e9f\",\"files\":[\"index.json\",\"index.json.bak\",\"settings.json\",\"settings.json.bak\"]}"
+  },
+  "hostHeaderStatus": "200"
+}

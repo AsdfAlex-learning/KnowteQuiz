@@ -20,6 +20,21 @@ const MANAGED_DATA_FILES: [&str; 8] = [
     "index.json.bak",
 ];
 
+/// User-data directories that belong in the same backup domain as the
+/// managed JSON files. These are copied recursively rather than enumerated
+/// file-by-file so newly created sessions and media are never silently lost.
+const MANAGED_DATA_DIRS: [&str; 5] = ["media", "sessions", "exploration", "llm_runs", "debug"];
+
+/// Marker written to a backup directory only after every managed file and
+/// directory has been copied successfully. `latest_backup_dir` ignores
+/// directories that still carry `.incomplete` (crash/interruption).
+const BACKUP_COMPLETE_MARKER: &str = ".complete";
+const BACKUP_INCOMPLETE_MARKER: &str = ".incomplete";
+const PRE_RESTORE_DIR: &str = "pre-restore";
+const BACKUP_RETENTION: usize = 10;
+const PRE_RESTORE_RETENTION: usize = 5;
+const MAX_BACKUP_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+
 #[derive(Debug, Clone, Serialize)]
 pub struct DataBackupResult {
     pub backup_dir: String,
@@ -84,24 +99,112 @@ pub fn migrate_legacy_web_data(legacy_dir: &Path, target_dir: &Path) -> Result<u
         }
     }
 
-    let legacy_sessions = legacy_dir.join("sessions");
-    if legacy_sessions.is_dir() {
-        let target_sessions = target_dir.join("sessions");
-        for entry in fs::read_dir(&legacy_sessions)? {
-            let entry = entry?;
-            if !entry.file_type()?.is_file() {
-                continue;
-            }
-            let target_file = target_sessions.join(entry.file_name());
-            if !target_file.exists() {
-                fs::create_dir_all(&target_sessions)?;
-                fs::copy(entry.path(), &target_file)?;
-                copied += 1;
-            }
-        }
+    for dirname in MANAGED_DATA_DIRS {
+        copied += copy_dir_if_missing(&legacy_dir.join(dirname), &target_dir.join(dirname))?;
     }
 
     Ok(copied)
+}
+
+/// Copy a directory tree, skipping files that already exist in the target.
+/// Symlinks and stale `.tmp` files are skipped so a migration cannot escape
+/// the target directory or carry partial writes forward.
+fn copy_dir_if_missing(source: &Path, target: &Path) -> Result<usize, AppError> {
+    if !source.is_dir() {
+        return Ok(0);
+    }
+    fs::create_dir_all(target)?;
+    let mut copied = 0;
+    for entry in fs::read_dir(source)? {
+        let entry = entry?;
+        let file_type = entry.file_type()?;
+        let name = entry.file_name();
+        let name_str = name.to_string_lossy();
+        if name_str.ends_with(".tmp") {
+            continue;
+        }
+        let source_path = entry.path();
+        let target_path = target.join(&name);
+        if file_type.is_dir() {
+            copied += copy_dir_if_missing(&source_path, &target_path)?;
+        } else if file_type.is_file() && !target_path.exists() {
+            fs::copy(&source_path, &target_path)?;
+            copied += 1;
+        }
+    }
+    Ok(copied)
+}
+
+/// Recursively copy a directory, overwriting files in the target. Symlinks
+/// and stale `.tmp` files are skipped so a backup cannot escape the data root
+/// or capture a half-written file.
+fn copy_dir_recursive(source: &Path, target: &Path) -> Result<usize, AppError> {
+    if !source.is_dir() {
+        return Ok(0);
+    }
+    fs::create_dir_all(target)?;
+    let mut copied = 0;
+    for entry in fs::read_dir(source)? {
+        let entry = entry?;
+        let file_type = entry.file_type()?;
+        let name = entry.file_name();
+        if name.to_string_lossy().ends_with(".tmp") {
+            continue;
+        }
+        let source_path = entry.path();
+        let target_path = target.join(&name);
+        if file_type.is_dir() {
+            copied += copy_dir_recursive(&source_path, &target_path)?;
+        } else if file_type.is_file() {
+            fs::copy(&source_path, &target_path)?;
+            copied += 1;
+        }
+    }
+    Ok(copied)
+}
+
+/// Replace a managed data directory with its backup snapshot.
+fn restore_dir(source: &Path, target: &Path) -> Result<usize, AppError> {
+    if !source.is_dir() {
+        return Ok(0);
+    }
+    if target.is_dir() {
+        fs::remove_dir_all(target)?;
+    } else if target.exists() {
+        fs::remove_file(target)?;
+    }
+    copy_dir_recursive(source, target)
+}
+
+/// Aggregate size and newest mtime for a managed data directory.
+fn dir_stats(path: &Path) -> Result<(u64, Option<chrono::DateTime<chrono::Utc>>), AppError> {
+    fn walk(
+        path: &Path,
+        size: &mut u64,
+        latest: &mut Option<std::time::SystemTime>,
+    ) -> Result<(), AppError> {
+        for entry in fs::read_dir(path)? {
+            let entry = entry?;
+            let file_type = entry.file_type()?;
+            if file_type.is_dir() {
+                walk(&entry.path(), size, latest)?;
+            } else if file_type.is_file() {
+                let metadata = entry.metadata()?;
+                *size += metadata.len();
+                if let Ok(modified) = metadata.modified() {
+                    if latest.is_none_or(|current| modified > current) {
+                        *latest = Some(modified);
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    let mut size = 0u64;
+    let mut latest = None;
+    walk(path, &mut size, &mut latest)?;
+    Ok((size, latest.map(chrono::DateTime::<chrono::Utc>::from)))
 }
 
 pub fn read_json_path<T: DeserializeOwned>(data_dir: &Path, filename: &str) -> Result<T, AppError> {
@@ -146,7 +249,20 @@ pub fn write_json_path<T: Serialize>(
     }
 
     if path.exists() {
-        fs::copy(&path, &backup_path)?;
+        // Never replace a good backup with a corrupt primary.
+        let primary_is_valid = fs::read_to_string(&path)
+            .ok()
+            .and_then(|content| serde_json::from_str::<serde_json::Value>(&content).ok())
+            .is_some();
+        if primary_is_valid {
+            fs::copy(&path, &backup_path)?;
+        }
+    }
+
+    #[cfg(windows)]
+    if path.exists() {
+        // Windows rename does not replace an existing destination.
+        fs::remove_file(&path)?;
     }
 
     fs::rename(&tmp_path, &path).map_err(|e| {
@@ -162,43 +278,141 @@ fn read_json_backup_path<T: DeserializeOwned>(data_dir: &Path, filename: &str) -
 }
 
 pub fn backup_data_files_path(data_dir: &Path) -> Result<DataBackupResult, AppError> {
+    backup_data_files_into(data_dir, &data_dir.join("backups"))
+}
+
+/// Copy every managed file/directory into a new timestamped directory under
+/// `parent`. The directory is marked `.incomplete` first and `.complete` last,
+/// so a process interruption cannot turn a half-written snapshot into the
+/// "latest" restore candidate. On any error the incomplete directory is
+/// removed before the error is returned.
+fn backup_data_files_into(data_dir: &Path, parent: &Path) -> Result<DataBackupResult, AppError> {
     fs::create_dir_all(data_dir)?;
-    let backup_dir = data_dir.join("backups").join(format!(
+    fs::create_dir_all(parent)?;
+    let backup_dir = parent.join(format!(
         "{}-{}",
         chrono::Utc::now().format("%Y%m%d-%H%M%S"),
         &uuid::Uuid::new_v4().simple().to_string()[..8]
     ));
     fs::create_dir_all(&backup_dir)?;
+    fs::write(backup_dir.join(BACKUP_INCOMPLETE_MARKER), b"")?;
 
-    let mut files = Vec::new();
-    for filename in MANAGED_DATA_FILES {
-        let source = data_dir.join(filename);
-        if source.exists() {
-            fs::copy(&source, backup_dir.join(filename))?;
-            files.push(filename.to_string());
+    let copy_result = (|| -> Result<Vec<String>, AppError> {
+        let mut files = Vec::new();
+        for filename in MANAGED_DATA_FILES {
+            let source = data_dir.join(filename);
+            if source.exists() {
+                fs::copy(&source, backup_dir.join(filename))?;
+                files.push(filename.to_string());
+            }
+        }
+        for dirname in MANAGED_DATA_DIRS {
+            let source = data_dir.join(dirname);
+            if source.is_dir() {
+                copy_dir_recursive(&source, &backup_dir.join(dirname))?;
+                files.push(format!("{}/", dirname));
+            }
+        }
+        files.sort();
+        Ok(files)
+    })();
+
+    match copy_result {
+        Ok(files) => {
+            fs::remove_file(backup_dir.join(BACKUP_INCOMPLETE_MARKER))?;
+            fs::write(
+                backup_dir.join(BACKUP_COMPLETE_MARKER),
+                chrono::Utc::now().to_rfc3339(),
+            )?;
+            let is_pre_restore =
+                parent.file_name().and_then(|name| name.to_str()) == Some(PRE_RESTORE_DIR);
+            prune_backups(
+                parent,
+                if is_pre_restore {
+                    PRE_RESTORE_RETENTION
+                } else {
+                    BACKUP_RETENTION
+                },
+                if is_pre_restore {
+                    None
+                } else {
+                    Some(PRE_RESTORE_DIR)
+                },
+            );
+            Ok(DataBackupResult {
+                backup_dir: backup_dir.to_string_lossy().to_string(),
+                files,
+            })
+        }
+        Err(error) => {
+            let _ = fs::remove_dir_all(&backup_dir);
+            Err(error)
         }
     }
-    files.sort();
+}
 
-    Ok(DataBackupResult {
-        backup_dir: backup_dir.to_string_lossy().to_string(),
-        files,
-    })
+/// Bound backup growth by both snapshot count and total bytes. Pre-restore
+/// snapshots live in their own parent directory and are pruned independently.
+fn prune_backups(parent: &Path, retention: usize, skip_name: Option<&str>) {
+    let Ok(entries) = fs::read_dir(parent) else {
+        return;
+    };
+    let mut candidates: Vec<(std::time::SystemTime, PathBuf)> = entries
+        .flatten()
+        .filter(|entry| entry.file_type().map(|kind| kind.is_dir()).unwrap_or(false))
+        .filter_map(|entry| {
+            let name = entry.file_name();
+            if skip_name.is_some_and(|skip| name.to_string_lossy() == skip) {
+                return None;
+            }
+            let modified = entry
+                .metadata()
+                .and_then(|metadata| metadata.modified())
+                .unwrap_or(std::time::UNIX_EPOCH);
+            Some((modified, entry.path()))
+        })
+        .collect();
+    candidates.sort_by(|left, right| left.0.cmp(&right.0).then_with(|| left.1.cmp(&right.1)));
+
+    while candidates.len() > retention {
+        let (_, oldest) = candidates.remove(0);
+        let _ = fs::remove_dir_all(oldest);
+    }
+
+    let mut total = candidates
+        .iter()
+        .filter_map(|(_, path)| dir_stats(path).ok().map(|(size, _)| size))
+        .sum::<u64>();
+    while total > MAX_BACKUP_BYTES && candidates.len() > 1 {
+        let (_, oldest) = candidates.remove(0);
+        if let Ok((size, _)) = dir_stats(&oldest) {
+            total = total.saturating_sub(size);
+        }
+        let _ = fs::remove_dir_all(oldest);
+    }
 }
 
 pub fn restore_latest_backup_path(data_dir: &Path) -> Result<DataRestoreResult, AppError> {
     let backup_dir = latest_backup_dir(data_dir)?;
-    let pre_restore = backup_data_files_path(data_dir)?;
+    let pre_restore =
+        backup_data_files_into(data_dir, &data_dir.join("backups").join(PRE_RESTORE_DIR))?;
+    let pre_restore_dir = PathBuf::from(&pre_restore.backup_dir);
 
-    let mut files = Vec::new();
-    for filename in MANAGED_DATA_FILES {
-        let source = backup_dir.join(filename);
-        if source.exists() {
-            fs::copy(&source, data_dir.join(filename))?;
-            files.push(filename.to_string());
+    let files = match restore_from_dir(&backup_dir, data_dir) {
+        Ok(files) => files,
+        Err(error) => {
+            let rollback = restore_from_dir(&pre_restore_dir, data_dir);
+            let rollback_status = if rollback.is_ok() {
+                "rollback succeeded"
+            } else {
+                "rollback failed; pre-restore snapshot is preserved"
+            };
+            return Err(AppError::Internal(format!(
+                "Restore failed: {error}; {rollback_status}; snapshot: {}",
+                pre_restore_dir.display()
+            )));
         }
-    }
-    files.sort();
+    };
 
     if files.is_empty() {
         return Err(AppError::NotFound(format!(
@@ -214,25 +428,75 @@ pub fn restore_latest_backup_path(data_dir: &Path) -> Result<DataRestoreResult, 
     })
 }
 
+fn restore_from_dir(backup_dir: &Path, data_dir: &Path) -> Result<Vec<String>, AppError> {
+    let mut files = Vec::new();
+    for filename in MANAGED_DATA_FILES {
+        let source = backup_dir.join(filename);
+        if source.exists() {
+            fs::copy(&source, data_dir.join(filename))?;
+            files.push(filename.to_string());
+        }
+    }
+    for dirname in MANAGED_DATA_DIRS {
+        let source = backup_dir.join(dirname);
+        if source.is_dir() {
+            restore_dir(&source, &data_dir.join(dirname))?;
+            files.push(format!("{}/", dirname));
+        }
+    }
+    files.sort();
+    Ok(files)
+}
+
 fn latest_backup_dir(data_dir: &Path) -> Result<PathBuf, AppError> {
     let backups_dir = data_dir.join("backups");
-    let mut candidates = Vec::new();
     if !backups_dir.exists() {
         return Err(AppError::NotFound("No backup directory found".to_string()));
     }
 
+    let mut complete = Vec::new();
+    let mut legacy = Vec::new();
     for entry in fs::read_dir(&backups_dir)? {
         let entry = entry?;
-        let file_type = entry.file_type()?;
-        if file_type.is_dir() {
-            candidates.push(entry.path());
+        if !entry.file_type()?.is_dir() {
+            continue;
+        }
+        let path = entry.path();
+        let name = path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or_default();
+        if name == PRE_RESTORE_DIR {
+            continue;
+        }
+        if path.join(BACKUP_INCOMPLETE_MARKER).exists() {
+            continue;
+        }
+        if path.join(BACKUP_COMPLETE_MARKER).is_file() {
+            complete.push(path);
+        } else if has_managed_content(&path) {
+            legacy.push(path);
         }
     }
 
+    let mut candidates = if complete.is_empty() {
+        legacy
+    } else {
+        complete
+    };
     candidates.sort_by_key(|path| path.file_name().map(|name| name.to_os_string()));
     candidates
         .pop()
         .ok_or_else(|| AppError::NotFound("No backup snapshots found".to_string()))
+}
+
+fn has_managed_content(path: &Path) -> bool {
+    MANAGED_DATA_FILES
+        .iter()
+        .any(|filename| path.join(filename).exists())
+        || MANAGED_DATA_DIRS
+            .iter()
+            .any(|dirname| path.join(dirname).is_dir())
 }
 
 pub fn data_status_path(data_dir: &Path) -> Result<DataStatus, AppError> {
@@ -262,6 +526,21 @@ pub fn data_status_path(data_dir: &Path) -> Result<DataStatus, AppError> {
             });
         }
     }
+    for dirname in MANAGED_DATA_DIRS {
+        let path = data_dir.join(dirname);
+        let (size_bytes, modified_at) = if path.is_dir() {
+            let (size, latest) = dir_stats(&path)?;
+            (size, latest)
+        } else {
+            (0, None)
+        };
+        files.push(DataFileStatus {
+            name: format!("{}/", dirname),
+            exists: path.is_dir(),
+            size_bytes,
+            modified_at,
+        });
+    }
 
     Ok(DataStatus {
         data_dir: data_dir.to_string_lossy().to_string(),
@@ -287,6 +566,200 @@ mod tests {
             .join(uuid::Uuid::new_v4().to_string());
         fs::create_dir_all(&dir).expect("test temp dir should be created");
         dir
+    }
+
+    #[test]
+    fn write_json_path_keeps_a_good_backup_when_primary_is_corrupt() {
+        let dir = temp_data_dir("write_json_path_keeps_a_good_backup_when_primary_is_corrupt");
+        write_json_path(
+            &dir,
+            "settings.json",
+            &serde_json::json!({ "value": "good" }),
+        )
+        .expect("first write");
+        write_json_path(
+            &dir,
+            "settings.json",
+            &serde_json::json!({ "value": "new" }),
+        )
+        .expect("second write creates backup");
+        fs::write(dir.join("settings.json"), "{ corrupt").expect("corrupt primary");
+
+        write_json_path(
+            &dir,
+            "settings.json",
+            &serde_json::json!({ "value": "newest" }),
+        )
+        .expect("third write");
+
+        let backup: serde_json::Value = serde_json::from_str(
+            &fs::read_to_string(dir.join("settings.json.bak")).expect("backup"),
+        )
+        .expect("backup should be valid JSON");
+        assert_eq!(backup["value"], "good");
+    }
+
+    #[test]
+    fn backup_retention_keeps_the_newest_snapshots() {
+        let dir = temp_data_dir("backup_retention_keeps_the_newest_snapshots");
+        fs::write(dir.join("settings.json"), "settings").expect("settings");
+        for _ in 0..12 {
+            backup_data_files_path(&dir).expect("backup should succeed");
+        }
+        let snapshots = fs::read_dir(dir.join("backups"))
+            .expect("backups dir")
+            .flatten()
+            .filter(|entry| entry.file_type().map(|kind| kind.is_dir()).unwrap_or(false))
+            .filter(|entry| entry.file_name() != std::ffi::OsStr::new(PRE_RESTORE_DIR))
+            .count();
+        assert_eq!(snapshots, BACKUP_RETENTION);
+    }
+
+    #[test]
+    fn backup_and_restore_include_managed_directories() {
+        let dir = temp_data_dir("backup_and_restore_include_managed_directories");
+        fs::write(dir.join("settings.json"), "settings").expect("settings should be written");
+        fs::create_dir_all(dir.join("media")).expect("media dir");
+        fs::write(dir.join("media").join("wall.png"), "image").expect("media file");
+        fs::create_dir_all(dir.join("sessions")).expect("sessions dir");
+        fs::write(dir.join("sessions").join("s1.json"), "session").expect("diagnosis session");
+        fs::create_dir_all(dir.join("exploration").join("sessions"))
+            .expect("exploration sessions dir");
+        fs::write(
+            dir.join("exploration").join("sessions").join("e1.json"),
+            "exploration",
+        )
+        .expect("exploration session");
+        fs::create_dir_all(dir.join("llm_runs")).expect("llm runs dir");
+        fs::write(dir.join("llm_runs").join("llm_runs.jsonl"), "run\n").expect("llm run");
+        fs::create_dir_all(dir.join("debug")).expect("debug dir");
+        fs::write(dir.join("debug").join("prompt.txt"), "prompt").expect("debug prompt");
+
+        let backup = backup_data_files_path(&dir).expect("backup should succeed");
+        let backup_dir = PathBuf::from(&backup.backup_dir);
+        for dirname in ["media/", "sessions/", "exploration/", "llm_runs/", "debug/"] {
+            assert!(
+                backup.files.contains(&dirname.to_string()),
+                "{dirname} should be listed in the backup"
+            );
+        }
+        assert_eq!(
+            fs::read_to_string(backup_dir.join("media").join("wall.png")).expect("media backup"),
+            "image"
+        );
+        assert!(
+            backup_dir
+                .join("exploration")
+                .join("sessions")
+                .join("e1.json")
+                .is_file(),
+            "nested exploration session should be backed up"
+        );
+
+        fs::write(dir.join("media").join("new-after-backup.png"), "new")
+            .expect("post-backup media");
+        fs::write(dir.join("sessions").join("s1.json"), "changed").expect("changed session");
+
+        let restored = restore_latest_backup_path(&dir).expect("restore should succeed");
+        assert_eq!(
+            fs::read_to_string(dir.join("media").join("wall.png")).expect("restored media"),
+            "image"
+        );
+        assert!(
+            !dir.join("media").join("new-after-backup.png").exists(),
+            "post-backup media should be removed by a true restore"
+        );
+        assert_eq!(
+            fs::read_to_string(dir.join("sessions").join("s1.json"))
+                .expect("restored diagnosis session"),
+            "session"
+        );
+        assert_eq!(
+            fs::read_to_string(dir.join("exploration").join("sessions").join("e1.json"))
+                .expect("restored exploration session"),
+            "exploration"
+        );
+        assert_eq!(
+            fs::read_to_string(dir.join("llm_runs").join("llm_runs.jsonl"))
+                .expect("restored llm run"),
+            "run\n"
+        );
+        assert_eq!(
+            fs::read_to_string(dir.join("debug").join("prompt.txt"))
+                .expect("restored debug prompt"),
+            "prompt"
+        );
+
+        let pre_restore = PathBuf::from(restored.pre_restore_backup_dir);
+        assert!(
+            pre_restore
+                .join("media")
+                .join("new-after-backup.png")
+                .is_file(),
+            "pre-restore snapshot should preserve the post-backup media"
+        );
+    }
+
+    #[test]
+    fn repeated_restore_never_selects_the_pre_restore_snapshot() {
+        let dir = temp_data_dir("repeated_restore_never_selects_the_pre_restore_snapshot");
+        fs::write(dir.join("settings.json"), "v1").expect("settings v1");
+        let user_backup = backup_data_files_path(&dir).expect("user backup should succeed");
+
+        let incomplete = dir.join("backups").join("99999999-999999-incomplete");
+        fs::create_dir_all(&incomplete).expect("incomplete dir");
+        fs::write(incomplete.join("settings.json"), "broken").expect("incomplete settings");
+        fs::write(incomplete.join(BACKUP_INCOMPLETE_MARKER), b"").expect("incomplete marker");
+        assert_eq!(
+            latest_backup_dir(&dir).expect("latest backup"),
+            PathBuf::from(&user_backup.backup_dir)
+        );
+
+        fs::write(dir.join("settings.json"), "v2").expect("settings v2");
+        let first = restore_latest_backup_path(&dir).expect("first restore");
+        assert_eq!(first.backup_dir, user_backup.backup_dir);
+        assert_eq!(
+            fs::read_to_string(dir.join("settings.json")).expect("restored v1"),
+            "v1"
+        );
+
+        fs::write(dir.join("settings.json"), "v3").expect("settings v3");
+        let second = restore_latest_backup_path(&dir).expect("second restore");
+        assert_eq!(second.backup_dir, user_backup.backup_dir);
+        assert_eq!(
+            fs::read_to_string(dir.join("settings.json")).expect("restored v1 again"),
+            "v1"
+        );
+        assert!(
+            dir.join("backups").join(PRE_RESTORE_DIR).is_dir(),
+            "pre-restore snapshots stay in their reserved directory"
+        );
+    }
+
+    #[test]
+    fn data_status_path_reports_managed_directories() {
+        let dir = temp_data_dir("data_status_path_reports_managed_directories");
+        fs::create_dir_all(dir.join("media")).expect("media dir");
+        fs::write(dir.join("media").join("wall.png"), "12345").expect("media file");
+
+        let status = data_status_path(&dir).expect("data status should load");
+        let media = status
+            .files
+            .iter()
+            .find(|file| file.name == "media/")
+            .expect("media status should exist");
+        assert!(media.exists);
+        assert_eq!(media.size_bytes, 5);
+        assert!(media.modified_at.is_some());
+
+        let sessions = status
+            .files
+            .iter()
+            .find(|file| file.name == "sessions/")
+            .expect("sessions status should exist");
+        assert!(!sessions.exists);
+        assert_eq!(sessions.size_bytes, 0);
+        assert!(sessions.modified_at.is_none());
     }
 
     #[test]

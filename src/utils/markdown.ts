@@ -1,9 +1,50 @@
 import MarkdownIt from 'markdown-it';
 import mk from '@traptitech/markdown-it-katex';
-import hljs from 'highlight.js';
+import hljs from 'highlight.js/lib/core';
+import bash from 'highlight.js/lib/languages/bash';
+import c from 'highlight.js/lib/languages/c';
+import cpp from 'highlight.js/lib/languages/cpp';
+import csharp from 'highlight.js/lib/languages/csharp';
+import css from 'highlight.js/lib/languages/css';
+import diff from 'highlight.js/lib/languages/diff';
+import go from 'highlight.js/lib/languages/go';
+import java from 'highlight.js/lib/languages/java';
+import javascript from 'highlight.js/lib/languages/javascript';
+import json from 'highlight.js/lib/languages/json';
+import python from 'highlight.js/lib/languages/python';
+import rust from 'highlight.js/lib/languages/rust';
+import sql from 'highlight.js/lib/languages/sql';
+import typescript from 'highlight.js/lib/languages/typescript';
+import xml from 'highlight.js/lib/languages/xml';
+import yaml from 'highlight.js/lib/languages/yaml';
 
 import 'katex/dist/katex.min.css';
 import { installMermaidFence } from '@/utils/mermaidRenderer';
+
+// Curated language set: the full highlight.js bundle is ~1 MB, while these
+// common languages cover reader code blocks at a fraction of the cost.
+const highlightLanguages = {
+  bash,
+  c,
+  cpp,
+  csharp,
+  css,
+  diff,
+  go,
+  java,
+  javascript,
+  json,
+  python,
+  rust,
+  sql,
+  typescript,
+  xml,
+  yaml,
+};
+
+for (const [name, language] of Object.entries(highlightLanguages)) {
+  hljs.registerLanguage(name, language);
+}
 
 export interface MarkdownOptions {
   html?: boolean;
@@ -59,6 +100,16 @@ export function createMarkdownIt(options: MarkdownOptions = {}): MarkdownIt {
         }
       : undefined,
   });
+
+  const defaultLinkOpen = md.renderer.rules.link_open;
+  md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
+    const href = tokens[idx].attrGet('href') ?? '';
+    if (/^https?:\/\//i.test(href)) {
+      tokens[idx].attrSet('target', '_blank');
+      tokens[idx].attrSet('rel', 'noopener noreferrer');
+    }
+    return defaultLinkOpen ? defaultLinkOpen(tokens, idx, options, env, self) : self.renderToken(tokens, idx, options);
+  };
 
   if (resolvedOptions.katex) {
     md.use(mk, {

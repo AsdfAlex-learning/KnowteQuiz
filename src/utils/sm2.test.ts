@@ -56,11 +56,8 @@ describe('sm2Update', () => {
     expect(result.intervalDays).toBe(12); // round(10 * 1.2) = 12
   });
 
-  it('computes next review date as today + interval', () => {
-    const today = new Date();
-    const result = sm2Update(2.5, 0, 2);
-    const expected = new Date(today);
-    expected.setDate(expected.getDate() + 1);
-    expect(result.nextReviewDate).toBe(expected.toISOString().slice(0, 10));
+  it('computes next review date from a fixed UTC instant', () => {
+    const result = sm2Update(2.5, 3, 2, new Date('2026-01-01T23:30:00Z'));
+    expect(result.nextReviewDate).toBe('2026-01-09');
   });
 });

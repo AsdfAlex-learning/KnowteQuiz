@@ -25,6 +25,10 @@ use std::path::{Path, PathBuf};
 /// document text, so the substitution is unambiguous.
 pub(crate) const IMAGE_REF_TOKEN: &str = "__DOC_IMAGE__/";
 
+const MAX_SOURCE_BYTES: u64 = 50 * 1024 * 1024;
+const MAX_IMAGE_BYTES: usize = 10 * 1024 * 1024;
+const MAX_TOTAL_IMAGE_BYTES: usize = 100 * 1024 * 1024;
+
 /// `<parent>/<stem>.<ext>.md` — the converted note for `source`.
 pub fn converted_output_path(source: &Path) -> PathBuf {
     let mut name = source
@@ -108,9 +112,22 @@ fn convert_document_blocking(source_path: &str) -> Result<ConvertOutcome, AppErr
         ))
     })?;
 
-    if !source.exists() {
-        return Err(AppError::NotFound(format!(
-            "Document does not exist: {source_path}"
+    let metadata = std::fs::symlink_metadata(source)
+        .map_err(|_| AppError::NotFound(format!("Document does not exist: {source_path}")))?;
+    if metadata.file_type().is_symlink() {
+        return Err(AppError::InvalidInput(
+            "Refusing to convert a symlinked document".to_string(),
+        ));
+    }
+    if !metadata.is_file() {
+        return Err(AppError::InvalidInput(format!(
+            "Document is not a regular file: {source_path}"
+        )));
+    }
+    if metadata.len() > MAX_SOURCE_BYTES {
+        return Err(AppError::InvalidInput(format!(
+            "Document exceeds the {} MB size limit",
+            MAX_SOURCE_BYTES / (1024 * 1024)
         )));
     }
 
@@ -119,6 +136,8 @@ fn convert_document_blocking(source_path: &str) -> Result<ConvertOutcome, AppErr
     let output = converted_output_path(source);
     let image_dir = derived_image_dir(source);
     let ref_prefix = image_ref_prefix(source);
+    reject_symlink(&output)?;
+    reject_symlink(&image_dir)?;
 
     // Rewrite the parser's image tokens to their final, note-relative paths.
     let markdown = parsed.markdown.replace(IMAGE_REF_TOKEN, &ref_prefix);
@@ -131,6 +150,8 @@ fn convert_document_blocking(source_path: &str) -> Result<ConvertOutcome, AppErr
     std::fs::write(&output, &markdown)
         .map_err(|e| AppError::Internal(format!("Failed to write {}: {e}", output.display())))?;
 
+    let mut written_images = 0u32;
+    let mut total_image_bytes = 0usize;
     if !parsed.images.is_empty() {
         std::fs::create_dir_all(&image_dir).map_err(|e| {
             AppError::Internal(format!("Failed to create {}: {e}", image_dir.display()))
@@ -143,23 +164,41 @@ fn convert_document_blocking(source_path: &str) -> Result<ConvertOutcome, AppErr
             {
                 continue;
             }
+            if image.bytes.len() > MAX_IMAGE_BYTES
+                || total_image_bytes.saturating_add(image.bytes.len()) > MAX_TOTAL_IMAGE_BYTES
+            {
+                continue;
+            }
             std::fs::write(image_dir.join(&image.ref_name), &image.bytes).map_err(|e| {
                 AppError::Internal(format!("Failed to write image {}: {e}", image.ref_name))
             })?;
+            total_image_bytes += image.bytes.len();
+            written_images += 1;
         }
     }
 
     Ok(ConvertOutcome {
         source_path: source_path.to_string(),
         output_path: output.to_string_lossy().to_string(),
-        image_dir: parsed
-            .images
-            .is_empty()
-            .then(|| image_dir.to_string_lossy().to_string()),
+        image_dir: (written_images > 0).then(|| image_dir.to_string_lossy().to_string()),
         title: parsed.title,
-        image_count: parsed.images.len() as u32,
+        image_count: written_images,
         warnings: parsed.warnings,
     })
+}
+
+fn reject_symlink(path: &Path) -> Result<(), AppError> {
+    if path.exists()
+        && std::fs::symlink_metadata(path)
+            .map(|metadata| metadata.file_type().is_symlink())
+            .unwrap_or(false)
+    {
+        return Err(AppError::InvalidInput(format!(
+            "Refusing to overwrite symlink: {}",
+            path.display()
+        )));
+    }
+    Ok(())
 }
 
 /// Dispatch to the format parser.
@@ -262,6 +301,36 @@ mod tests {
             .open(path)
             .expect("file should open");
         file.set_modified(when).expect("mtime should be set");
+    }
+
+    #[tokio::test]
+    async fn convert_rejects_an_oversized_source_before_parsing() {
+        let dir = temp_dir("convert_rejects_an_oversized_source_before_parsing");
+        let source = dir.join("huge.html");
+        let file = std::fs::File::create(&source).expect("source");
+        file.set_len(MAX_SOURCE_BYTES + 1).expect("sparse source");
+
+        let err = convert_document(&source.to_string_lossy())
+            .await
+            .expect_err("oversized source must be rejected");
+
+        assert!(err.to_string().contains("size limit"), "{err}");
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn convert_rejects_a_symlinked_source() {
+        let dir = temp_dir("convert_rejects_a_symlinked_source");
+        let real = dir.join("real.html");
+        std::fs::write(&real, "<html><body>ok</body></html>").expect("real source");
+        let link = dir.join("link.html");
+        std::os::unix::fs::symlink(&real, &link).expect("symlink");
+
+        let err = convert_document(&link.to_string_lossy())
+            .await
+            .expect_err("symlink must be rejected");
+
+        assert!(err.to_string().contains("symlinked document"), "{err}");
     }
 
     #[tokio::test]

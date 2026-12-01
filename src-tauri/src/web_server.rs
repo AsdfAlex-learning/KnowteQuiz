@@ -1,8 +1,8 @@
 use axum::{
-    body::Bytes,
+    body::{Body, Bytes},
     extract::{DefaultBodyLimit, Json, Path as AxumPath, Query, State},
     handler::Handler,
-    http::{header, HeaderValue, Method},
+    http::{header, HeaderMap, HeaderValue, Method, Request},
     response::{
         sse::{Event, Sse},
         IntoResponse, Response,
@@ -18,6 +18,7 @@ use std::sync::{Arc, Mutex};
 use tokio::sync::mpsc::UnboundedSender;
 use tokio_stream::wrappers::UnboundedReceiverStream;
 use tokio_stream::StreamExt;
+use tower::util::ServiceExt;
 use tower_http::cors::CorsLayer;
 use tower_http::services::{ServeDir, ServeFile};
 
@@ -52,6 +53,8 @@ fn get_dist_dir() -> PathBuf {
         if let Some(exe_dir) = exe.parent() {
             candidates.push(exe_dir.join("../../../dist"));
             candidates.push(exe_dir.join("../../dist"));
+            candidates.push(exe_dir.join("../Resources/dist"));
+            candidates.push(exe_dir.join("Resources/dist"));
             candidates.push(exe_dir.join("dist"));
         }
     }
@@ -65,6 +68,153 @@ fn get_dist_dir() -> PathBuf {
 
 fn listener_addr(port: u16) -> String {
     format!("127.0.0.1:{}", port)
+}
+
+/// Reject DNS-rebinding requests before they reach any API handler.
+/// Browsers always send `Host`; a missing header is allowed for local CLI and
+/// in-process tests. IPv6 hosts are expected in bracketed form.
+fn host_is_allowed(host: Option<&str>) -> bool {
+    let Some(raw) = host else {
+        return true;
+    };
+    if raw == "::1" {
+        return true;
+    }
+    let hostname = if let Some(rest) = raw.strip_prefix('[') {
+        rest.split_once(']').map(|(name, _)| name).unwrap_or(rest)
+    } else {
+        raw.rsplit_once(':').map(|(name, _)| name).unwrap_or(raw)
+    };
+    matches!(hostname, "127.0.0.1" | "localhost" | "::1")
+}
+
+async fn host_guard(request: axum::extract::Request, next: axum::middleware::Next) -> Response {
+    let host = request
+        .headers()
+        .get(header::HOST)
+        .and_then(|value| value.to_str().ok());
+    if !host_is_allowed(host) {
+        return (
+            axum::http::StatusCode::FORBIDDEN,
+            "Forbidden: unexpected Host header",
+        )
+            .into_response();
+    }
+    next.run(request).await
+}
+
+/// Only these methods can mutate data. GET/HEAD/OPTIONS are left alone so the
+/// read-only APIs (and browser preflight) keep working.
+fn is_state_changing(method: &Method) -> bool {
+    method == Method::POST
+        || method == Method::PUT
+        || method == Method::PATCH
+        || method == Method::DELETE
+}
+
+/// Extract the host component of an `Origin` header without pulling in a URL
+/// parser. Handles `http://127.0.0.1:14200`, `https://localhost`, and
+/// `http://[::1]:14200`.
+fn origin_host(origin: &str) -> Option<&str> {
+    let rest = origin
+        .strip_prefix("http://")
+        .or_else(|| origin.strip_prefix("https://"))?;
+    let authority = rest.split('/').next()?;
+    if let Some(rest) = authority.strip_prefix('[') {
+        rest.split(']').next()
+    } else {
+        Some(authority.split(':').next().unwrap_or(authority))
+    }
+}
+
+fn origin_is_loopback(origin: &str) -> bool {
+    matches!(origin_host(origin), Some("127.0.0.1" | "localhost" | "::1"))
+}
+
+/// Browser-origin guard for state-changing requests.
+///
+/// The Host guard stops DNS rebinding, but it cannot stop a page served from
+/// another origin from sending a simple (no-preflight) POST to loopback. CORS
+/// only controls whether the response is readable; it does not stop the write.
+/// State-changing requests must therefore come from a loopback origin (the app
+/// itself or the Vite dev server) or from a non-browser client that omits
+/// `Origin` (curl, local CLI, tests). Configured external origins are read-only
+/// by design and are rejected for mutations.
+async fn origin_guard(request: axum::extract::Request, next: axum::middleware::Next) -> Response {
+    if is_state_changing(request.method()) {
+        let cross_site = request
+            .headers()
+            .get("sec-fetch-site")
+            .and_then(|value| value.to_str().ok())
+            .is_some_and(|value| value.eq_ignore_ascii_case("cross-site"));
+        if cross_site {
+            return (
+                axum::http::StatusCode::FORBIDDEN,
+                "Forbidden: cross-site request",
+            )
+                .into_response();
+        }
+
+        if let Some(origin) = request
+            .headers()
+            .get(header::ORIGIN)
+            .and_then(|value| value.to_str().ok())
+        {
+            if !origin_is_loopback(origin) {
+                return (
+                    axum::http::StatusCode::FORBIDDEN,
+                    "Forbidden: unexpected Origin header",
+                )
+                    .into_response();
+            }
+        }
+    }
+    next.run(request).await
+}
+
+/// Security headers for the web-mode SPA and its API responses.
+///
+/// Tauri's CSP only applies to the desktop webview; the Axum server needs its
+/// own headers. A route that already set a CSP (the sandboxed SVG asset route)
+/// keeps its stricter value.
+async fn security_headers_guard(
+    request: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
+    let mut response = next.run(request).await;
+    let headers = response.headers_mut();
+
+    let x_frame_options = axum::http::HeaderName::from_static("x-frame-options");
+    headers
+        .entry(x_frame_options)
+        .or_insert(HeaderValue::from_static("DENY"));
+
+    let nosniff = axum::http::HeaderName::from_static("x-content-type-options");
+    headers
+        .entry(nosniff)
+        .or_insert(HeaderValue::from_static("nosniff"));
+
+    let referrer = axum::http::HeaderName::from_static("referrer-policy");
+    headers
+        .entry(referrer)
+        .or_insert(HeaderValue::from_static("no-referrer"));
+
+    let csp = axum::http::HeaderName::from_static("content-security-policy");
+    if !headers.contains_key(&csp) {
+        headers.insert(
+            csp,
+            HeaderValue::from_static(
+                "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; \
+                 img-src 'self' data: asset: http://asset.localhost; \
+                 media-src 'self' data: asset: http://asset.localhost; \
+                 font-src 'self' data:; connect-src 'self'; \
+                 frame-ancestors 'none'; base-uri 'none'; object-src 'none'; \
+                 form-action 'self'",
+            ),
+        );
+    }
+
+    response
 }
 
 fn allowed_cors_origins() -> Vec<HeaderValue> {
@@ -99,7 +249,14 @@ fn cors_origins(extra_origins: &[String]) -> Vec<HeaderValue> {
 fn local_cors_layer(extra_origins: &[String]) -> CorsLayer {
     CorsLayer::new()
         .allow_origin(cors_origins(extra_origins))
-        .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
+        .allow_methods([
+            Method::GET,
+            Method::POST,
+            Method::PUT,
+            Method::PATCH,
+            Method::DELETE,
+            Method::OPTIONS,
+        ])
         .allow_headers([header::CONTENT_TYPE])
 }
 
@@ -307,11 +464,14 @@ fn build_router(state: Arc<AppState>, dist_dir: &Path) -> Router {
         )
         .route(
             "/api/quiz/diagnose/:session_id/report",
-            get(generate_report_handler),
+            get(report_handler).post(generate_report_handler),
         )
         .route("/api/sessions/cleanup", post(cleanup_sessions_handler))
         .fallback_service(serve_dir)
         .layer(local_cors_layer(&extra_origins))
+        .layer(axum::middleware::from_fn(security_headers_guard))
+        .layer(axum::middleware::from_fn(origin_guard))
+        .layer(axum::middleware::from_fn(host_guard))
         .with_state(state)
 }
 
@@ -414,17 +574,53 @@ fn asset_content_type(path: &Path) -> Option<&'static str> {
 
 async fn get_settings_handler(
     State(state): State<Arc<AppState>>,
-) -> Result<Json<Settings>, AppError> {
-    let settings = config::get_settings_path(&state.data_dir)?;
-    Ok(Json(settings))
+) -> Result<Json<serde_json::Value>, AppError> {
+    let data_dir = state.data_dir.clone();
+    let settings = tokio::task::spawn_blocking(move || config::get_settings_path(&data_dir))
+        .await
+        .map_err(|e| AppError::Internal(format!("Get settings task failed: {e}")))??;
+    let has_api_key = !settings.llm.api_key.trim().is_empty();
+    let mut value = serde_json::to_value(&settings)
+        .map_err(|e| AppError::Internal(format!("Serialize settings: {e}")))?;
+    value["llm"]["api_key"] = serde_json::Value::String(String::new());
+    value["llm"]["has_api_key"] = serde_json::Value::Bool(has_api_key);
+    Ok(Json(value))
 }
 
 async fn save_settings_handler(
     State(state): State<Arc<AppState>>,
     Json(settings): Json<Settings>,
 ) -> Result<Json<bool>, AppError> {
-    config::save_settings_path(&state.data_dir, &settings)?;
+    let data_dir = state.data_dir.clone();
+    tokio::task::spawn_blocking(move || {
+        let mut incoming = settings;
+        incoming.llm = fill_missing_api_key(&data_dir, incoming.llm)?;
+        config::save_settings_path(&data_dir, &incoming)
+    })
+    .await
+    .map_err(|e| AppError::Internal(format!("Save settings task failed: {e}")))??;
     Ok(Json(true))
+}
+
+fn fill_missing_api_key(data_dir: &Path, mut llm: LlmConfig) -> Result<LlmConfig, AppError> {
+    if llm.api_key.trim().is_empty() {
+        let saved = config::get_settings_path(data_dir)?.llm;
+        let same_endpoint = if saved.base_url.trim().is_empty() && llm.base_url.trim().is_empty() {
+            true
+        } else {
+            match (
+                llm_service::normalize_base_url(&saved.base_url),
+                llm_service::normalize_base_url(&llm.base_url),
+            ) {
+                (Ok(saved_url), Ok(pending_url)) => saved_url == pending_url,
+                _ => false,
+            }
+        };
+        if same_endpoint {
+            llm.api_key = saved.api_key;
+        }
+    }
+    Ok(llm)
 }
 
 #[derive(Deserialize)]
@@ -439,7 +635,9 @@ async fn test_connection_handler(
     // A request body carrying `llm` probes an edited-but-unsaved config;
     // an empty body keeps probing the saved settings.
     let llm = match body {
-        Some(Json(TestConnectionBody { llm: Some(pending) })) => pending,
+        Some(Json(TestConnectionBody { llm: Some(pending) })) => {
+            fill_missing_api_key(&state.data_dir, pending)?
+        }
         _ => config::get_settings_path(&state.data_dir)?.llm,
     };
     Ok(Json(llm_service::test_connection(&llm).await?))
@@ -456,7 +654,7 @@ async fn list_models_handler(
     Json(request): Json<ListModelsRequest>,
 ) -> Result<Json<Vec<String>>, AppError> {
     let effective = match request.llm {
-        Some(pending) => pending,
+        Some(pending) => fill_missing_api_key(&state.data_dir, pending)?,
         None => config::get_settings_path(&state.data_dir)?.llm,
     };
     Ok(Json(llm_service::list_models(&effective).await?))
@@ -827,6 +1025,9 @@ async fn restore_latest_backup_handler(
         tokio::task::spawn_blocking(move || storage::restore_latest_backup_path(&data_dir))
             .await
             .map_err(|e| AppError::Internal(format!("Restore task failed: {e}")))??;
+    if let Ok(mut sessions) = state.diagnosis_sessions.lock() {
+        sessions.clear();
+    }
     Ok(Json(result))
 }
 
@@ -838,16 +1039,24 @@ async fn load_mistakes_handler(
     State(state): State<Arc<AppState>>,
     Query(filter): Query<MistakeFilter>,
 ) -> Result<Json<Vec<MistakeEntry>>, AppError> {
-    let mistakes = mistake_service::load_mistakes(&state.data_dir, &filter)?;
+    let data_dir = state.data_dir.clone();
+    let mistakes =
+        tokio::task::spawn_blocking(move || mistake_service::load_mistakes(&data_dir, &filter))
+            .await
+            .map_err(|e| AppError::Internal(format!("Load mistakes task failed: {e}")))??;
     Ok(Json(mistakes))
 }
 
 async fn save_mistake_handler(
     State(state): State<Arc<AppState>>,
     Json(entry): Json<MistakeEntry>,
-) -> Result<Json<bool>, AppError> {
-    mistake_service::save_mistake(&state.data_dir, entry)?;
-    Ok(Json(true))
+) -> Result<Json<MistakeEntry>, AppError> {
+    let data_dir = state.data_dir.clone();
+    let saved =
+        tokio::task::spawn_blocking(move || mistake_service::save_mistake(&data_dir, entry))
+            .await
+            .map_err(|e| AppError::Internal(format!("Save mistake task failed: {e}")))??;
+    Ok(Json(saved))
 }
 
 #[derive(Deserialize)]
@@ -860,7 +1069,12 @@ async fn mark_mistake_reviewed_handler(
     State(state): State<Arc<AppState>>,
     Json(request): Json<MarkMistakeReviewRequest>,
 ) -> Result<Json<bool>, AppError> {
-    mistake_service::mark_mistake_reviewed(&state.data_dir, &request.mistake_id, request.quality)?;
+    let data_dir = state.data_dir.clone();
+    tokio::task::spawn_blocking(move || {
+        mistake_service::mark_mistake_reviewed(&data_dir, &request.mistake_id, request.quality)
+    })
+    .await
+    .map_err(|e| AppError::Internal(format!("Mark mistake reviewed task failed: {e}")))??;
     Ok(Json(true))
 }
 
@@ -882,8 +1096,14 @@ async fn generate_quiz_handler(
         let _ = tx.send(quiz_engine::QuizStreamEvent::Error { message: err_msg });
     } else {
         let data_dir = state.data_dir.clone();
+        let engine_tx = tx.clone();
         tokio::spawn(async move {
-            let _ = quiz_engine::generate_quiz_stream(&data_dir, &params, tx).await;
+            if let Err(err) = quiz_engine::generate_quiz_stream(&data_dir, &params, engine_tx).await
+            {
+                let _ = tx.send(quiz_engine::QuizStreamEvent::Error {
+                    message: err.to_string(),
+                });
+            }
         });
     }
 
@@ -966,70 +1186,102 @@ async fn submit_diagnosis_handler(
         let note_path = note_path.unwrap();
         let app_state = state.clone();
 
-        // Create session upfront so follow_up can find it
-        if let Ok(resolved) = fs_service::resolve_note_path(&app_state.data_dir, &note_path).await {
-            if let Ok(note_content) =
-                fs_service::read_file_content(&resolved.to_string_lossy()).await
-            {
-                let note_body = note_service::extract_body_content(&note_content);
-                if let Ok(settings) = config::get_settings_path(&app_state.data_dir) {
-                    let session = DiagnosisSession {
-                        session_id: session_id.clone(),
-                        question: question.clone(),
-                        user_answer: user_answer.clone(),
-                        user_reasoning: user_reasoning.clone(),
-                        note_path: note_path.clone(),
-                        note_content: note_body.chars().take(8000).collect(),
-                        conversation: vec![],
-                        current_round: 0,
-                        max_rounds: settings.quiz.advanced.max_diagnosis_rounds,
-                        final_report: None,
-                    };
-                    if let Err(err) = cache_diagnosis_session(&app_state, session) {
-                        let _ = tx.send(quiz_engine::DiagnosisStreamEvent::Error {
-                            message: err.to_string(),
-                        });
-                    }
-                }
-            }
-        }
-
-        tokio::spawn(async move {
-            match quiz_engine::submit_diagnosis_initial(
-                &app_state.data_dir,
-                &question,
-                &correct_answer,
-                &user_answer,
-                &user_reasoning,
-                &note_path,
-                tx.clone(),
-            )
-            .await
-            {
-                Ok(initial_round) => {
-                    let updated_session =
-                        if let Ok(mut sessions_lock) = app_state.diagnosis_sessions.lock() {
-                            sessions_lock.get_mut(&session_id).map(|session| {
-                                session.conversation.push(initial_round);
-                                session.clone()
-                            })
-                        } else {
-                            None
-                        };
-
-                    if let Some(session) = updated_session {
-                        let _ =
-                            diagnosis_session_service::save_session(&app_state.data_dir, &session);
-                    }
-                }
+        let turn_guard =
+            match diagnosis_session_service::begin_session_turn(&app_state.data_dir, &session_id) {
+                Ok(guard) => Some(guard),
                 Err(err) => {
-                    let _ = discard_diagnosis_session(&app_state, &session_id);
+                    let _ = tx.send(quiz_engine::DiagnosisStreamEvent::Error {
+                        message: err.to_string(),
+                    });
+                    None
+                }
+            };
+
+        if let Some(turn_guard) = turn_guard {
+            let session_result: Result<DiagnosisSession, AppError> = async {
+                let resolved =
+                    fs_service::resolve_note_path(&app_state.data_dir, &note_path).await?;
+                let note_content =
+                    fs_service::read_file_content(&resolved.to_string_lossy()).await?;
+                let note_body = note_service::extract_body_content(&note_content);
+                let settings = config::get_settings_path(&app_state.data_dir)?;
+                Ok(DiagnosisSession {
+                    session_id: session_id.clone(),
+                    question: question.clone(),
+                    user_answer: user_answer.clone(),
+                    user_reasoning: user_reasoning.clone(),
+                    note_path: note_path.clone(),
+                    note_content: note_body.chars().take(8000).collect(),
+                    conversation: vec![],
+                    current_round: 0,
+                    max_rounds: settings.quiz.advanced.max_diagnosis_rounds,
+                    final_report: None,
+                })
+            }
+            .await;
+
+            match session_result {
+                Err(err) => {
                     let _ = tx.send(quiz_engine::DiagnosisStreamEvent::Error {
                         message: err.to_string(),
                     });
                 }
+                Ok(session) => match cache_diagnosis_session(&app_state, session) {
+                    Err(err) => {
+                        let _ = tx.send(quiz_engine::DiagnosisStreamEvent::Error {
+                            message: err.to_string(),
+                        });
+                    }
+                    Ok(()) => {
+                        tokio::spawn(async move {
+                            let _turn_guard = turn_guard;
+                            match quiz_engine::submit_diagnosis_initial(
+                                &app_state.data_dir,
+                                &question,
+                                &correct_answer,
+                                &user_answer,
+                                &user_reasoning,
+                                &note_path,
+                                tx.clone(),
+                            )
+                            .await
+                            {
+                                Ok(initial_round) => {
+                                    let updated_session = if let Ok(mut sessions_lock) =
+                                        app_state.diagnosis_sessions.lock()
+                                    {
+                                        sessions_lock.get_mut(&session_id).map(|session| {
+                                            session.conversation.push(initial_round);
+                                            session.clone()
+                                        })
+                                    } else {
+                                        None
+                                    };
+
+                                    if let Some(session) = updated_session {
+                                        if let Err(err) = diagnosis_session_service::save_session(
+                                            &app_state.data_dir,
+                                            &session,
+                                        ) {
+                                            let _ =
+                                                tx.send(quiz_engine::DiagnosisStreamEvent::Error {
+                                                    message: err.to_string(),
+                                                });
+                                        }
+                                    }
+                                }
+                                Err(err) => {
+                                    let _ = discard_diagnosis_session(&app_state, &session_id);
+                                    let _ = tx.send(quiz_engine::DiagnosisStreamEvent::Error {
+                                        message: err.to_string(),
+                                    });
+                                }
+                            }
+                        });
+                    }
+                },
             }
-        });
+        }
     }
 
     let stream = UnboundedReceiverStream::new(rx).map(|event| {
@@ -1056,6 +1308,19 @@ async fn diagnose_follow_up_handler(
         let app_state = state.clone();
 
         tokio::spawn(async move {
+            let turn_guard = match diagnosis_session_service::begin_session_turn(
+                &app_state.data_dir,
+                &session_id,
+            ) {
+                Ok(guard) => guard,
+                Err(err) => {
+                    let _ = tx.send(quiz_engine::DiagnosisStreamEvent::Error {
+                        message: err.to_string(),
+                    });
+                    return;
+                }
+            };
+            let _turn_guard = turn_guard;
             let mut session = match load_diagnosis_session(&app_state, &session_id) {
                 Ok(session) => session,
                 Err(_) => {
@@ -1099,10 +1364,23 @@ async fn diagnose_follow_up_handler(
     Sse::new(stream).keep_alive(axum::response::sse::KeepAlive::default())
 }
 
+async fn report_handler(
+    State(state): State<Arc<AppState>>,
+    AxumPath(session_id): AxumPath<String>,
+) -> Result<Json<DiagnosisReport>, AppError> {
+    let session = load_diagnosis_session(&state, &session_id)
+        .map_err(|_| AppError::NotFound(format!("Session {} not found", session_id)))?;
+    session
+        .final_report
+        .map(Json)
+        .ok_or_else(|| AppError::Conflict("Diagnosis report is not ready".to_string()))
+}
+
 async fn generate_report_handler(
     State(state): State<Arc<AppState>>,
     AxumPath(session_id): AxumPath<String>,
 ) -> Result<Json<DiagnosisReport>, AppError> {
+    let _turn_guard = diagnosis_session_service::begin_session_turn(&state.data_dir, &session_id)?;
     let mut session = load_diagnosis_session(&state, &session_id)
         .map_err(|_| AppError::NotFound(format!("Session {} not found", session_id)))?;
 
@@ -1157,6 +1435,7 @@ struct GetMediaQuery {
 async fn get_media_handler(
     State(state): State<Arc<AppState>>,
     Query(query): Query<GetMediaQuery>,
+    headers: HeaderMap,
 ) -> Result<Response, AppError> {
     let data_dir = state.data_dir.clone();
     let name = query.name.clone();
@@ -1164,21 +1443,30 @@ async fn get_media_handler(
         tokio::task::spawn_blocking(move || media_service::media_path_by_name(&data_dir, &name))
             .await
             .map_err(|e| AppError::Internal(format!("Media lookup task failed: {e}")))??;
-    let content_type = media_service::media_content_type(&query.name);
-    let bytes = tokio::fs::read(&path)
+    let mut request = Request::builder()
+        .uri("/")
+        .body(Body::empty())
+        .map_err(|e| AppError::Internal(format!("Failed to build media request: {e}")))?;
+    *request.headers_mut() = headers;
+    let response = ServeFile::new(&path)
+        .oneshot(request)
         .await
-        .map_err(|e| AppError::Internal(format!("Failed to read media file: {e}")))?;
-    Ok((
-        [
-            (header::CONTENT_TYPE, content_type),
-            (
-                header::CACHE_CONTROL,
-                "private, max-age=31536000, immutable",
-            ),
-        ],
-        bytes,
-    )
-        .into_response())
+        .map_err(|e| AppError::Internal(format!("Failed to serve media file: {e}")))?;
+    let mut response = response.map(Body::new);
+    let response_headers = response.headers_mut();
+    response_headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static(media_service::media_content_type(&query.name)),
+    );
+    response_headers.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("private, max-age=31536000, immutable"),
+    );
+    response_headers.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    Ok(response)
 }
 
 #[cfg(test)]
@@ -1986,5 +2274,124 @@ mod tests {
                 "{uri} should be empty when content was not recorded"
             );
         }
+    }
+
+    #[test]
+    fn host_and_origin_guards_cover_ipv6_forms() {
+        assert!(host_is_allowed(Some("[::1]")));
+        assert!(host_is_allowed(Some("::1")));
+        assert!(!host_is_allowed(Some("evil.example:14200")));
+        assert!(origin_is_loopback("http://[::1]:14200"));
+        assert!(!origin_is_loopback("https://evil.example"));
+    }
+
+    #[tokio::test]
+    async fn router_rejects_cross_origin_and_adds_security_headers() {
+        let data_dir = temp_data_dir("router_rejects_cross_origin_and_adds_security_headers");
+        let state = Arc::new(AppState {
+            data_dir,
+            diagnosis_sessions: Mutex::new(HashMap::new()),
+        });
+        let app = build_router(state, Path::new("../dist"));
+
+        let evil = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/data/backup")
+                    .header(header::HOST, "127.0.0.1:14200")
+                    .header(header::ORIGIN, "https://evil.example")
+                    .body(Body::empty())
+                    .expect("request should build"),
+            )
+            .await
+            .expect("request should complete");
+        assert_eq!(evil.status(), StatusCode::FORBIDDEN);
+
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/settings")
+                    .header(header::HOST, "127.0.0.1:14200")
+                    .body(Body::empty())
+                    .expect("request should build"),
+            )
+            .await
+            .expect("request should complete");
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response
+                .headers()
+                .get("x-frame-options")
+                .and_then(|value| value.to_str().ok()),
+            Some("DENY")
+        );
+    }
+
+    #[tokio::test]
+    async fn settings_route_redacts_the_api_key() {
+        let data_dir = temp_data_dir("settings_route_redacts_the_api_key");
+        let mut settings = config::get_settings_path(&data_dir).expect("default settings");
+        settings.llm.api_key = "sk-secret".to_string();
+        config::save_settings_path(&data_dir, &settings).expect("save");
+        let state = Arc::new(AppState {
+            data_dir,
+            diagnosis_sessions: Mutex::new(HashMap::new()),
+        });
+        let app = build_router(state, Path::new("../dist"));
+
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/api/settings")
+                    .header(header::HOST, "127.0.0.1:14200")
+                    .body(Body::empty())
+                    .expect("request should build"),
+            )
+            .await
+            .expect("request should complete");
+        let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        let value: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(value["llm"]["api_key"], "");
+        assert_eq!(value["llm"]["has_api_key"], true);
+    }
+
+    #[tokio::test]
+    async fn get_media_supports_range_requests() {
+        let data_dir = temp_data_dir("get_media_supports_range_requests");
+        let state = Arc::new(AppState {
+            data_dir,
+            diagnosis_sessions: Mutex::new(HashMap::new()),
+        });
+        let app = build_router(state, Path::new("../dist"));
+        let response = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/data/media?kind=video&file_name=clip.mp4")
+                    .body(Body::from(b"0123456789".to_vec()))
+                    .expect("request should build"),
+            )
+            .await
+            .expect("request should complete");
+        let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        let saved: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        let name = saved["name"].as_str().unwrap().to_string();
+
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri(format!("/api/data/media?name={name}"))
+                    .header(header::RANGE, "bytes=2-5")
+                    .body(Body::empty())
+                    .expect("request should build"),
+            )
+            .await
+            .expect("request should complete");
+        assert_eq!(response.status(), StatusCode::PARTIAL_CONTENT);
+        let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        assert_eq!(&body[..], b"2345");
     }
 }

@@ -1,0 +1,83 @@
+# omp 自动代码评审：PR 上跑一次无头 omp，把评审意见贴成 PR 评论。
+# 需要仓库 Secrets 里配置 DEEPSEEK_API_KEY；未配置时自动跳过，不会失败。
+name: omp-review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: omp-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: AI review (omp)
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.fork == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 未配置密钥则跳过
+        id: gate
+        run: |
+          if [ -z "${DEEPSEEK_API_KEY}" ]; then
+            echo "DEEPSEEK_API_KEY 未配置，跳过 AI 评审"
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.enabled == 'true'
+        with:
+          node-version: 20
+
+      - name: 安装 omp
+        if: steps.gate.outputs.enabled == 'true'
+        run: npm i -g @oh-my-pi/pi-coding-agent
+
+      - name: 生成 PR diff
+        if: steps.gate.outputs.enabled == 'true'
+        run: |
+          git diff --no-color --find-renames \
+            "origin/${{ github.base_ref }}...HEAD" > /tmp/pr.diff
+          echo "diff 行数：$(wc -l < /tmp/pr.diff)"
+
+      - name: omp 评审
+        if: steps.gate.outputs.enabled == 'true'
+        run: |
+          omp -p --no-session --auto-approve \
+            --max-cost 1.5 --max-time 15m \
+            @/tmp/pr.diff \
+            "$(cat .github/omp-review-prompt.md)" > /tmp/review.md || true
+          if [ ! -s /tmp/review.md ]; then
+            echo "> omp 本次没有产出评审内容（可能超时或额度上限）。" > /tmp/review.md
+          fi
+
+      - name: 贴到 PR 评论
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "<!-- omp-review -->"
+            echo "### 🤖 omp 自动评审"
+            echo
+            cat /tmp/review.md
+            echo
+            echo "<sub>由 omp 无头模式生成，仅供参考，不能替代人工评审。</sub>"
+          } > /tmp/comment.md
+          gh pr comment "${{ github.event.pull_request.number }}" \
+            --body-file /tmp/comment.md --edit-last --create-if-none

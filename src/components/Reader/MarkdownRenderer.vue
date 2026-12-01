@@ -90,7 +90,7 @@
             <circle cx="12" cy="12" r="10" />
             <path d="M12 8v4m0 4h.01" />
           </svg>
-          <p class="text-[var(--text-sm)] text-[var(--color-error)]">{{ readerStore.error }}</p>
+          <p class="text-[length:var(--text-sm)] text-[var(--color-error)]">{{ readerStore.error }}</p>
         </div>
 
         <!-- Rendered markdown -->
@@ -302,6 +302,10 @@ function clearFind() {
 }
 
 function closeSearch() {
+  if (searchTimer) {
+    clearTimeout(searchTimer);
+    searchTimer = null;
+  }
   showSearch.value = false;
   searchQuery.value = '';
   clearFind();
@@ -328,6 +332,10 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  if (searchTimer) {
+    clearTimeout(searchTimer);
+    searchTimer = null;
+  }
   window.removeEventListener('keydown', handleKeydown);
 });
 

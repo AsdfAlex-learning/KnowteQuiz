@@ -1,8 +1,10 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ExplorationShell from './ExplorationShell.vue';
 import { useExplorationStore } from '@/stores/exploration';
+import { useSettingsStore } from '@/stores/settings';
+import { defaultSettings } from '@/utils/defaults';
 import * as explorationService from '@/services/exploration';
 import * as settingsService from '@/services/settings';
 import type { ExplorationSession, ExplorationSessionSummary } from '@/types/exploration';
@@ -85,10 +87,20 @@ function sessionFixture(): ExplorationSession {
 }
 
 describe('ExplorationShell', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     setActivePinia(createPinia());
     vi.clearAllMocks();
     vi.mocked(explorationService.listExplorationSessions).mockResolvedValue([]);
+    vi.mocked(settingsService.getSettings).mockResolvedValue(defaultSettings());
+    await useSettingsStore().loadSettings();
+    vi.stubGlobal(
+      'confirm',
+      vi.fn(() => true)
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('explains the flow and shows an empty selection state', () => {
@@ -171,6 +183,19 @@ describe('ExplorationShell', () => {
     await flushPromises();
 
     expect(explorationService.deleteExplorationSession).toHaveBeenCalledWith('s1');
+  });
+
+  it('does not delete a session when confirmation is cancelled', async () => {
+    vi.mocked(explorationService.listExplorationSessions).mockResolvedValue([summary({ status: 'completed' })]);
+    vi.mocked(window.confirm).mockReturnValue(false);
+    const wrapper = mount(ExplorationShell);
+    await flushPromises();
+
+    const remove = wrapper.findAll('button').find((button) => button.text() === 'Delete');
+    await remove?.trigger('click');
+    await flushPromises();
+
+    expect(explorationService.deleteExplorationSession).not.toHaveBeenCalled();
   });
 
   it('swaps the onboarding screen for the session view', async () => {

@@ -27,14 +27,14 @@ describe('mistake service', () => {
   it('saves a mistake through the web endpoint', async () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
-      text: async () => JSON.stringify(true),
+      text: async () => JSON.stringify(mockMistake('m1')),
     }));
     vi.stubGlobal('fetch', fetchMock);
 
     const entry = mockMistake('m1');
     const result = await saveMistake(entry);
 
-    expect(result).toBe(true);
+    expect(result.id).toBe('m1');
     expect(fetchMock).toHaveBeenCalledWith('/api/mistakes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

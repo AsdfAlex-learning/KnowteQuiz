@@ -9,10 +9,12 @@
       @click.self="cancel"
     >
       <div
+        ref="dialogRef"
+        tabindex="-1"
         class="w-full max-w-lg max-h-[75vh] flex flex-col rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--bg-base)] shadow-[var(--shadow-lg)]"
       >
         <header class="px-4 py-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
-          <h2 class="text-[var(--text-sm)] font-semibold text-[var(--text-primary)]">
+          <h2 class="text-[length:var(--text-sm)] font-semibold text-[var(--text-primary)]">
             {{ t('folder_picker.title') }}
           </h2>
           <button
@@ -63,16 +65,16 @@
             <span class="truncate">{{ directory.name }}</span>
           </button>
 
-          <p v-if="loading" class="px-2 py-6 text-center text-[var(--text-xs)] text-[var(--text-muted)]">
+          <p v-if="loading" class="px-2 py-6 text-center text-[length:var(--text-xs)] text-[var(--text-muted)]">
             {{ t('folder_picker.loading') }}
           </p>
           <p
             v-else-if="listing && listing.directories.length === 0"
-            class="px-2 py-6 text-center text-[var(--text-xs)] text-[var(--text-faint)]"
+            class="px-2 py-6 text-center text-[length:var(--text-xs)] text-[var(--text-faint)]"
           >
             {{ t('folder_picker.empty') }}
           </p>
-          <p v-if="error" class="px-2 py-2 text-[var(--text-xs)] text-[var(--color-error)]">
+          <p v-if="error" class="px-2 py-2 text-[length:var(--text-xs)] text-[var(--color-error)]">
             {{ error }}
           </p>
         </div>
@@ -89,7 +91,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { listDirectories } from '@/services/note';
 import { closeFolderPicker, folderPickerState } from '@/composables/useFolderPicker';
 import { useI18n } from '@/composables/useI18n';
@@ -109,6 +111,7 @@ watch(
       listing.value = null;
       error.value = null;
       void load(state.startPath ?? undefined);
+      void nextTick(() => dialogRef.value?.focus());
     }
   },
   { immediate: true }
@@ -136,10 +139,31 @@ function select() {
   if (listing.value) closeFolderPicker(listing.value.path);
 }
 
+const dialogRef = ref<HTMLElement | null>(null);
+const FOCUSABLE = 'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
 function onKeydown(event: KeyboardEvent) {
-  if (state.open && event.key === 'Escape') {
+  if (!state.open) return;
+  if (event.key === 'Escape') {
     event.preventDefault();
     cancel();
+    return;
+  }
+  if (event.key !== 'Tab') return;
+  const dialog = dialogRef.value;
+  if (!dialog) return;
+  const focusables = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
+  if (focusables.length === 0) return;
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  const active = document.activeElement;
+  const inside = active instanceof Node && dialog.contains(active);
+  if (event.shiftKey && (active === first || !inside)) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && (active === last || !inside)) {
+    event.preventDefault();
+    first.focus();
   }
 }
 

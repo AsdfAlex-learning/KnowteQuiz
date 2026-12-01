@@ -10,7 +10,7 @@
         class="spinner-arc"
       />
     </svg>
-    <p v-if="label" class="text-[var(--text-sm)] text-[var(--text-muted)] mt-2">{{ label }}</p>
+    <p v-if="label" class="text-[length:var(--text-sm)] text-[var(--text-muted)] mt-2">{{ label }}</p>
   </div>
 </template>
 

@@ -52,8 +52,10 @@ describe('layout store', () => {
   });
 
   it('persists the mode through the settings write queue', async () => {
-    const store = useLayoutStore();
+    vi.mocked(settingsService.getSettings).mockResolvedValue(defaultSettings());
     const settingsStore = useSettingsStore();
+    await settingsStore.loadSettings();
+    const store = useLayoutStore();
 
     store.setViewMode('exploration');
 

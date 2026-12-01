@@ -42,8 +42,10 @@ describe('settings store', () => {
   });
 
   it('applies concurrent queue updates serially without losing mutations', async () => {
+    vi.mocked(settingsService.getSettings).mockResolvedValue(defaultSettings());
     vi.mocked(settingsService.saveSettings).mockResolvedValue(true);
     const store = useSettingsStore();
+    await store.loadSettings();
 
     await Promise.all([
       store.queueUpdate((s) => {
@@ -60,6 +62,44 @@ describe('settings store', () => {
     const lastSaved = vi.mocked(settingsService.saveSettings).mock.calls[1][0];
     expect(lastSaved.workspace.scroll_positions).toEqual({ '/notes/a.md': 10 });
     expect(lastSaved.ui.layout.left_width).toBe(420);
+  });
+
+  it('refuses to write defaults after a failed settings load and recovers on retry', async () => {
+    vi.mocked(settingsService.getSettings).mockRejectedValueOnce(new Error('corrupt settings'));
+    vi.mocked(settingsService.saveSettings).mockResolvedValue(true);
+    const store = useSettingsStore();
+
+    await store.loadSettings();
+    expect(store.loaded).toBe(false);
+    await expect(
+      store.queueUpdate((s) => {
+        s.workspace.scroll_positions = { '/notes/a.md': 10 };
+      })
+    ).rejects.toThrow('not loaded');
+    expect(settingsService.saveSettings).not.toHaveBeenCalled();
+
+    vi.mocked(settingsService.getSettings).mockResolvedValue(defaultSettings());
+    await store.loadSettings();
+    expect(store.loaded).toBe(true);
+    await store.queueUpdate((s) => {
+      s.workspace.scroll_positions = { '/notes/a.md': 10 };
+    });
+    expect(settingsService.saveSettings).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the last known-good settings when a later reload fails', async () => {
+    const fixture = defaultSettings();
+    fixture.ui_language = 'ja';
+    vi.mocked(settingsService.getSettings).mockResolvedValueOnce(fixture);
+    const store = useSettingsStore();
+    await store.loadSettings();
+
+    vi.mocked(settingsService.getSettings).mockRejectedValueOnce(new Error('temporary failure'));
+    await store.loadSettings();
+
+    expect(store.loaded).toBe(true);
+    expect(store.settings.ui_language).toBe('ja');
+    expect(store.error).toContain('temporary failure');
   });
 
   it('migrates legacy data-url theme media to stored files on load', async () => {
@@ -120,20 +160,39 @@ describe('settings store', () => {
     expect(store.dataStatusError).toBeNull();
   });
 
-  it('stores restore results for the settings panel', async () => {
+  it('stores restore results and reloads settings from disk', async () => {
     vi.mocked(settingsService.restoreLatestBackup).mockResolvedValue({
       backup_dir: 'C:/Users/Alex/AppData/Roaming/knowtequiz/backups/20260621-120000',
       pre_restore_backup_dir: 'C:/Users/Alex/AppData/Roaming/knowtequiz/backups/20260621-130000',
       files: ['settings.json', 'mistakes.json'],
     });
+    const restoredSettings = defaultSettings();
+    restoredSettings.ui_language = 'ja';
+    vi.mocked(settingsService.getSettings).mockResolvedValue(restoredSettings);
     const store = useSettingsStore();
 
     const result = await store.restoreLatestBackupNow();
 
     expect(settingsService.restoreLatestBackup).toHaveBeenCalledOnce();
+    expect(settingsService.getSettings).toHaveBeenCalledOnce();
     expect(result.files).toEqual(['settings.json', 'mistakes.json']);
     expect(store.lastRestoreResult?.backup_dir).toContain('20260621-120000');
+    expect(store.settings.ui_language).toBe('ja');
+    expect(store.loaded).toBe(true);
     expect(store.error).toBeNull();
+  });
+
+  it('surfaces a settings reload failure after restore', async () => {
+    vi.mocked(settingsService.restoreLatestBackup).mockResolvedValue({
+      backup_dir: 'C:/Users/Alex/AppData/Roaming/knowtequiz/backups/20260621-120000',
+      pre_restore_backup_dir: 'C:/Users/Alex/AppData/Roaming/knowtequiz/backups/20260621-130000',
+      files: ['settings.json'],
+    });
+    vi.mocked(settingsService.getSettings).mockRejectedValue(new Error('restored settings unreadable'));
+    const store = useSettingsStore();
+
+    await expect(store.restoreLatestBackupNow()).rejects.toThrow('restored settings unreadable');
+    expect(store.error).toContain('restored settings unreadable');
   });
 });
 

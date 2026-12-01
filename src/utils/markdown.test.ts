@@ -52,6 +52,23 @@ describe('createMarkdownIt', () => {
     expect(html).toContain('hljs-');
   });
 
+  it('highlights the curated language set, including aliases, and falls back for unknown languages', () => {
+    const md = createMarkdownIt({ highlight: true, wrapHighlighted: true, breaks: false });
+
+    const rust = md.render('```rust\nfn main() { let x = 1; }\n```');
+    expect(rust).toContain('hljs-keyword');
+
+    const js = md.render('```js\nconst a = 1;\n```');
+    expect(js).toContain('hljs-keyword');
+
+    const python = md.render('```py\ndef greet(): pass\n```');
+    expect(python).toContain('hljs-keyword');
+
+    const unknown = md.render('```notalang\nconst a = 1 < 2;\n```');
+    expect(unknown).not.toContain('hljs-');
+    expect(unknown).toContain('1 &lt; 2');
+  });
+
   it('escapes unknown languages into the hljs wrapper', () => {
     const md = createMarkdownIt({ highlight: true, wrapHighlighted: true, breaks: false });
 
@@ -59,6 +76,7 @@ describe('createMarkdownIt', () => {
 
     expect(html).toContain('<pre class="hljs"><code>');
     expect(html).toContain('1 &lt; 2');
+    expect(html).not.toContain('hljs-');
   });
 
   it('installs the mermaid fence by default', () => {
@@ -136,5 +154,15 @@ describe('extract headings for TOC', () => {
       { level: 2, text: 'Overview', id: 'overview-2' },
       { level: 3, text: 'Overview', id: 'overview-3' },
     ]);
+  });
+});
+
+describe('external links', () => {
+  it('opens http links with noopener and leaves anchors alone', () => {
+    const html = renderQuizMarkdown('[site](https://example.com)');
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain('rel="noopener noreferrer"');
+
+    expect(renderQuizMarkdown('[top](#top)')).not.toContain('target="_blank"');
   });
 });

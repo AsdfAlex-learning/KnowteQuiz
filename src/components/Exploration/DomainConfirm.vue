@@ -1,10 +1,10 @@
 <template>
   <div class="max-w-lg mx-auto space-y-4">
     <div>
-      <h2 class="text-[var(--text-sm)] font-semibold text-[var(--text-primary)]">
+      <h2 class="text-[length:var(--text-sm)] font-semibold text-[var(--text-primary)]">
         {{ t('exploration.domains_title') }}
       </h2>
-      <p class="mt-1 text-[var(--text-xs)] text-[var(--text-muted)] leading-relaxed">
+      <p class="mt-1 text-[length:var(--text-xs)] text-[var(--text-muted)] leading-relaxed">
         {{ t('exploration.domains_hint') }}
       </p>
     </div>
@@ -18,7 +18,7 @@
         <input
           v-model="draft[index].title"
           type="text"
-          class="w-full px-2 py-1 text-[var(--text-sm)] bg-[var(--bg-base)] text-[var(--text-primary)] border border-[var(--border-default)] rounded focus:border-[var(--border-focus)] focus:outline-none"
+          class="w-full px-2 py-1 text-[length:var(--text-sm)] bg-[var(--bg-base)] text-[var(--text-primary)] border border-[var(--border-default)] rounded focus:border-[var(--border-focus)] focus:outline-none"
           :aria-label="t('exploration.domain_name')"
         />
         <p class="text-[11px] text-[var(--text-faint)]">
@@ -29,7 +29,7 @@
 
     <div class="flex flex-wrap items-center gap-2">
       <button
-        class="px-4 py-2 rounded-[var(--radius-md)] bg-[var(--accent-purple)] text-[var(--bg-base)] font-medium text-[var(--text-sm)] hover:bg-[var(--accent-purple)]/85 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        class="px-4 py-2 rounded-[var(--radius-md)] bg-[var(--accent-purple)] text-[var(--bg-base)] font-medium text-[length:var(--text-sm)] hover:bg-[var(--accent-purple)]/85 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         :disabled="confirming || draft.length === 0"
         @click="confirm"
       >
@@ -37,7 +37,7 @@
       </button>
       <button
         v-if="draft.length > 1"
-        class="px-4 py-2 rounded-[var(--radius-md)] border border-[var(--border-default)] text-[var(--text-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition-colors disabled:opacity-50"
+        class="px-4 py-2 rounded-[var(--radius-md)] border border-[var(--border-default)] text-[length:var(--text-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition-colors disabled:opacity-50"
         :disabled="confirming"
         @click="mergeAll"
       >

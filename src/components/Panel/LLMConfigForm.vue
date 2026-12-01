@@ -46,6 +46,9 @@
         <p v-if="selectedPreset && !selectedPreset.requiresApiKey" class="mt-1 text-[11px] text-[var(--text-faint)]">
           {{ t('settings_page.api_key_optional') }}
         </p>
+        <p v-if="llm.has_api_key && !llm.api_key" class="mt-1 text-[11px] text-[var(--text-faint)]">
+          {{ t('settings_page.api_key_saved_hint') }}
+        </p>
       </label>
 
       <div class="block">

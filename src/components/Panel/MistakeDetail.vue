@@ -19,19 +19,20 @@
         >
           {{ mistake.mode }}
         </span>
-        <h3 class="text-sm font-medium text-[var(--text-primary)] leading-relaxed">
-          {{ mistake.question }}
-        </h3>
+        <MarkdownContent
+          class="text-sm font-medium text-[var(--text-primary)] leading-relaxed"
+          :content="mistake.question"
+        />
       </div>
 
       <div class="bg-[var(--bg-base)] rounded-lg p-3 space-y-2">
         <div class="flex items-center gap-2">
           <span class="text-xs text-[var(--color-error)] font-medium">{{ t('error_book.your_answer') }}:</span>
-          <span class="text-sm text-[var(--text-primary)]">{{ mistake.user_answer }}</span>
+          <MarkdownContent class="text-sm text-[var(--text-primary)]" :content="mistake.user_answer" />
         </div>
         <div class="flex items-center gap-2">
           <span class="text-xs text-[var(--accent-green)] font-medium">{{ t('error_book.correct') }}</span>
-          <span class="text-sm text-[var(--text-primary)]">{{ mistake.correct_answer }}</span>
+          <MarkdownContent class="text-sm text-[var(--text-primary)]" :content="mistake.correct_answer" />
         </div>
       </div>
 
@@ -39,18 +40,17 @@
         <h4 class="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-1">
           {{ t('error_book.explanation') }}
         </h4>
-        <p class="text-sm text-[var(--text-primary)] leading-relaxed whitespace-pre-wrap">
-          {{ mistake.explanation }}
-        </p>
+        <MarkdownContent class="text-sm text-[var(--text-primary)] leading-relaxed" :content="mistake.explanation" />
       </div>
 
       <div v-if="mistake.user_reasoning" class="bg-[var(--bg-base)] rounded-lg p-3">
         <h4 class="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider mb-1">
           {{ t('error_book.reasoning') }}
         </h4>
-        <p class="text-sm text-[var(--text-secondary)] leading-relaxed whitespace-pre-wrap italic">
-          {{ mistake.user_reasoning }}
-        </p>
+        <MarkdownContent
+          class="text-sm text-[var(--text-secondary)] leading-relaxed italic"
+          :content="mistake.user_reasoning"
+        />
       </div>
 
       <div v-if="parsedDiagnosis" class="bg-[var(--bg-base)] rounded-lg p-3 space-y-3">
@@ -58,9 +58,11 @@
           {{ t('quiz.diagnosis') }}
         </h4>
 
-        <div v-if="parsedDiagnosis.summary" class="text-sm text-[var(--text-primary)] leading-relaxed">
-          {{ parsedDiagnosis.summary }}
-        </div>
+        <MarkdownContent
+          v-if="parsedDiagnosis.summary"
+          class="text-sm text-[var(--text-primary)] leading-relaxed"
+          :content="parsedDiagnosis.summary"
+        />
 
         <div v-if="parsedDiagnosis.blind_spots?.length" class="space-y-2">
           <div
@@ -175,6 +177,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from '@/composables/useI18n';
+import { parseLocalDateOnly } from '@/utils/date';
+import MarkdownContent from '@/components/common/MarkdownContent.vue';
 import type { MistakeEntry } from '@/types/mistake';
 import type { DiagnosisReport } from '@/types/diagnosis';
 import { useMistakeStore } from '@/stores/mistakes';
@@ -207,7 +211,8 @@ function formatLastReviewed(dateStr: string): string {
 }
 
 function formatNextReview(dateStr: string): string {
-  const d = new Date(dateStr);
+  const d = parseLocalDateOnly(dateStr);
+  if (!d) return dateStr;
   return d.toLocaleDateString(undefined, {
     month: 'short',
     day: 'numeric',

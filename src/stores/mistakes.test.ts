@@ -16,7 +16,7 @@ function mistake(id = 'm1', mode: MistakeMode = 'basic'): MistakeEntry {
     id,
     note_path: '/notes/rust.md',
     note_title: 'Rust',
-    question: 'Which answer is correct?',
+    question: `Which answer is correct? (${id})`,
     user_answer: 'A',
     correct_answer: 'B',
     explanation: 'B is correct.',
@@ -39,7 +39,7 @@ describe('mistake store save state', () => {
   });
 
   it('prevents duplicate saves while a mistake is already saving', async () => {
-    let resolveSave!: (value: boolean) => void;
+    let resolveSave!: (value: MistakeEntry) => void;
     vi.mocked(mistakeService.saveMistake).mockReturnValue(
       new Promise((resolve) => {
         resolveSave = resolve;
@@ -50,7 +50,7 @@ describe('mistake store save state', () => {
 
     const first = store.saveEntry('q1', entry);
     const second = await store.saveEntry('q1', entry);
-    resolveSave(true);
+    resolveSave(entry);
     const firstResult = await first;
 
     expect(second).toBe(false);
@@ -73,7 +73,7 @@ describe('mistake store save state', () => {
   });
 
   it('can clear per-quiz save state so reused question ids can be saved again', async () => {
-    vi.mocked(mistakeService.saveMistake).mockResolvedValue(true);
+    vi.mocked(mistakeService.saveMistake).mockImplementation(async (entry) => entry);
     const store = useMistakeStore();
 
     await store.saveEntry('q1', mistake('m1'));
@@ -85,7 +85,7 @@ describe('mistake store save state', () => {
   });
 
   it('prepends a successfully saved mistake to the current list', async () => {
-    vi.mocked(mistakeService.saveMistake).mockResolvedValue(true);
+    vi.mocked(mistakeService.saveMistake).mockImplementation(async (entry) => entry);
     const store = useMistakeStore();
     store.items = [mistake('old')];
     const entry = mistake('new');
@@ -97,7 +97,7 @@ describe('mistake store save state', () => {
   });
 
   it('replaces an existing listed mistake when saving the same mistake id again', async () => {
-    vi.mocked(mistakeService.saveMistake).mockResolvedValue(true);
+    vi.mocked(mistakeService.saveMistake).mockImplementation(async (entry) => entry);
     const store = useMistakeStore();
     const older = mistake('same');
     older.user_answer = 'A';
@@ -111,8 +111,28 @@ describe('mistake store save state', () => {
     expect(store.items[0].user_answer).toBe('C');
   });
 
+  it('uses the backend merged entry and removes the duplicate natural key', async () => {
+    const store = useMistakeStore();
+    const older = mistake('old');
+    older.review_count = 3;
+    older.ease_factor = 2.3;
+    older.interval_days = 8;
+    store.items = [older, mistake('other')];
+    const incoming = mistake('new');
+    incoming.question = `  ${older.question}  `;
+    const merged = { ...older, user_answer: 'C' };
+    vi.mocked(mistakeService.saveMistake).mockResolvedValue(merged);
+
+    const result = await store.saveEntry('q1', incoming);
+
+    expect(result).toBe(true);
+    expect(store.items.map((item) => item.id)).toEqual(['old', 'other']);
+    expect(store.items[0].review_count).toBe(3);
+    expect(store.items[0].user_answer).toBe('C');
+  });
+
   it('does not prepend a saved mistake that does not match the active search filter', async () => {
-    vi.mocked(mistakeService.saveMistake).mockResolvedValue(true);
+    vi.mocked(mistakeService.saveMistake).mockImplementation(async (entry) => entry);
     const store = useMistakeStore();
     store.searchText = 'borrowing';
     store.items = [mistake('visible')];
@@ -127,7 +147,7 @@ describe('mistake store save state', () => {
   });
 
   it('does not prepend a saved mistake that does not match the active blind spot tag filter', async () => {
-    vi.mocked(mistakeService.saveMistake).mockResolvedValue(true);
+    vi.mocked(mistakeService.saveMistake).mockImplementation(async (entry) => entry);
     const store = useMistakeStore();
     store.blindSpotTag = 'borrowing';
     store.items = [mistake('visible')];
@@ -158,7 +178,7 @@ describe('mistake store save state', () => {
   });
 
   it('removes an existing listed mistake when a saved replacement no longer matches the active search filter', async () => {
-    vi.mocked(mistakeService.saveMistake).mockResolvedValue(true);
+    vi.mocked(mistakeService.saveMistake).mockImplementation(async (entry) => entry);
     const store = useMistakeStore();
     store.searchText = 'borrowing';
     const older = mistake('same');

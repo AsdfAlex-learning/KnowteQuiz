@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SettingsModal from './SettingsModal.vue';
 import { defaultSettings } from '@/utils/defaults';
 import * as settingsService from '@/services/settings';
+import { useSettingsStore } from '@/stores/settings';
 
 vi.mock('@/services/settings', async () => {
   const { settingsServiceMock } = await import('@/test/mocks');
@@ -18,12 +19,14 @@ vi.mock('@/services/mistake', () => ({
   listPromptTemplates: vi.fn(async () => []),
 }));
 
+let pinia: ReturnType<typeof createPinia>;
+
 // The modal teleports to <body>, so query the document rather than the wrapper.
 function mountModal() {
   return mount(SettingsModal, {
     props: { modelValue: true },
     attachTo: document.body,
-    global: { plugins: [createPinia()] },
+    global: { plugins: [pinia] },
   });
 }
 
@@ -41,8 +44,9 @@ function bodyText(): string {
 }
 
 describe('SettingsModal', () => {
-  beforeEach(() => {
-    setActivePinia(createPinia());
+  beforeEach(async () => {
+    pinia = createPinia();
+    setActivePinia(pinia);
     vi.clearAllMocks();
     vi.mocked(settingsService.getSettings).mockResolvedValue(defaultSettings());
     vi.mocked(settingsService.getDataStatus).mockResolvedValue({
@@ -53,6 +57,7 @@ describe('SettingsModal', () => {
       'confirm',
       vi.fn(() => true)
     );
+    await useSettingsStore().loadSettings();
   });
 
   afterEach(() => {
@@ -102,6 +107,22 @@ describe('SettingsModal', () => {
     await clickButton('Save Settings');
 
     expect(bodyText()).toContain('Failed to write settings.json');
+  });
+
+  it('preserves workspace changes made while the modal is open', async () => {
+    vi.mocked(settingsService.saveSettings).mockResolvedValue(true);
+    const store = useSettingsStore();
+    const wrapper = mountModal();
+    await store.queueUpdate((settings) => {
+      settings.workspace.root_path = '/changed-in-background';
+    });
+
+    await clickButton('Save Settings');
+
+    const calls = vi.mocked(settingsService.saveSettings).mock.calls;
+    const saved = calls[calls.length - 1]?.[0];
+    expect(saved?.workspace.root_path).toBe('/changed-in-background');
+    wrapper.unmount();
   });
 
   it('shows data backup results after a manual backup succeeds', async () => {

@@ -73,6 +73,18 @@ pub fn run_desktop() {
                     let _ = crate::services::exploration::session_store::cleanup_expired_sessions(
                         &data_dir, 7,
                     );
+                    if data_dir.join("settings.json").exists() {
+                        if let Ok(settings) = crate::services::config::get_settings_path(&data_dir)
+                        {
+                            let _ = crate::services::media_service::cleanup_orphaned_media(
+                                &data_dir,
+                                &[
+                                    settings.theme_config.background_image,
+                                    settings.theme_config.background_video,
+                                ],
+                            );
+                        }
+                    }
                 });
             }
             Ok(())
@@ -99,8 +111,9 @@ pub fn run_both(port: u16, data_dir_override: Option<String>) {
             port,
             data_dir_override.map(std::path::PathBuf::from),
         )) {
-            eprintln!("Web server failed: {}", e);
-            std::process::exit(1);
+            // The web server is an optional companion in `--mode=both`:
+            // a busy port must not take the desktop window down with it.
+            eprintln!("Web server failed (desktop mode continues): {}", e);
         }
     });
     run_desktop();

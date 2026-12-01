@@ -32,8 +32,8 @@
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (v18+)
-- [Rust](https://rustup.rs/) (Cargo) — required for desktop mode only
+- [Node.js](https://nodejs.org/) (v20+)
+- [Rust](https://rustup.rs/) (stable Cargo) — **required for both desktop and web modes**, because the web server is the same Rust/Axum backend. There is no standalone prebuilt web-server artifact: the `npm run web` path builds `dist/` and then compiles/runs `src-tauri`. Only the packaged desktop installer ships a prebuilt backend.
 
 ### First-Time Setup
 
@@ -57,6 +57,8 @@ node start.cjs --both       # Desktop + Web simultaneously
 ```bash
 node start.cjs --build      # Or: npm run tauri:build
 ```
+
+> **Windows icon note:** `src-tauri/icons/icon.ico` currently contains a single 32x32 32-bit image. Windows shell surfaces that request larger sizes will upscale it until the icon is regenerated with a multi-size set (for example `npx tauri icon src-tauri/icons/128x128@2x.png`). That command rewrites the platform icon binaries, so it is a deliberate branding step rather than part of the normal build.
 
 ---
 
@@ -110,7 +112,7 @@ Pre-commit hooks run Prettier + ESLint automatically on staged files. Commit mes
 - **Unified service layer**: All backend calls go through `src/services/`. Each service checks `isTauri()` and branches to `invoke()` (desktop) or `fetch()` (web).
 - **Streaming**: Quiz generation and diagnosis use Tauri `Channel` on desktop and SSE on web, emitting the same event shapes.
 
-See [AGENTS.md](AGENTS.md) for in-depth developer context.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [CONTEXT.md](CONTEXT.md) for developer context.
 
 ---
 
@@ -132,6 +134,8 @@ See [AGENTS.md](AGENTS.md) for in-depth developer context.
 | `mistakes.jsonl` | Your mistake book (one JSON object per line) |
 | `index.json` | Note metadata index (auto-generated, incremental) |
 | `sessions/` | In-progress diagnosis sessions (auto-cleaned after 7 days) |
+| `exploration/` | Exploratory-learning sessions (`sessions/`) and exported learning histories (`exports/`) |
+| `llm_runs/` | LLM call log (`llm_runs.jsonl`); raw prompt/response files live in `debug/` |
 | `media/` | Theme background images and videos |
 | `debug/` | Raw LLM responses for troubleshooting |
 | `backups/` | Manual backups you create |
@@ -179,7 +183,7 @@ Use **Test Connection** in Settings to verify your endpoint is reachable, and **
 
 ## Testing
 
-The project includes **197 Rust unit tests** and **311 frontend tests** (50 files) covering:
+The project includes **233 Rust unit tests** and **338 frontend tests** (55 files) covering:
 
 - Atomic JSON writes and backup recovery
 - Quiz JSON parsing and validation

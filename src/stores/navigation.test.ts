@@ -42,7 +42,7 @@ describe('navigation store', () => {
     const explorerStore = useExplorerStore();
     const readerStore = useReaderStore();
     // Persist mutates the shared settings store, not a fresh getSettings read.
-    useSettingsStore().settings = settings;
+    await useSettingsStore().loadSettings();
     explorerStore.rootPath = '/notes';
 
     await navigationStore.openNote('/notes/rust/ownership.md');
@@ -92,7 +92,7 @@ describe('navigation store', () => {
     const navigationStore = useNavigationStore();
     const explorerStore = useExplorerStore();
     const readerStore = useReaderStore();
-    useSettingsStore().settings = settings;
+    await useSettingsStore().loadSettings();
     explorerStore.rootPath = '/notes';
     explorerStore.selectedPath = '/notes/deleted.md';
 

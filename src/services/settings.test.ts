@@ -82,7 +82,7 @@ describe('settings service', () => {
     );
     expect(saved).toEqual({
       name: 'abc.png',
-      path: 'C:/data/media/abc.png',
+      path: '/api/data/media?name=abc.png',
       size_bytes: 4,
     });
   });

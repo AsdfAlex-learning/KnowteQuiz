@@ -1,23 +1,60 @@
 use crate::errors::AppError;
 use crate::models::diagnosis::DiagnosisSession;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 
 const SESSIONS_DIR: &str = "sessions";
 
 // ── Shared session management ────────────────────────────────────────────────
 // Used by both Tauri commands and Axum routes to avoid duplication.
 
+/// Per-session turn guard shared by web and desktop runtimes. A session can
+/// have only one LLM turn (initial, follow-up or report) in flight; two
+/// concurrent read-modify-write cycles would otherwise overwrite each other.
+static IN_FLIGHT_SESSIONS: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+
+#[derive(Debug)]
+pub struct SessionTurnGuard {
+    key: String,
+}
+
+impl Drop for SessionTurnGuard {
+    fn drop(&mut self) {
+        if let Some(guard) = IN_FLIGHT_SESSIONS.get() {
+            if let Ok(mut set) = guard.lock() {
+                set.remove(&self.key);
+            }
+        }
+    }
+}
+
+pub fn begin_session_turn(data_dir: &Path, session_id: &str) -> Result<SessionTurnGuard, AppError> {
+    let key = format!("{}::{session_id}", data_dir.display());
+    let in_flight = IN_FLIGHT_SESSIONS.get_or_init(|| Mutex::new(HashSet::new()));
+    let mut set = in_flight
+        .lock()
+        .map_err(|_| AppError::Internal("Failed to lock diagnosis turns".to_string()))?;
+    if !set.insert(key.clone()) {
+        return Err(AppError::Conflict(format!(
+            "Session {} already has a turn in flight",
+            session_id
+        )));
+    }
+    Ok(SessionTurnGuard { key })
+}
+
 /// Load a diagnosis session: first try the in-memory cache, then fall back to disk.
+/// This is a peek: removing it here would let a follow-up started during the
+/// initial LLM call make the initial result disappear.
 pub fn load_from_cache_or_disk(
     sessions: &Mutex<HashMap<String, DiagnosisSession>>,
     data_dir: &Path,
     session_id: &str,
 ) -> Result<DiagnosisSession, AppError> {
-    if let Ok(mut lock) = sessions.lock() {
-        if let Some(session) = lock.remove(session_id) {
-            return Ok(session);
+    if let Ok(lock) = sessions.lock() {
+        if let Some(session) = lock.get(session_id) {
+            return Ok(session.clone());
         }
     }
     load_session(data_dir, session_id)
@@ -51,22 +88,15 @@ pub fn discard_session(
     Ok(())
 }
 
-/// Finish a diagnosis session: if it has a final report, delete it; otherwise cache it.
+/// Finish a diagnosis session. The final report is persisted rather than
+/// deleted: a dropped client connection must not make the report unrecoverable.
+/// Expiry cleanup owns deletion.
 pub fn finish_session(
     sessions: &Mutex<HashMap<String, DiagnosisSession>>,
     data_dir: &Path,
     session: DiagnosisSession,
 ) -> Result<(), AppError> {
-    if session.final_report.is_some() {
-        delete_session(data_dir, &session.session_id)?;
-        let mut lock = sessions
-            .lock()
-            .map_err(|_| AppError::Internal("Failed to lock diagnosis sessions".to_string()))?;
-        lock.remove(&session.session_id);
-        Ok(())
-    } else {
-        cache_session(sessions, data_dir, session)
-    }
+    cache_session(sessions, data_dir, session)
 }
 
 // ── Low-level persistence ────────────────────────────────────────────────────
@@ -125,8 +155,13 @@ pub fn cleanup_expired_sessions(
     for entry in entries {
         let Ok(entry) = entry else { continue };
         let path = entry.path();
-
-        if path.extension().and_then(|e| e.to_str()) != Some("json") {
+        let name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or_default();
+        let is_session = name.ends_with(".json");
+        let is_aux = name.ends_with(".json.bak") || name.ends_with(".json.tmp");
+        if !is_session && !is_aux {
             continue;
         }
 
@@ -141,18 +176,22 @@ pub fn cleanup_expired_sessions(
             continue;
         };
 
-        if elapsed > cutoff {
-            let id = path
-                .file_stem()
-                .and_then(|s| s.to_str())
-                .unwrap_or("unknown");
-            if remove_file_if_exists(&path, id).is_ok() {
-                deleted += 1;
+        if is_session {
+            if elapsed > cutoff {
+                let id = path
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("unknown");
+                if remove_file_if_exists(&path, id).is_ok() {
+                    deleted += 1;
+                } else {
+                    remaining += 1;
+                }
             } else {
                 remaining += 1;
             }
-        } else {
-            remaining += 1;
+        } else if elapsed > cutoff {
+            let _ = std::fs::remove_file(&path);
         }
     }
 
@@ -237,6 +276,57 @@ mod tests {
     }
 
     #[test]
+    fn cache_load_peeks_without_evicting_the_session() {
+        let dir = temp_data_dir("cache_load_peeks_without_evicting_the_session");
+        let sessions = Mutex::new(HashMap::new());
+        let first = session("peek");
+        cache_session(&sessions, &dir, first).expect("session should cache");
+
+        let loaded = load_from_cache_or_disk(&sessions, &dir, "peek").expect("first peek");
+        let again = load_from_cache_or_disk(&sessions, &dir, "peek").expect("second peek");
+
+        assert_eq!(loaded.session_id, "peek");
+        assert_eq!(again.session_id, "peek");
+        assert_eq!(sessions.lock().expect("lock").len(), 1);
+    }
+
+    #[test]
+    fn session_turn_guard_rejects_concurrent_turns_until_dropped() {
+        let dir = temp_data_dir("session_turn_guard_rejects_concurrent_turns_until_dropped");
+        let first = begin_session_turn(&dir, "guarded").expect("first turn should start");
+
+        let second =
+            begin_session_turn(&dir, "guarded").expect_err("second turn should be rejected");
+        assert!(second.to_string().contains("already has a turn in flight"));
+
+        drop(first);
+        let third = begin_session_turn(&dir, "guarded").expect("guard should release on drop");
+        drop(third);
+    }
+
+    #[test]
+    fn finish_session_keeps_the_final_report_on_disk() {
+        let dir = temp_data_dir("finish_session_keeps_the_final_report_on_disk");
+        let sessions = Mutex::new(HashMap::new());
+        let mut completed = session("reported");
+        completed.final_report = Some(crate::models::diagnosis::DiagnosisReport {
+            summary: "You confused move and copy.".to_string(),
+            blind_spots: vec![],
+            overall_level: "needs review".to_string(),
+            next_steps: vec!["Review ownership.".to_string()],
+        });
+
+        finish_session(&sessions, &dir, completed).expect("finish should persist");
+
+        let loaded = load_session(&dir, "reported").expect("report should remain on disk");
+        assert_eq!(
+            loaded.final_report.expect("report").summary,
+            "You confused move and copy."
+        );
+        assert_eq!(sessions.lock().expect("lock").len(), 1);
+    }
+
+    #[test]
     fn cleanup_removes_sessions_older_than_cutoff() {
         let dir = temp_data_dir("cleanup_removes_sessions_older_than_cutoff");
         let old = session("old-session");
@@ -282,5 +372,24 @@ mod tests {
         let result = cleanup_expired_sessions(&dir, 0).expect("cleanup should succeed");
         assert_eq!(result.deleted_count, 1); // only the json session
         assert!(readme.exists(), "non-json files should not be touched");
+    }
+
+    #[test]
+    fn cleanup_removes_old_session_backups_and_temps() {
+        let dir = temp_data_dir("cleanup_removes_old_session_backups_and_temps");
+        let session = session("with-backup");
+        save_session(&dir, &session).expect("first save");
+        save_session(&dir, &session).expect("second save creates .bak");
+        let sessions_dir = dir.join("sessions");
+        std::fs::write(sessions_dir.join("stale.json.tmp"), "partial")
+            .expect("stale tmp should write");
+
+        let result = cleanup_expired_sessions(&dir, 0).expect("cleanup should succeed");
+
+        assert_eq!(result.deleted_count, 1, "only real sessions are counted");
+        assert_eq!(result.remaining_count, 0);
+        assert!(!sessions_dir.join("with-backup.json").exists());
+        assert!(!sessions_dir.join("with-backup.json.bak").exists());
+        assert!(!sessions_dir.join("stale.json.tmp").exists());
     }
 }

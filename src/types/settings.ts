@@ -4,6 +4,8 @@ export interface LlmConfig {
   provider: string;
   base_url: string;
   api_key: string;
+  /** Web-mode GET redacts the key; true means a key is stored server-side. */
+  has_api_key?: boolean;
   model: string;
   max_tokens: number;
   temperature: number;

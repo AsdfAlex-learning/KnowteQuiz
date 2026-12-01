@@ -31,8 +31,8 @@
 
 ### 前置要求
 
-- [Node.js](https://nodejs.org/) (v18+)
-- [Rust](https://rustup.rs/) (Cargo) — 仅桌面模式需要
+- [Node.js](https://nodejs.org/) (v20+)
+- [Rust](https://rustup.rs/) (stable Cargo) — **桌面模式与 Web 模式都需要**：Web 服务器就是同一份 Rust/Axum 后端。仓库不提供独立的预构建 Web 服务器包；`npm run web` 会先构建 `dist/`，再编译并运行 `src-tauri`。只有桌面安装包内置了已编译后端。
 
 ### 首次安装
 
@@ -56,6 +56,8 @@ node start.cjs --both       # 桌面 + Web 同时启动
 ```bash
 node start.cjs --build      # 或：npm run tauri:build
 ```
+
+> **Windows 图标说明：** `src-tauri/icons/icon.ico` 目前只包含一张 32x32、32 位图像。Windows 请求更大尺寸时会放大它，直到用多尺寸图标重新生成（例如 `npx tauri icon src-tauri/icons/128x128@2x.png`）。该命令会重写各平台的图标二进制文件，因此属于一次性的品牌资源更新，而不是常规构建步骤。
 
 ---
 
@@ -109,7 +111,7 @@ node start.cjs --build      # 或：npm run tauri:build
 - **统一服务层**：所有后端调用均通过 `src/services/`，通过 `isTauri()` 判断环境并分支。
 - **流式通信**：出题与诊断在桌面端使用 Tauri `Channel`，在 Web 端使用 SSE，事件结构完全一致。
 
-更深入的开发者上下文请见 [AGENTS.md](AGENTS.md)。
+更深入的开发者上下文请见 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [CONTEXT.md](CONTEXT.md)。
 
 ---
 
@@ -131,6 +133,8 @@ node start.cjs --build      # 或：npm run tauri:build
 | `mistakes.jsonl` | 错题本（每行一条 JSON 对象） |
 | `index.json` | 笔记元数据索引（自动生成，增量更新） |
 | `sessions/` | 进行中的诊断会话（7 天后自动清理） |
+| `exploration/` | 探索性学习会话（`sessions/`）与导出的学习史（`exports/`） |
+| `llm_runs/` | LLM 调用记录（`llm_runs.jsonl`）；原始 prompt/响应文件存于 `debug/` |
 | `media/` | 主题背景图片和视频 |
 | `debug/` | LLM 原始响应日志（用于调试） |
 | `backups/` | 手动创建的备份 |
@@ -178,7 +182,7 @@ KnowteQuiz 支持任意 **OpenAI 兼容** API 端点。
 
 ## 测试
 
-项目包含 **197 个 Rust 单元测试**和 **311 个前端测试**（50 个测试文件），覆盖：
+项目包含 **233 个 Rust 单元测试**和 **338 个前端测试**（55 个测试文件），覆盖：
 
 - 原子 JSON 写入与备份恢复
 - Quiz JSON 解析与校验

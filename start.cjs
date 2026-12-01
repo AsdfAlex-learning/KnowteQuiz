@@ -5,8 +5,8 @@
  * 用法: node start.cjs [选项]
  *   --dev, -d    启动开发模式（npm run tauri:dev），支持热重载
  *   --build, -b  仅构建生产版本
- *   --web, -w    启动 Web 服务模式（Axum，端口 14200）
- *   --both       同时启动桌面 + Web 服务
+ *   --web, -w    启动 Web 服务模式（Axum，端口 14200；dist/ 缺失或过期时先构建）
+ *   --both       同时启动桌面 + Web 服务（同上，先确保 dist/ 最新）
  *   默认: 启动生产构建（release），如未构建则自动构建
  */
 
@@ -76,6 +76,48 @@ function checkNpm() {
   } catch {
     return false;
   }
+}
+
+function newestMtimeMs(target) {
+  const stat = fs.statSync(target);
+  if (stat.isFile()) return stat.mtimeMs;
+  let newest = stat.mtimeMs;
+  for (const entry of fs.readdirSync(target, { withFileTypes: true })) {
+    if (entry.name.startsWith('.')) continue;
+    try {
+      newest = Math.max(newest, newestMtimeMs(path.join(target, entry.name)));
+    } catch {
+      // Unreadable entries cannot affect the build; ignore them.
+    }
+  }
+  return newest;
+}
+
+// The web server serves files from dist/; a missing or stale build would ship
+// an outdated UI. dist/index.html is the sentinel for the whole build.
+function frontendIsStale() {
+  const distIndex = path.join(projectRoot, 'dist', 'index.html');
+  if (!fs.existsSync(distIndex)) return true;
+  const distMtime = fs.statSync(distIndex).mtimeMs;
+  const inputs = ['src', 'public', 'index.html', 'vite.config.ts', 'package.json'];
+  return inputs.some((name) => {
+    const target = path.join(projectRoot, name);
+    return fs.existsSync(target) && newestMtimeMs(target) > distMtime;
+  });
+}
+
+async function ensureFrontendBuilt() {
+  if (!frontendIsStale()) {
+    log('✅ dist/ 已是最新，跳过前端构建');
+    return;
+  }
+  if (!checkNpm()) {
+    console.error('❌ 未找到 npm，无法构建前端；请先安装 Node.js 20+');
+    process.exit(1);
+  }
+  log('🔧 正在构建前端（dist/ 缺失或过期）...');
+  await runCommand('npm', ['run', 'build']);
+  log('✅ 前端构建完成');
 }
 
 async function buildRelease() {
@@ -150,9 +192,11 @@ async function startRelease(extraArgs = []) {
 async function startWeb() {
   log('🌐 启动 Web 服务模式（端口 14200）...');
   if (!checkCargo()) {
-    console.error('❌ 未找到 Cargo，请先安装 Rust (https://rustup.rs)');
+    console.error('❌ 未找到 Cargo，请先安装 Rust (https://rustup.rs)；Web 模式同样需要 Rust 后端');
     process.exit(1);
   }
+
+  await ensureFrontendBuilt();
 
   const env = isWindows
     ? { ...process.env, Path: `${process.env.Path};${process.env.USERPROFILE}\\.cargo\\bin` }
@@ -167,6 +211,8 @@ async function startBoth() {
     console.error('❌ 未找到 Cargo，请先安装 Rust (https://rustup.rs)');
     process.exit(1);
   }
+
+  await ensureFrontendBuilt();
 
   const env = isWindows
     ? { ...process.env, Path: `${process.env.Path};${process.env.USERPROFILE}\\.cargo\\bin` }

@@ -1,0 +1,163 @@
+{
+  "summary": {
+    "settingsStatus": 200,
+    "seedStatus": 200,
+    "redactedKey": "",
+    "hasApiKey": true,
+    "saveRedactedStatus": 200,
+    "keyPreservedOnDisk": true,
+    "backupStatus": 200,
+    "backupFiles": ["exploration/", "llm_runs/", "media/", "sessions/", "settings.json", "settings.json.bak"],
+    "backupHasMedia": true,
+    "backupHasSessions": true,
+    "backupHasExploration": true,
+    "backupHasLlmRuns": true,
+    "svgStatus": 200,
+    "svgContentType": "image/svg+xml",
+    "svgCsp": "sandbox",
+    "badHost": "403",
+    "goodHost": "200",
+    "badHostBackup": "403",
+    "goodHostBackup": "200"
+  },
+  "evidence": {
+    "settingsBefore": {
+      "status": 200,
+      "headers": {
+        "content-length": "1046",
+        "content-type": "application/json",
+        "date": "Tue, 10 Nov 2026 05:59:10 GMT",
+        "vary": "origin, access-control-request-method, access-control-request-headers"
+      },
+      "text": "{\"cors\":{\"allow_origins\":[]},\"exploration\":{\"default_baseline\":50},\"llm\":{\"api_key\":\"\",\"base_url\":\"\",\"has_api_key\":false,\"max_tokens\":4096,\"model\":\"qwen2.5:7b\",\"provider\":\"custom\",\"record_llm_io\":true,\"temperature\":0.7},\"quiz\":{\"advanced\":{\"max_diagnosis_rounds\":3,\"require_reasoning\":true,\"show_diagnosis_report\":true},\"default_count\":5,\"default_difficulty\":\"medium\",\"default_language\":\"zh\",\"default_mode\":\"basic\",\"default_types\":[\"single\",\"short\"],\"prompt_template\":\"default\"},\"theme_config\":{\"accent_color\":\"#007acc\",\"background_color\":\"#1e1e1e\",\"background_image\":null,\"background_video\":null,\"glassmorphism\":{\"blur\":40,\"enabled\":false,\"opacity\":40,\"scope\":\"global\"},\"overlay_opacity\":0,\"preset\":\"vscode-dark-plus\",\"video_playing\":true,\"video_time\":0.0},\"ui\":{\"last_mode\":\"reader\",\"layout\":{\"left_visible\":true,\"left_width\":280,\"right_visible\":true,\"right_width\":360}},\"ui_language\":\"zh-CN\",\"version\":\"1.0.0\",\"workspace\":{\"expanded_dirs\":[],\"last_active_date\":null,\"root_path\":null,\"scroll_positions\":{},\"selected_path\":null,\"streak_days\":0}}"
+    },
+    "seed": {
+      "status": 200,
+      "headers": {
+        "content-length": "4",
+        "content-type": "application/json",
+        "date": "Tue, 10 Nov 2026 05:59:10 GMT",
+        "vary": "origin, access-control-request-method, access-control-request-headers"
+      },
+      "text": "true"
+    },
+    "settingsRedacted": {
+      "status": 200,
+      "headers": {
+        "content-length": "1118",
+        "content-type": "application/json",
+        "date": "Tue, 10 Nov 2026 05:59:10 GMT",
+        "vary": "origin, access-control-request-method, access-control-request-headers"
+      },
+      "text": "{\"cors\":{\"allow_origins\":[]},\"exploration\":{\"default_baseline\":50},\"llm\":{\"api_key\":\"\",\"base_url\":\"\",\"has_api_key\":true,\"max_tokens\":4096,\"model\":\"qwen2.5:7b\",\"provider\":\"custom\",\"record_llm_io\":true,\"temperature\":0.7},\"quiz\":{\"advanced\":{\"max_diagnosis_rounds\":3,\"require_reasoning\":true,\"show_diagnosis_report\":true},\"default_count\":5,\"default_difficulty\":\"medium\",\"default_language\":\"zh\",\"default_mode\":\"basic\",\"default_types\":[\"single\",\"short\"],\"prompt_template\":\"default\"},\"theme_config\":{\"accent_color\":\"#007acc\",\"background_color\":\"#1e1e1e\",\"background_image\":null,\"background_video\":null,\"glassmorphism\":{\"blur\":40,\"enabled\":false,\"opacity\":40,\"scope\":\"global\"},\"overlay_opacity\":0,\"preset\":\"vscode-dark-plus\",\"video_playing\":true,\"video_time\":0.0},\"ui\":{\"last_mode\":\"reader\",\"layout\":{\"left_visible\":true,\"left_width\":280,\"right_visible\":true,\"right_width\":360}},\"ui_language\":\"zh-CN\",\"version\":\"1.0.0\",\"workspace\":{\"expanded_dirs\":[],\"last_active_date\":null,\"root_path\":\"/var/folders/ym/7l458_gj6h5ddpxn0kst4v8m0000gn/T/tmp.HUSkdUXn9u/webqa-notes\",\"scroll_positions\":{},\"selected_path\":null,\"streak_days\":0}}"
+    },
+    "redactedKey": "",
+    "hasApiKey": true,
+    "saveRedacted": {
+      "status": 200,
+      "headers": {
+        "content-length": "4",
+        "content-type": "application/json",
+        "date": "Tue, 10 Nov 2026 05:59:10 GMT",
+        "vary": "origin, access-control-request-method, access-control-request-headers"
+      },
+      "text": "true"
+    },
+    "settingsOnDisk": {
+      "version": "1.0.0",
+      "ui_language": "zh-CN",
+      "llm": {
+        "provider": "custom",
+        "base_url": "",
+        "api_key": "sk-live-review-secret",
+        "model": "qwen2.5:7b",
+        "max_tokens": 4096,
+        "temperature": 0.7,
+        "record_llm_io": true
+      },
+      "ui": {
+        "layout": {
+          "left_visible": true,
+          "right_visible": true,
+          "left_width": 280,
+          "right_width": 360
+        },
+        "last_mode": "reader"
+      },
+      "quiz": {
+        "default_types": ["single", "short"],
+        "default_language": "zh",
+        "default_count": 5,
+        "default_mode": "basic",
+        "default_difficulty": "medium",
+        "prompt_template": "default",
+        "advanced": {
+          "max_diagnosis_rounds": 3,
+          "require_reasoning": true,
+          "show_diagnosis_report": true
+        }
+      },
+      "workspace": {
+        "root_path": "/var/folders/ym/7l458_gj6h5ddpxn0kst4v8m0000gn/T/tmp.HUSkdUXn9u/webqa-notes",
+        "expanded_dirs": [],
+        "selected_path": null,
+        "scroll_positions": {},
+        "streak_days": 0,
+        "last_active_date": null
+      },
+      "theme_config": {
+        "preset": "vscode-dark-plus",
+        "background_color": "#1e1e1e",
+        "accent_color": "#007acc",
+        "background_image": null,
+        "glassmorphism": {
+          "enabled": false,
+          "opacity": 40,
+          "blur": 40,
+          "scope": "global"
+        },
+        "overlay_opacity": 0,
+        "background_video": null,
+        "video_playing": true,
+        "video_time": 0
+      },
+      "exploration": {
+        "default_baseline": 50
+      },
+      "cors": {
+        "allow_origins": []
+      }
+    },
+    "backup": {
+      "status": 200,
+      "headers": {
+        "content-length": "213",
+        "content-type": "application/json",
+        "date": "Tue, 10 Nov 2026 05:59:10 GMT",
+        "vary": "origin, access-control-request-method, access-control-request-headers"
+      },
+      "text": "{\"backup_dir\":\"/var/folders/ym/7l458_gj6h5ddpxn0kst4v8m0000gn/T/tmp.HUSkdUXn9u/webqa/backups/20261110-055910-8086c853\",\"files\":[\"exploration/\",\"llm_runs/\",\"media/\",\"sessions/\",\"settings.json\",\"settings.json.bak\"]}"
+    },
+    "backupFiles": ["exploration/", "llm_runs/", "media/", "sessions/", "settings.json", "settings.json.bak"],
+    "backupHasMedia": true,
+    "backupHasSessions": true,
+    "backupHasExploration": true,
+    "backupHasLlmRuns": true,
+    "svg": {
+      "status": 200,
+      "headers": {
+        "content-length": "71",
+        "content-security-policy": "sandbox",
+        "content-type": "image/svg+xml",
+        "date": "Tue, 10 Nov 2026 05:59:10 GMT",
+        "vary": "origin, access-control-request-method, access-control-request-headers",
+        "x-content-type-options": "nosniff"
+      },
+      "text": "<svg xmlns=\"http://www.w3.org/2000/svg\"><script>alert(1)</script></svg>"
+    },
+    "badHost": "403",
+    "goodHost": "200",
+    "badHostBackup": "403",
+    "goodHostBackup": "200"
+  }
+}

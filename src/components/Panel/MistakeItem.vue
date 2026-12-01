@@ -5,9 +5,10 @@
     @click="$emit('select', mistake.id)"
   >
     <div class="flex items-start justify-between gap-2">
-      <p class="text-sm text-[var(--text-primary)] leading-snug line-clamp-2 flex-1">
-        {{ mistake.question }}
-      </p>
+      <MarkdownContent
+        class="text-sm text-[var(--text-primary)] leading-snug line-clamp-2 flex-1"
+        :content="mistake.question"
+      />
       <span
         class="shrink-0 mt-0.5 px-1.5 py-0.5 text-[10px] font-semibold uppercase rounded"
         :class="
@@ -24,7 +25,7 @@
       <span
         v-if="mistake.review_count > 0"
         class="ml-2 text-[var(--accent-green)]"
-        :title="`Reviewed ${mistake.review_count} time${mistake.review_count === 1 ? '' : 's'}`"
+        :title="t('error_book.review_count', { count: mistake.review_count })"
       >
         ✓{{ mistake.review_count }}
       </span>
@@ -41,6 +42,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from '@/composables/useI18n';
+import { isDueOnOrBefore } from '@/utils/date';
+import MarkdownContent from '@/components/common/MarkdownContent.vue';
 import type { MistakeEntry } from '@/types/mistake';
 
 const { t } = useI18n();
@@ -64,12 +67,7 @@ const formattedDate = computed(() => {
   });
 });
 
-const isDue = computed(() => {
-  if (!props.mistake.next_review_date) return false;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const next = new Date(props.mistake.next_review_date);
-  next.setHours(0, 0, 0, 0);
-  return next <= today;
-});
+const isDue = computed(() =>
+  props.mistake.next_review_date ? isDueOnOrBefore(props.mistake.next_review_date) : false
+);
 </script>

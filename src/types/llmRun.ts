@@ -15,7 +15,18 @@ export interface LlmUsage {
 export type LlmUsageSource = 'body' | 'stream_options' | 'unavailable';
 
 export type LlmRunKind =
-  'quiz' | 'quiz_fixup' | 'diagnosis_initial' | 'diagnosis_followup' | 'diagnosis_report' | 'connection_test' | 'probe';
+  | 'quiz'
+  | 'quiz_fixup'
+  | 'diagnosis_initial'
+  | 'diagnosis_followup'
+  | 'diagnosis_report'
+  | 'connection_test'
+  | 'probe'
+  | 'exploration_summary'
+  | 'exploration_graph'
+  | 'exploration_turn'
+  | 'exploration_repair'
+  | 'exploration_aside';
 
 /** List-view projection: metadata only, no prompt/response payloads. */
 export interface LlmRunSummary {

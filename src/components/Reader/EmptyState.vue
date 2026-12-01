@@ -14,14 +14,14 @@
       </svg>
     </div>
 
-    <h2 class="text-[var(--text-xl)] font-semibold text-[var(--text-primary)] mb-2">{{ t('app.name') }}</h2>
-    <p class="text-[var(--text-sm)] text-[var(--text-muted)] max-w-xs leading-relaxed">
+    <h2 class="text-[length:var(--text-xl)] font-semibold text-[var(--text-primary)] mb-2">{{ t('app.name') }}</h2>
+    <p class="text-[length:var(--text-sm)] text-[var(--text-muted)] max-w-xs leading-relaxed">
       {{ t('reader.no_content') }}
     </p>
 
     <div v-if="!explorerStore.rootPath" class="mt-6">
       <button
-        class="px-5 py-2.5 rounded-[var(--radius-md)] bg-[var(--accent-purple)] text-[var(--bg-base)] font-medium text-[var(--text-sm)] hover:bg-[var(--accent-purple)]/85 transition-colors"
+        class="px-5 py-2.5 rounded-[var(--radius-md)] bg-[var(--accent-purple)] text-[var(--bg-base)] font-medium text-[length:var(--text-sm)] hover:bg-[var(--accent-purple)]/85 transition-colors"
         @click="explorerStore.chooseFolder()"
       >
         {{ t('sidebar.open_folder') }}

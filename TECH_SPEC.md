@@ -4,11 +4,11 @@
 >
 > **以实际代码与最新文档为准**：
 > - `README.md` / `README.zh-CN.md` — 当前功能与用法
-> - `AGENTS.md` — 智能体开发上下文
+> - `CONTRIBUTING.md` / `CONTEXT.md` — 开发与术语上下文
 > - `docs/project-review-2026-10.md` + `docs/review-2026-10-09.md` — 近期审查与修复
 > - `docs/optimization-plan.md` — 进度追踪
 >
-> 当前实际：36 前端测试文件 / 227 用例 + 146 Rust 测试；`doc_parser`（纯 Rust，PDF/DOCX/PPTX/HTML→Markdown）**已实现**，`ocr_engine.rs`（扫描件升级项）未实现；无 `views/`、无 `tailwind.config.js`。
+> 当前实际：53 前端测试文件 / 321 用例 + 210 Rust 测试；`doc_parser`（纯 Rust，PDF/DOCX/PPTX/HTML→Markdown）**已实现**，`ocr_engine.rs`（扫描件升级项）未实现；无 `views/`、无 `tailwind.config.js`。
 
 > 基于 Grill-Me 决策会话收敛的终版方案。本文档替代 `idea.md` 作为项目开发的核心依据。
 
@@ -64,6 +64,15 @@
 | **进程通信** | **Tauri Command / Event** | 前端 `invoke` 调用 Rust 函数，Rust `emit` 推送事件 |
 | **OCR（V1.1）** | **Rust + ONNX Runtime (`ort` crate)** | 默认加载 RapidOCR ONNX 模型，可配置其他引擎 |
 | **文档解析（V1.1）** | **纯 Rust（无外部运行时）** | OOXML（DOCX/PPTX）走 `zip` + `quick-xml` 直接解析；PDF 走 `pdf-extract` / `lopdf` 纯文本抽取。零安装依赖，符合"纯本地、极致轻量"定位；PPT 与 Word 一并覆盖。**表格/版式高保真与扫描件 OCR 为独立升级项**（见附录 A 决策 2）。 |
+
+### 2.1 开发与运行环境
+
+| 依赖 | 要求 | 用途 |
+|---|---|---|
+| **Node.js** | **>= 20** | 前端构建、单元测试，以及 `setup.cjs` / `start.cjs` 启动脚本；CI 使用 Node 20 |
+| **Rust (stable Cargo)** | **桌面模式与 Web 模式都需要** | 两种模式运行同一份 `src-tauri` Rust 后端；Web 模式由其中的 Axum 服务器提供 API 与静态资源 |
+
+**Web 模式也需要 Rust**：`npm run web` = `npm run build` + `cd src-tauri && cargo run -- --mode=web`；`node start.cjs --web` / `--both` 会在 `dist/` 缺失或过期时先构建前端，再执行 `cargo run`。仓库**不发布独立的预构建 Web 服务器包**（release 安装包面向桌面端），因此只使用 Web 模式同样必须安装 Rust。
 
 ---
 
@@ -172,7 +181,7 @@
 | `exploration/sessions/` | 探索性学习会话（知识图谱、时间线、白板、旁支） | JSON 文件 |
 | `exploration/exports/` | 自动导出的学习史 Markdown | Markdown 文件 |
 | `llm_runs/` | LLM 调用记录（元数据 JSONL；`debug/` 存原始请求/响应） | NDJSON + 文本 |
-| `debug/` | LLM 原始响应日志 | JSON 文件 |
+| `debug/` | LLM 原始 prompt/响应文本文件 | 文本文件 |
 | `backups/` | 手动备份 | 时间戳目录 |
 
 ### 4.3 数据 Schema
@@ -895,7 +904,7 @@
 - [x] CI/CD（GitHub Actions：type-check + test + build + Rust test + clippy + 冒烟）
 - [x] 冒烟测试脚本（PowerShell，9 步覆盖核心路径）
 - [x] 发布检查清单与备份恢复文档
-- [x] 单元测试（当前 197 Rust + 311 前端测试用例，50 个前端测试文件）
+- [x] 单元测试（当前 210 Rust + 321 前端测试用例，53 个前端测试文件）
 
 ### V1.1 — 文档智能增强
 

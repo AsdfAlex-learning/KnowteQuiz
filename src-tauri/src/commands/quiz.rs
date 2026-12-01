@@ -58,6 +58,7 @@ pub async fn submit_answer_advanced(
     });
 
     let session_id = uuid::Uuid::new_v4().to_string();
+    let _turn_guard = diagnosis_session_service::begin_session_turn(&data_dir, &session_id)?;
     let initial_round = quiz_engine::submit_diagnosis_initial(
         &data_dir,
         &question,
@@ -114,6 +115,7 @@ pub async fn diagnose_follow_up(
         }
     });
 
+    let _turn_guard = diagnosis_session_service::begin_session_turn(&data_dir, &session_id)?;
     let mut session = with_sessions(&app, |s| {
         diagnosis_session_service::load_from_cache_or_disk(s, &data_dir, &session_id)
     })
@@ -140,6 +142,7 @@ pub async fn generate_diagnosis_report(
     session_id: String,
 ) -> Result<DiagnosisReport, AppError> {
     let data_dir = crate::services::storage::get_data_dir(&app)?;
+    let _turn_guard = diagnosis_session_service::begin_session_turn(&data_dir, &session_id)?;
     let mut session = with_sessions(&app, |s| {
         diagnosis_session_service::load_from_cache_or_disk(s, &data_dir, &session_id)
     })

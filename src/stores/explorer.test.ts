@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useExplorerStore } from './explorer';
+import { useSettingsStore } from './settings';
 import * as noteService from '../services/note';
 import * as settingsService from '../services/settings';
 import { defaultSettings } from '../utils/defaults';
@@ -31,6 +32,7 @@ describe('explorer store workspace persistence', () => {
       scroll_positions: {},
     };
     vi.mocked(settingsService.getSettings).mockResolvedValue(settings);
+    await useSettingsStore().loadSettings();
     vi.mocked(noteService.scanNotes).mockResolvedValue([
       { name: 'ownership.md', path: '/notes/rust/ownership.md', is_dir: false, children: [] },
     ]);
@@ -48,6 +50,7 @@ describe('explorer store workspace persistence', () => {
     const settings = defaultSettings();
     settings.workspace.root_path = '/notes';
     vi.mocked(settingsService.getSettings).mockResolvedValue(settings);
+    await useSettingsStore().loadSettings();
     vi.mocked(settingsService.saveSettings).mockResolvedValue(true);
     const store = useExplorerStore();
     store.rootPath = '/notes';
@@ -68,6 +71,7 @@ describe('explorer store workspace persistence', () => {
   it('scans and persists a manually entered root path', async () => {
     const settings = defaultSettings();
     vi.mocked(settingsService.getSettings).mockResolvedValue(settings);
+    await useSettingsStore().loadSettings();
     vi.mocked(settingsService.saveSettings).mockResolvedValue(true);
     vi.mocked(noteService.scanNotes).mockResolvedValue([
       { name: 'rust.md', path: '/notes/rust.md', is_dir: false, children: [] },
@@ -98,6 +102,7 @@ describe('explorer store workspace persistence', () => {
       selected_path: '/old/topic.md',
     };
     vi.mocked(settingsService.getSettings).mockResolvedValue(settings);
+    await useSettingsStore().loadSettings();
     vi.mocked(settingsService.saveSettings).mockResolvedValue(true);
     vi.mocked(noteService.scanNotes).mockResolvedValue([
       { name: 'new.md', path: '/new/new.md', is_dir: false, children: [] },
@@ -137,6 +142,7 @@ describe('explorer store workspace persistence', () => {
   it('ignores stale root scans when a newer root path finishes first', async () => {
     const settings = defaultSettings();
     vi.mocked(settingsService.getSettings).mockResolvedValue(settings);
+    await useSettingsStore().loadSettings();
     vi.mocked(settingsService.saveSettings).mockResolvedValue(true);
     const firstScan = deferredTree();
     const secondScan = deferredTree();

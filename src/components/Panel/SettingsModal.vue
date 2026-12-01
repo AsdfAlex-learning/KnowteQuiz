@@ -308,6 +308,13 @@
                   <p class="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
                     {{ settingsStore.error }}
                   </p>
+                  <button
+                    class="mt-2 rounded-md border border-[var(--border-default)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
+                    :disabled="settingsStore.loading"
+                    @click="handleReloadSettings"
+                  >
+                    {{ t('settings_page.reload_settings') }}
+                  </button>
                 </div>
               </div>
             </template>
@@ -358,7 +365,7 @@ const emit = defineEmits<{
 }>();
 
 const settingsStore = useSettingsStore();
-const { t, availableLocales, setLocale } = useI18n();
+const { t, availableLocales } = useI18n();
 
 const activeTab = ref('general');
 
@@ -369,6 +376,9 @@ const tabs = computed(() => [
 
 // Local copy for buffering changes
 const localSettings = reactive<Settings>(JSON.parse(JSON.stringify(settingsStore.settings)));
+/** Snapshot of runtime-owned fields when the dialog opened; used to preserve
+ * concurrent workspace/layout/video changes instead of overwriting them. */
+const baselineSettings = ref<Settings | null>(null);
 
 // ── Dialog semantics: Esc to close, initial focus, and a Tab focus trap ────
 const dialogRef = ref<HTMLElement | null>(null);
@@ -415,6 +425,7 @@ watch(
   (open) => {
     if (open) {
       Object.assign(localSettings, JSON.parse(JSON.stringify(settingsStore.settings)));
+      baselineSettings.value = JSON.parse(JSON.stringify(settingsStore.settings));
       void nextTick(focusFirstInDialog);
     }
   },
@@ -457,8 +468,8 @@ function updateThemeConfig(themeConfig: ThemeConfig) {
 
 function handleLanguageChange(e: Event) {
   const target = e.target as HTMLSelectElement;
+  // Buffer only: Cancel must leave the current language untouched.
   localSettings.ui_language = target.value;
-  setLocale(target.value);
 }
 
 function handleQuizLanguageChange(e: Event) {
@@ -500,10 +511,22 @@ async function handleSaveAndQuit() {
       localSettings.llm.verified_at = null;
     }
 
-    // Apply local settings through the store's write queue so concurrent
-    // persists (streaks, scroll positions) can't overwrite them.
+    // Apply only the fields this dialog owns. Workspace/layout/exploration/
+    // CORS and the video runtime fields can be changed by background writers
+    // while the modal is open; a full-tree assignment would revert them.
     await settingsStore.queueUpdate((s) => {
-      Object.assign(s, JSON.parse(JSON.stringify(localSettings)));
+      const next = JSON.parse(JSON.stringify(localSettings)) as Settings;
+      const baseline = baselineSettings.value;
+      next.workspace = s.workspace;
+      next.ui.layout = s.ui.layout;
+      next.ui.last_mode = s.ui.last_mode;
+      next.exploration = s.exploration;
+      next.cors = s.cors;
+      next.theme_config.video_time = s.theme_config.video_time;
+      if (baseline && next.theme_config.video_playing === baseline.theme_config.video_playing) {
+        next.theme_config.video_playing = s.theme_config.video_playing;
+      }
+      Object.assign(s, next);
     });
     emit('update:modelValue', false);
   } catch {
@@ -524,6 +547,12 @@ async function handleBackup() {
   }
 }
 
+async function handleReloadSettings() {
+  await settingsStore.loadSettings();
+  Object.assign(localSettings, JSON.parse(JSON.stringify(settingsStore.settings)));
+  baselineSettings.value = JSON.parse(JSON.stringify(settingsStore.settings));
+}
+
 async function handleRestore() {
   if (!window.confirm(t('settings_page.confirm_restore'))) {
     return;
@@ -531,8 +560,10 @@ async function handleRestore() {
   restoring.value = true;
   try {
     await settingsStore.restoreLatestBackupNow();
-    // Reload local settings after restore
+    // Reload local settings after restore and reset the diff baseline so a
+    // subsequent save cannot merge stale pre-restore fields back in.
     Object.assign(localSettings, JSON.parse(JSON.stringify(settingsStore.settings)));
+    baselineSettings.value = JSON.parse(JSON.stringify(settingsStore.settings));
   } catch {
     // The store owns the user-visible error state.
   } finally {

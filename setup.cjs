@@ -73,6 +73,34 @@ function cargoEnv() {
     : { PATH: `${process.env.PATH}:${process.env.HOME}/.cargo/bin` };
 }
 
+function newestMtimeMs(target) {
+  const stat = fs.statSync(target);
+  if (stat.isFile()) return stat.mtimeMs;
+  let newest = stat.mtimeMs;
+  for (const entry of fs.readdirSync(target, { withFileTypes: true })) {
+    if (entry.name.startsWith('.')) continue;
+    try {
+      newest = Math.max(newest, newestMtimeMs(path.join(target, entry.name)));
+    } catch {
+      // Unreadable entries cannot affect the build; ignore them.
+    }
+  }
+  return newest;
+}
+
+// dist/index.html is the build's sentinel: rebuild when it is missing or older
+// than any frontend input, instead of trusting a stale directory forever.
+function distIsStale() {
+  const distIndex = path.join(projectRoot, 'dist', 'index.html');
+  if (!fs.existsSync(distIndex)) return true;
+  const distMtime = fs.statSync(distIndex).mtimeMs;
+  const inputs = ['src', 'public', 'index.html', 'vite.config.ts', 'package.json'];
+  return inputs.some((name) => {
+    const target = path.join(projectRoot, name);
+    return fs.existsSync(target) && newestMtimeMs(target) > distMtime;
+  });
+}
+
 // ── 交互菜单 ──────────────────────────────────────────────
 
 function askChoice(question, options) {
@@ -111,14 +139,16 @@ async function main() {
 
   const nodeVer = getNodeVersion();
   if (!nodeVer) {
-    logErr('未找到 Node.js。请安装 Node.js 18+：https://nodejs.org');
+    logErr('未找到 Node.js。请安装 Node.js 20+：https://nodejs.org');
     process.exit(1);
   }
   logOk(`Node.js ${nodeVer}`);
 
   const rustVer = getRustVersion();
   if (!rustVer) {
-    logWarn('未找到 Rust。桌面模式需要 Rust，Web 模式不需要。');
+    logWarn(
+      '未找到 Rust。桌面模式与 Web 模式都需要 Rust（Web 服务器由同一份 Rust/Axum 后端提供）。请安装：https://rustup.rs，然后重新运行 node setup.cjs。'
+    );
   } else {
     logOk(rustVer);
   }
@@ -134,12 +164,11 @@ async function main() {
 
   // ── Step 3: 构建前端 ──
   log('步骤 3/4: 构建前端...');
-  const distExists = fs.existsSync(path.join(projectRoot, 'dist', 'index.html'));
-  if (!distExists) {
+  if (distIsStale()) {
     await runCommand('npm', ['run', 'build']);
     logOk('前端构建完成');
   } else {
-    logOk('dist/ 已存在，跳过构建');
+    logOk('dist/ 已是最新，跳过构建');
   }
 
   // ── Step 4: 选择启动模式 ──
@@ -147,8 +176,8 @@ async function main() {
 
   const modes = [
     {
-      label: 'Web 模式（推荐，无需 Rust）',
-      desc: '启动 Axum 服务器，浏览器访问 http://localhost:14200',
+      label: 'Web 模式（需要 Rust）',
+      desc: '构建前端后启动 Axum 服务器，浏览器访问 http://localhost:14200',
       value: 'web',
     },
     {
@@ -173,8 +202,8 @@ async function main() {
     },
   ];
 
-  // 如果没有 Rust，隐藏需要 Rust 的选项
-  const availableModes = rustVer ? modes : modes.filter((m) => !['dev', 'both', 'build'].includes(m.value));
+  // 没有 Rust 时，Web 模式同样不可用（后端就是 Rust）。
+  const availableModes = rustVer ? modes : modes.filter((m) => !['web', 'dev', 'both', 'build'].includes(m.value));
 
   const choice = await askChoice('你想以哪种模式启动？', availableModes);
 

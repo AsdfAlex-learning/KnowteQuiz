@@ -1,4 +1,5 @@
 import type { WorkspaceState } from '@/types/settings';
+import { parseLocalDateOnly } from './date';
 
 /**
  * Update the daily activity streak in workspace state.
@@ -10,7 +11,7 @@ import type { WorkspaceState } from '@/types/settings';
  * - Always sets last_active_date to today.
  */
 export function updateStreak(workspace: WorkspaceState): void {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateKey();
   const last = workspace.last_active_date;
 
   if (last === today) return;
@@ -25,8 +26,15 @@ export function updateStreak(workspace: WorkspaceState): void {
   workspace.last_active_date = today;
 }
 
+function localDateKey(date = new Date()): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
 function daysBetween(a: string, b: string): number {
-  const da = new Date(a + 'T00:00:00Z');
-  const db = new Date(b + 'T00:00:00Z');
+  const da = parseLocalDateOnly(a);
+  const db = parseLocalDateOnly(b);
+  if (!da || !db) return 0;
   return Math.round((db.getTime() - da.getTime()) / 86_400_000);
 }

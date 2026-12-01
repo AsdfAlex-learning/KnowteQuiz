@@ -2,7 +2,7 @@
   <div class="flex flex-col h-full bg-[var(--bg-sidebar)]" data-glass-fill>
     <!-- Header -->
     <div class="flex items-center justify-between px-3 py-2 border-b border-[var(--border-subtle)]">
-      <h2 class="text-[var(--text-xs)] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+      <h2 class="text-[length:var(--text-xs)] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
         {{ t('sidebar.explorer') }}
       </h2>
       <div class="flex items-center gap-1">
@@ -57,7 +57,7 @@
     <!-- Error state -->
     <div
       v-if="explorerStore.error"
-      class="px-3 py-2 text-[var(--text-xs)] text-[var(--color-error)] bg-[var(--color-error)]/10"
+      class="px-3 py-2 text-[length:var(--text-xs)] text-[var(--color-error)] bg-[var(--color-error)]/10"
     >
       {{ explorerStore.error }}
     </div>
@@ -69,7 +69,7 @@
       </template>
       <div
         v-else-if="explorerStore.rootPath"
-        class="px-3 py-8 text-center text-[var(--text-xs)] text-[var(--text-faint)]"
+        class="px-3 py-8 text-center text-[length:var(--text-xs)] text-[var(--text-faint)]"
       >
         {{ t('sidebar.no_files') }}
       </div>

@@ -8,6 +8,7 @@ import type {
 } from '../types/settings';
 import { invoke, isTauri } from './tauri';
 import { apiCall, jsonPost, parseJsonResponse, throwHttpError } from './http';
+import { webMediaUrlForName } from '../utils/media';
 
 export function getSettings(): Promise<Settings> {
   return apiCall({ command: 'get_settings', path: '/api/settings' });
@@ -77,7 +78,8 @@ export async function saveMediaBytes(bytes: Uint8Array, extension: string, kind:
     body: bytes.buffer as ArrayBuffer,
   });
   if (!res.ok) await throwHttpError(res);
-  return parseJsonResponse<MediaSaved>(res);
+  const saved = await parseJsonResponse<MediaSaved>(res);
+  return { ...saved, path: webMediaUrlForName(saved.name) };
 }
 
 export interface LlmCapabilities {

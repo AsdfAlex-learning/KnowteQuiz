@@ -3,7 +3,7 @@ import type { Settings } from '../types/settings';
 export function defaultSettings(): Settings {
   return {
     version: '1.0.0',
-    ui_language: 'en',
+    ui_language: 'zh-CN',
     llm: {
       provider: 'custom',
       // Blank on purpose: "ready" must come from a real connection test,

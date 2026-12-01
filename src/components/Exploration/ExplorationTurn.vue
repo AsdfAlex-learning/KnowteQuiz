@@ -5,14 +5,14 @@
         {{ conceptTitle }}
       </p>
       <MarkdownContent
-        class="text-[var(--text-sm)] text-[var(--text-primary)] leading-relaxed"
+        class="text-[length:var(--text-sm)] text-[var(--text-primary)] leading-relaxed"
         :content="group.question.prompt_md"
       />
     </div>
 
     <div v-if="group.answer" class="flex justify-end">
       <p
-        class="max-w-[85%] rounded-[var(--radius-md)] bg-[var(--accent-purple)]/12 px-3 py-2 text-[var(--text-sm)] text-[var(--text-primary)] whitespace-pre-wrap"
+        class="max-w-[85%] rounded-[var(--radius-md)] bg-[var(--accent-purple)]/12 px-3 py-2 text-[length:var(--text-sm)] text-[var(--text-primary)] whitespace-pre-wrap"
       >
         {{ group.answer }}
       </p>
@@ -28,13 +28,13 @@
       >
         {{ verdictLabel }}
       </span>
-      <p v-if="group.result.hint" class="text-[var(--text-xs)] text-[var(--color-warning)]">
+      <p v-if="group.result.hint" class="text-[length:var(--text-xs)] text-[var(--color-warning)]">
         <span class="font-medium">{{ t('exploration.hint_label') }}:</span>
         {{ group.result.hint }}
       </p>
       <MarkdownContent
         v-if="group.result.feedback_md"
-        class="text-[var(--text-sm)] text-[var(--text-secondary)] leading-relaxed"
+        class="text-[length:var(--text-sm)] text-[var(--text-secondary)] leading-relaxed"
         :content="group.result.feedback_md"
       />
     </div>

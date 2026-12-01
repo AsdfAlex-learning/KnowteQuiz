@@ -53,7 +53,12 @@
     "kind_diagnosis_followup": "追加質問",
     "kind_diagnosis_report": "レポート",
     "kind_connection_test": "接続テスト",
-    "kind_probe": "機能検出"
+    "kind_probe": "機能検出",
+    "kind_exploration_summary": "要約",
+    "kind_exploration_graph": "ナレッジマップ",
+    "kind_exploration_turn": "探索のやり取り",
+    "kind_exploration_repair": "修復",
+    "kind_exploration_aside": "余談"
   },
   "quiz": {
     "start": "クイズ開始",
@@ -104,6 +109,7 @@
     "provider_custom": "カスタム / OpenAI 互換",
     "provider_hint": "プロバイダーを選ぶと API URL が自動入力されます。「カスタム」で手動入力もできます。",
     "api_key_optional": "ローカル環境では空欄で構いません。",
+    "api_key_saved_hint": "保存済みのキーがあります。空欄で保存すると保持され、新しいキーを入力すると置き換わります。",
     "fetch_models": "モデルを取得",
     "fetching_models": "取得中…",
     "models_found": "{count} 件のモデル",
@@ -156,6 +162,8 @@
     "json_object": "json_object",
     "available_models": "利用可能",
     "settings_error": "設定エラー",
+    "settings_load_failed": "設定を読み込めませんでした。データ保護のため書き込みを停止しています。",
+    "reload_settings": "設定を再読み込み",
     "general_tab": "一般",
     "appearance_tab": "外観"
   },
@@ -244,6 +252,7 @@
     "easy": "簡単",
     "due": "復習予定",
     "due_count": "{count} 問の復習予定",
+    "due_count_page": "このページに {count} 件の復習期限",
     "next_review": "次回復習",
     "ref": "参照:"
   },
@@ -348,7 +357,8 @@
     "resume_dismiss": "無視",
     "resume_banner": "前回の進捗を復元しました",
     "history_title": "セッション履歴",
-    "history_delete": "削除"
+    "history_delete": "削除",
+    "confirm_delete": "このセッションを削除しますか？元に戻せません。"
   },
   "folder_picker": {
     "title": "ノートフォルダーを選択",

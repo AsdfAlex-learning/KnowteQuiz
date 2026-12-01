@@ -53,7 +53,12 @@
     "kind_diagnosis_followup": "Follow-up",
     "kind_diagnosis_report": "Report",
     "kind_connection_test": "Connection test",
-    "kind_probe": "Capability probe"
+    "kind_probe": "Capability probe",
+    "kind_exploration_summary": "Summary",
+    "kind_exploration_graph": "Knowledge map",
+    "kind_exploration_turn": "Exploration turn",
+    "kind_exploration_repair": "Repair",
+    "kind_exploration_aside": "Aside"
   },
   "quiz": {
     "start": "Start Quiz",
@@ -104,6 +109,7 @@
     "provider_custom": "Custom / OpenAI-compatible",
     "provider_hint": "Pick a provider to fill the API URL, or choose Custom to enter it yourself.",
     "api_key_optional": "Optional for local endpoints.",
+    "api_key_saved_hint": "A key is saved. Leave blank to keep it, or enter a new key to replace it.",
     "fetch_models": "Fetch models",
     "fetching_models": "Fetching…",
     "models_found": "{count} models found",
@@ -156,6 +162,8 @@
     "json_object": "json_object",
     "available_models": "Available",
     "settings_error": "Settings error",
+    "settings_load_failed": "Settings could not be loaded. Changes are paused to protect your data.",
+    "reload_settings": "Reload settings",
     "general_tab": "General",
     "appearance_tab": "Appearance"
   },
@@ -244,6 +252,7 @@
     "easy": "Easy",
     "due": "Due",
     "due_count": "{count} mistakes due for review",
+    "due_count_page": "{count} due on this page",
     "next_review": "Next review",
     "ref": "Ref:"
   },
@@ -348,7 +357,8 @@
     "resume_dismiss": "Ignore",
     "resume_banner": "Restored",
     "history_title": "Session history",
-    "history_delete": "Delete"
+    "history_delete": "Delete",
+    "confirm_delete": "Delete this session? This cannot be undone."
   },
   "folder_picker": {
     "title": "Select notes folder",

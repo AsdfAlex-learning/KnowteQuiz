@@ -5,7 +5,7 @@
       v-if="dueCount > 0"
       class="px-3 py-1.5 text-[11px] font-medium text-[var(--color-error)] bg-[var(--color-error)]/10 border-b border-[var(--border-default)]"
     >
-      {{ t('mistakes.due_count', { count: dueCount }) }}
+      {{ t(mistakeStore.hasMore ? 'mistakes.due_count_page' : 'mistakes.due_count', { count: dueCount }) }}
     </div>
 
     <!-- Filter bar -->
@@ -72,7 +72,7 @@
     </div>
 
     <!-- Detail view -->
-    <div v-if="selectedId" class="flex-1 overflow-y-auto p-3">
+    <div v-if="selectedMistake" class="flex-1 overflow-y-auto p-3">
       <MistakeDetail :mistake="selectedMistake!" @back="selectedId = null" @open-note="handleOpenNote" />
     </div>
 
@@ -122,6 +122,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useMistakeStore } from '@/stores/mistakes';
 import { useNavigationStore } from '@/stores/navigation';
 import { useI18n } from '@/composables/useI18n';
+import { isDueOnOrBefore } from '@/utils/date';
 import MistakeItem from './MistakeItem.vue';
 import MistakeDetail from './MistakeDetail.vue';
 import type { MistakeMode } from '@/types/mistake';
@@ -149,14 +150,7 @@ const activeFilter = computed<FilterValue>(() => {
 });
 
 const dueCount = computed(() => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return mistakeStore.items.filter((m) => {
-    if (!m.next_review_date) return false;
-    const next = new Date(m.next_review_date);
-    next.setHours(0, 0, 0, 0);
-    return next <= today;
-  }).length;
+  return mistakeStore.items.filter((m) => (m.next_review_date ? isDueOnOrBefore(m.next_review_date) : false)).length;
 });
 
 const selectedMistake = computed(() => mistakeStore.items.find((m) => m.id === selectedId.value) ?? null);

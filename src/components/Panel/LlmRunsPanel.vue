@@ -172,6 +172,7 @@ async function toggleExpand(id: string) {
   if (expandedId.value === id) {
     expandedId.value = null;
     expandedRecord.value = null;
+    contentLoading.value = false;
     return;
   }
   expandedId.value = id;
@@ -183,14 +184,16 @@ async function toggleExpand(id: string) {
   contentLoading.value = true;
   try {
     const record = await getLlmRun(id);
+    if (expandedId.value !== id) return;
     expandedRecord.value = record;
     const [prompt, response] = await Promise.all([getRunContent(id, 'prompt'), getRunContent(id, 'response')]);
+    if (expandedId.value !== id) return;
     promptText.value = prompt;
     responseText.value = response;
   } catch (e) {
-    expandedError.value = String(e);
+    if (expandedId.value === id) expandedError.value = String(e);
   } finally {
-    contentLoading.value = false;
+    if (expandedId.value === id) contentLoading.value = false;
   }
 }
 

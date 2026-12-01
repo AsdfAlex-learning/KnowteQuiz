@@ -22,7 +22,25 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: asset:; media-src 'self' asset: data:; connect-src 'self' http://localhost:11434 http://localhost:11434/v1;"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: asset: http://asset.localhost; media-src 'self' asset: data: http://asset.localhost; connect-src 'self' http://localhost:11434 http://localhost:11434/v1; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+      "assetProtocol": {
+        "enable": true,
+        "scope": {
+          "allow": [
+            "$HOME/**",
+            "$APPDATA/**",
+            "$APPLOCALDATA/**",
+            "$DOCUMENT/**",
+            "$DOWNLOAD/**",
+            "$PICTURE/**",
+            "$VIDEO/**",
+            "$PUBLIC/**",
+            "$RESOURCE/**",
+            "/Volumes/**"
+          ],
+          "deny": ["$HOME/.ssh/**", "$HOME/.aws/**", "$HOME/.gnupg/**"]
+        }
+      }
     }
   },
   "bundle": {

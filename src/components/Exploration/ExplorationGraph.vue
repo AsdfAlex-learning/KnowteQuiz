@@ -22,7 +22,7 @@
             class="w-1.5 h-1.5 rounded-full shrink-0"
             :class="concept.covered ? 'bg-[var(--color-success)]' : 'bg-[var(--text-faint)]'"
           />
-          <span class="text-[var(--text-sm)] text-[var(--text-primary)]">{{ concept.title }}</span>
+          <span class="text-[length:var(--text-sm)] text-[var(--text-primary)]">{{ concept.title }}</span>
           <span
             v-if="concept.source_refs.length"
             class="ml-auto text-[10px] text-[var(--text-faint)] shrink-0"
