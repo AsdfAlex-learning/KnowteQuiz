@@ -2,19 +2,13 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import QuestionCard from './QuestionCard.vue';
 import OptionCard from './OptionCard.vue';
+import { makeQuestion } from '@/test/fixtures';
 
 describe('QuestionCard', () => {
   it('highlights the correct option when the model answer is option text', () => {
     const wrapper = mount(QuestionCard, {
       props: {
-        question: {
-          id: 'q1',
-          question_type: 'single',
-          question: 'Pick one.',
-          options: ['A. Alpha', 'B. Beta'],
-          answer: 'Alpha',
-          explanation: '',
-        },
+        question: makeQuestion({ answer: 'Alpha' }),
         currentIndex: 0,
         total: 1,
         selectedOptions: [],
@@ -31,14 +25,7 @@ describe('QuestionCard', () => {
   it('removes repeated option labels from rendered option text', () => {
     const wrapper = mount(QuestionCard, {
       props: {
-        question: {
-          id: 'q1',
-          question_type: 'single',
-          question: 'Pick one.',
-          options: ['A. Alpha', 'B\uff1aBeta'],
-          answer: 'A',
-          explanation: '',
-        },
+        question: makeQuestion({ options: ['A. Alpha', 'B\uff1aBeta'] }),
         currentIndex: 0,
         total: 1,
         selectedOptions: [],
@@ -57,14 +44,13 @@ describe('QuestionCard markdown rendering', () => {
   it('renders question markdown and keeps raw html inert', () => {
     const wrapper = mount(QuestionCard, {
       props: {
-        question: {
+        question: makeQuestion({
           id: 'q2',
           question_type: 'short',
           question: '**Important** concept <img src=x>',
           options: [],
           answer: 'Answer',
-          explanation: '',
-        },
+        }),
         currentIndex: 0,
         total: 1,
         selectedOptions: [],

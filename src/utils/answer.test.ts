@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { makeQuestion } from '../test/fixtures';
 import {
   canSubmitQuizAnswer,
   choiceLettersFromAnswer,
@@ -20,82 +21,56 @@ describe('answer utilities', () => {
   });
 
   it('scores a choice answer as correct when the answer is option text', () => {
-    const question = {
-      id: 'q1',
-      question_type: 'single' as const,
-      question: 'Pick one.',
-      options: ['A. Alpha', 'B. Beta'],
-      answer: 'Alpha',
-      explanation: '',
-    };
+    const question = makeQuestion({ answer: 'Alpha' });
 
     expect(isQuizAnswerCorrect(question, 'A')).toBe(true);
   });
 
   it('maps option text answers back to their choice letters for highlighting', () => {
-    const question = {
-      id: 'q1',
-      question_type: 'single' as const,
-      question: 'Pick one.',
-      options: ['A. Alpha', 'B. Beta'],
-      answer: 'Alpha',
-      explanation: '',
-    };
+    const question = makeQuestion({ answer: 'Alpha' });
 
     expect(correctChoiceLetters(question)).toEqual(['A']);
   });
 
   it('maps localized option text answers back to choice letters', () => {
-    const question = {
-      id: 'q1',
-      question_type: 'multiple' as const,
+    const question = makeQuestion({
+      question_type: 'multiple',
       question: 'Pick all true claims.',
       options: ['A\uff1aAlpha', 'B\uff1aBeta', 'C\uff1aGamma'],
       answer: 'Alpha\u3001Gamma',
-      explanation: '',
-    };
+    });
 
     expect(correctChoiceLetters(question)).toEqual(['A', 'C']);
     expect(isQuizAnswerCorrect(question, 'C,A')).toBe(true);
   });
 
   it('maps option text answers joined by words back to choice letters', () => {
-    const question = {
-      id: 'q1',
-      question_type: 'multiple' as const,
+    const question = makeQuestion({
+      question_type: 'multiple',
       question: 'Pick all true claims.',
       options: ['A. Alpha', 'B. Beta', 'C. Gamma'],
       answer: 'Alpha and Gamma',
-      explanation: '',
-    };
+    });
 
     expect(correctChoiceLetters(question)).toEqual(['A', 'C']);
     expect(isQuizAnswerCorrect(question, 'A,C')).toBe(true);
   });
 
   it('does not split a single option text answer that contains and', () => {
-    const question = {
-      id: 'q1',
-      question_type: 'single' as const,
-      question: 'Pick one.',
+    const question = makeQuestion({
       options: ['A. Research and Development', 'B. Operations'],
       answer: 'Research and Development',
-      explanation: '',
-    };
+    });
 
     expect(correctChoiceLetters(question)).toEqual(['A']);
     expect(isQuizAnswerCorrect(question, 'A')).toBe(true);
   });
 
   it('does not split a single option text answer that contains a comma', () => {
-    const question = {
-      id: 'q1',
-      question_type: 'single' as const,
-      question: 'Pick one.',
+    const question = makeQuestion({
       options: ['A. Research, Development', 'B. Operations'],
       answer: 'Research, Development',
-      explanation: '',
-    };
+    });
 
     expect(correctChoiceLetters(question)).toEqual(['A']);
     expect(isQuizAnswerCorrect(question, 'A')).toBe(true);
@@ -104,69 +79,49 @@ describe('answer utilities', () => {
   it('falls back to normalized text comparison for short answers', () => {
     expect(
       isQuizAnswerCorrect(
-        {
-          id: 'q1',
-          question_type: 'short',
-          question: 'Name it.',
-          options: [],
-          answer: 'Dependency Injection',
-          explanation: '',
-        },
+        makeQuestion({ question_type: 'short', question: 'Name it.', options: [], answer: 'Dependency Injection' }),
         ' dependency   injection '
       )
     ).toBe(true);
   });
 
   it('checks multiple choice answers as an unordered letter set', () => {
-    const question = {
-      id: 'q1',
-      question_type: 'multiple' as const,
+    const question = makeQuestion({
+      question_type: 'multiple',
       question: 'Pick all true claims.',
       options: ['A. Alpha', 'B. Beta', 'C. Gamma'],
       answer: 'A,C',
-      explanation: '',
-    };
+    });
 
     expect(isQuizAnswerCorrect(question, 'C,A')).toBe(true);
     expect(isQuizAnswerCorrect(question, 'A')).toBe(false);
   });
 
   it('scores multiple choice answers when the answer lists option text', () => {
-    const question = {
-      id: 'q1',
-      question_type: 'multiple' as const,
+    const question = makeQuestion({
+      question_type: 'multiple',
       question: 'Pick all true claims.',
       options: ['A. Alpha', 'B. Beta', 'C. Gamma'],
       answer: 'Alpha, Gamma',
-      explanation: '',
-    };
+    });
 
     expect(isQuizAnswerCorrect(question, 'C,A')).toBe(true);
   });
 
   it('requires reasoning before submitting in advanced mode', () => {
-    const question = {
-      id: 'q1',
-      question_type: 'single' as const,
-      question: 'Pick one.',
-      options: ['A. Alpha', 'B. Beta'],
-      answer: 'A',
-      explanation: '',
-    };
+    const question = makeQuestion();
 
     expect(canSubmitQuizAnswer(question, [0], '', 'advanced', '')).toBe(false);
     expect(canSubmitQuizAnswer(question, [0], '', 'advanced', 'I choose A because...')).toBe(true);
   });
 
   it('requires at least one selected option for multiple choice questions', () => {
-    const question = {
-      id: 'q1',
-      question_type: 'multiple' as const,
+    const question = makeQuestion({
+      question_type: 'multiple',
       question: 'Pick all true claims.',
       options: ['A. Alpha', 'B. Beta'],
       answer: 'A,B',
-      explanation: '',
-    };
+    });
 
     expect(canSubmitQuizAnswer(question, [], '', 'basic', '')).toBe(false);
     expect(canSubmitQuizAnswer(question, [0, 1], '', 'basic', '')).toBe(true);

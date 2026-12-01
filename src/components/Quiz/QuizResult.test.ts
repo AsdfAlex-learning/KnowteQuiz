@@ -5,6 +5,7 @@ import QuizResult from './QuizResult.vue';
 import { useMistakeStore } from '@/stores/mistakes';
 import { useQuizStore } from '@/stores/quiz';
 import type { DiagnosisReport } from '@/types/diagnosis';
+import { makeQuestion } from '@/test/fixtures';
 
 const firstReport: DiagnosisReport = {
   summary: 'First question diagnosis.',
@@ -34,22 +35,19 @@ describe('QuizResult', () => {
     vi.stubGlobal('crypto', { randomUUID: () => 'mistake-1' });
 
     quizStore.questions = [
-      {
-        id: 'q1',
-        question_type: 'single',
+      makeQuestion({
         question: 'Which ownership claim is true?',
         options: ['A. Values always copy', 'B. Moves transfer ownership'],
         answer: 'B',
         explanation: 'Non-Copy values move by default.',
-      },
-      {
+      }),
+      makeQuestion({
         id: 'q2',
-        question_type: 'single',
         question: 'Which borrow claim is true?',
         options: ['A. Shared borrows mutate freely', 'B. Mutable borrow is exclusive'],
         answer: 'B',
         explanation: 'A mutable borrow must be exclusive.',
-      },
+      }),
     ];
     quizStore.answers = new Map([
       ['q1', 'A'],
@@ -93,14 +91,12 @@ describe('QuizResult', () => {
     setActivePinia(pinia);
     const quizStore = useQuizStore();
     quizStore.questions = [
-      {
-        id: 'q1',
-        question_type: 'single',
+      makeQuestion({
         question: 'What is $E=mc^2$?',
         options: ['A. Energy', 'B. Mass'],
         answer: 'A. **Energy**',
         explanation: 'Because **mass and energy** are equivalent.',
-      },
+      }),
     ];
     quizStore.answers = new Map([['q1', 'B']]);
 
@@ -122,14 +118,12 @@ describe('QuizResult', () => {
     vi.stubGlobal('crypto', undefined);
 
     quizStore.questions = [
-      {
-        id: 'q1',
-        question_type: 'single',
+      makeQuestion({
         question: 'Which ownership claim is true?',
         options: ['A. Values always copy', 'B. Moves transfer ownership'],
         answer: 'B',
         explanation: 'Non-Copy values move by default.',
-      },
+      }),
     ];
     quizStore.answers = new Map([['q1', 'A']]);
 

@@ -6,6 +6,7 @@ import QuizSession from './QuizSession.vue';
 import { useQuizStore } from '@/stores/quiz';
 import { useMistakeStore } from '@/stores/mistakes';
 import type { DiagnosisReport } from '@/types/diagnosis';
+import { makeQuestion } from '@/test/fixtures';
 
 vi.mock('@/composables/useI18n', () => ({
   useI18n: () => ({
@@ -49,14 +50,11 @@ describe('QuizSession', () => {
     setActivePinia(pinia);
     const quizStore = useQuizStore();
     quizStore.questions = [
-      {
-        id: 'q1',
-        question_type: 'single',
+      makeQuestion({
         question: 'Which claim is true?',
-        options: ['A. Alpha', 'B. Beta'],
         answer: 'A',
         explanation: 'Alpha is true.',
-      },
+      }),
     ];
     quizStore.quizState = 'diagnosing';
     quizStore.error = 'Session session-1 not found';
@@ -76,14 +74,12 @@ describe('QuizSession', () => {
     setActivePinia(pinia);
     const quizStore = useQuizStore();
     quizStore.questions = [
-      {
-        id: 'q1',
-        question_type: 'single',
+      makeQuestion({
         question: 'Which ownership claim is true?',
         options: ['A. Values always copy', 'B. Moves transfer ownership'],
         answer: 'B',
         explanation: 'Ownership moves by default for non-Copy values.',
-      },
+      }),
     ];
     quizStore.answers = new Map([['q1', 'A']]);
     quizStore.quizState = 'report';
@@ -107,14 +103,11 @@ describe('QuizSession', () => {
     setActivePinia(pinia);
     const quizStore = useQuizStore();
     quizStore.questions = [
-      {
-        id: 'q1',
-        question_type: 'single',
+      makeQuestion({
         question: 'Which claim is true?',
-        options: ['A. Alpha', 'B. Beta'],
         answer: 'B',
         explanation: 'Beta is true.',
-      },
+      }),
     ];
     quizStore.quizState = 'answering';
     quizStore.startDiagnosis = vi.fn(async () => {
@@ -154,14 +147,11 @@ describe('QuizSession', () => {
     vi.stubGlobal('crypto', undefined);
 
     quizStore.questions = [
-      {
-        id: 'q1',
-        question_type: 'single',
+      makeQuestion({
         question: 'Which claim is true?',
-        options: ['A. Alpha', 'B. Beta'],
         answer: 'B',
         explanation: 'Beta is true.',
-      },
+      }),
     ];
     quizStore.answers = new Map([['q1', 'A']]);
     quizStore.quizState = 'report';

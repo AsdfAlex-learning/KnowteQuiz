@@ -6,6 +6,7 @@ import QuizGenerator from './QuizGenerator.vue';
 import { useExplorerStore } from '@/stores/explorer';
 import { useQuizStore } from '@/stores/quiz';
 import { useMistakeStore } from '@/stores/mistakes';
+import { makeQuestion } from '@/test/fixtures';
 import { useSettingsStore } from '@/stores/settings';
 import { generateQuiz } from '@/services/quiz';
 
@@ -52,14 +53,7 @@ describe('QuizGenerator', () => {
 
   function mockGeneratedQuiz() {
     vi.mocked(generateQuiz).mockImplementation(async (_params, _onPhase, onChunk, onDone) => {
-      onChunk({
-        id: 'q1',
-        question_type: 'single',
-        question: 'Which claim is true?',
-        options: ['A. Alpha', 'B. Beta'],
-        answer: 'A',
-        explanation: 'Alpha is true.',
-      });
+      onChunk(makeQuestion({ question: 'Which claim is true?', answer: 'A', explanation: 'Alpha is true.' }));
       onDone(1);
     });
   }

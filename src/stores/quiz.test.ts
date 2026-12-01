@@ -4,6 +4,7 @@ import { useQuizStore } from './quiz';
 import { diagnoseFollowUp, generateDiagnosisReport, generateQuiz, submitAnswerAdvanced } from '../services/quiz';
 import type { DiagnosisReport } from '../types/diagnosis';
 import type { QuizQuestion } from '../types/quiz';
+import { makeQuestion } from '../test/fixtures';
 
 vi.mock('../services/quiz', () => ({
   generateQuiz: vi.fn(),
@@ -27,14 +28,9 @@ describe('quiz store answer evaluation', () => {
 
   it('scores a choice answer as correct when the model answer includes option text', () => {
     const store = useQuizStore();
-    store.addQuestion({
-      id: 'q1',
-      question_type: 'single',
-      question: 'Which letter is first?',
-      options: ['A. Alpha', 'B. Beta'],
-      answer: 'A. Alpha',
-      explanation: 'A is the first letter.',
-    });
+    store.addQuestion(
+      makeQuestion({ question: 'Which letter is first?', answer: 'A. Alpha', explanation: 'A is the first letter.' })
+    );
 
     store.submitAnswer('q1', 'A');
 
@@ -43,14 +39,9 @@ describe('quiz store answer evaluation', () => {
 
   it('scores a choice answer as correct when the model answer is only option text', () => {
     const store = useQuizStore();
-    store.addQuestion({
-      id: 'q1',
-      question_type: 'single',
-      question: 'Which letter is first?',
-      options: ['A. Alpha', 'B. Beta'],
-      answer: 'Alpha',
-      explanation: 'A is the first letter.',
-    });
+    store.addQuestion(
+      makeQuestion({ question: 'Which letter is first?', answer: 'Alpha', explanation: 'A is the first letter.' })
+    );
 
     store.submitAnswer('q1', 'A');
 
@@ -59,14 +50,7 @@ describe('quiz store answer evaluation', () => {
 
   it('moves from generation to answering when quiz streaming completes', async () => {
     vi.mocked(generateQuiz).mockImplementation(async (_params, _onPhase, onChunk, onDone) => {
-      onChunk({
-        id: 'q1',
-        question_type: 'single',
-        question: 'Which letter is first?',
-        options: ['A. Alpha', 'B. Beta'],
-        answer: 'A',
-        explanation: 'A is first.',
-      });
+      onChunk(makeQuestion({ question: 'Which letter is first?', answer: 'A', explanation: 'A is first.' }));
       onDone(1);
     });
     const store = useQuizStore();
@@ -86,14 +70,9 @@ describe('quiz store answer evaluation', () => {
 
   it('returns to a retryable state and clears partial questions when generation reports an error', async () => {
     vi.mocked(generateQuiz).mockImplementation(async (_params, _onPhase, onChunk, _onDone, onError) => {
-      onChunk({
-        id: 'q1',
-        question_type: 'single',
-        question: 'Partial question',
-        options: ['A. Alpha'],
-        answer: 'A',
-        explanation: 'Partial.',
-      });
+      onChunk(
+        makeQuestion({ question: 'Partial question', options: ['A. Alpha'], answer: 'A', explanation: 'Partial.' })
+      );
       onError('Failed to parse quiz response: answer outside options');
     });
     const store = useQuizStore();
@@ -168,14 +147,9 @@ describe('quiz store answer evaluation', () => {
       onChunk: (q: QuizQuestion) => void;
       onDone: (total: number) => void;
     } | null;
-    stale?.onChunk({
-      id: 'q1',
-      question_type: 'single',
-      question: 'Stale question',
-      options: ['A. Alpha'],
-      answer: 'A',
-      explanation: 'Stale.',
-    });
+    stale?.onChunk(
+      makeQuestion({ question: 'Stale question', options: ['A. Alpha'], answer: 'A', explanation: 'Stale.' })
+    );
     stale?.onDone(1);
 
     expect(store.quizState).toBe('idle');
@@ -185,14 +159,7 @@ describe('quiz store answer evaluation', () => {
 
   it('freezes the note path at generation for later diagnosis', async () => {
     vi.mocked(generateQuiz).mockImplementation(async (_params, _onPhase, onChunk, onDone) => {
-      onChunk({
-        id: 'q1',
-        question_type: 'single',
-        question: 'Which letter is first?',
-        options: ['A. Alpha', 'B. Beta'],
-        answer: 'A',
-        explanation: 'A is first.',
-      });
+      onChunk(makeQuestion({ question: 'Which letter is first?', answer: 'A', explanation: 'A is first.' }));
       onDone(1);
     });
     vi.mocked(submitAnswerAdvanced).mockImplementation(
@@ -466,14 +433,7 @@ describe('quiz store generation phase', () => {
   it('tracks phase changes as the backend emits progress events', async () => {
     vi.mocked(generateQuiz).mockImplementation(async (_params, onPhase, onChunk, onDone) => {
       onPhase('requesting_model');
-      onChunk({
-        id: 'q1',
-        question_type: 'single',
-        question: 'Q?',
-        options: ['A'],
-        answer: 'A',
-        explanation: '',
-      });
+      onChunk(makeQuestion({ question: 'Q?', options: ['A'], answer: 'A' }));
       onPhase('parsing_response');
       onDone(1);
     });
