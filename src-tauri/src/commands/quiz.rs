@@ -2,6 +2,7 @@ use crate::errors::AppError;
 use crate::models::diagnosis::*;
 use crate::models::quiz::*;
 use crate::services::{diagnosis_session_service, quiz_engine};
+use crate::utils::blocking::blocking_call;
 use diagnosis_session_service::SessionCleanupResult;
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -166,9 +167,8 @@ pub async fn generate_diagnosis_report(
 #[tauri::command]
 pub async fn cleanup_sessions(app: AppHandle) -> Result<SessionCleanupResult, AppError> {
     let data_dir = crate::services::storage::get_data_dir(&app)?;
-    tokio::task::spawn_blocking(move || {
+    blocking_call("Session cleanup", move || {
         diagnosis_session_service::cleanup_expired_sessions(&data_dir, 7)
     })
     .await
-    .map_err(|e| AppError::Internal(format!("Session cleanup task failed: {e}")))?
 }

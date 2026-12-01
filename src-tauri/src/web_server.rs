@@ -41,6 +41,7 @@ use crate::services::{
     config, diagnosis_session_service, doc_parser, fs_service, llm_run_store, llm_service,
     media_service, mistake_service, note_service, quiz_engine, storage,
 };
+use crate::utils::blocking::blocking_call;
 
 pub struct AppState {
     pub data_dir: PathBuf,
@@ -489,10 +490,10 @@ struct ListDirectoriesQuery {
 async fn list_directories_handler(
     Query(query): Query<ListDirectoriesQuery>,
 ) -> Result<Json<DirectoryListing>, AppError> {
-    let listing =
-        tokio::task::spawn_blocking(move || fs_service::list_directories(query.path.as_deref()))
-            .await
-            .map_err(|e| AppError::Internal(format!("Directory listing task failed: {e}")))??;
+    let listing = blocking_call("Directory listing", move || {
+        fs_service::list_directories(query.path.as_deref())
+    })
+    .await?;
     Ok(Json(listing))
 }
 
@@ -576,9 +577,8 @@ async fn get_settings_handler(
     State(state): State<Arc<AppState>>,
 ) -> Result<Json<serde_json::Value>, AppError> {
     let data_dir = state.data_dir.clone();
-    let settings = tokio::task::spawn_blocking(move || config::get_settings_path(&data_dir))
-        .await
-        .map_err(|e| AppError::Internal(format!("Get settings task failed: {e}")))??;
+    let settings =
+        blocking_call("Get settings", move || config::get_settings_path(&data_dir)).await?;
     let has_api_key = !settings.llm.api_key.trim().is_empty();
     let mut value = serde_json::to_value(&settings)
         .map_err(|e| AppError::Internal(format!("Serialize settings: {e}")))?;
@@ -592,13 +592,12 @@ async fn save_settings_handler(
     Json(settings): Json<Settings>,
 ) -> Result<Json<bool>, AppError> {
     let data_dir = state.data_dir.clone();
-    tokio::task::spawn_blocking(move || {
+    blocking_call("Save settings", move || {
         let mut incoming = settings;
         incoming.llm = fill_missing_api_key(&data_dir, incoming.llm)?;
         config::save_settings_path(&data_dir, &incoming)
     })
-    .await
-    .map_err(|e| AppError::Internal(format!("Save settings task failed: {e}")))??;
+    .await?;
     Ok(Json(true))
 }
 
@@ -718,7 +717,7 @@ async fn exploration_create_handler(
     Json(request): Json<CreateExplorationSessionRequest>,
 ) -> Result<Json<ExplorationSession>, AppError> {
     let data_dir = state.data_dir.clone();
-    let session = tokio::task::spawn_blocking(move || {
+    let session = blocking_call("Exploration create", move || {
         exploration_store::create_session(
             &data_dir,
             request.source_paths,
@@ -726,8 +725,7 @@ async fn exploration_create_handler(
             request.baseline,
         )
     })
-    .await
-    .map_err(|e| AppError::Internal(format!("Exploration create task failed: {e}")))??;
+    .await?;
     Ok(Json(session))
 }
 
@@ -735,9 +733,10 @@ async fn exploration_list_handler(
     State(state): State<Arc<AppState>>,
 ) -> Result<Json<Vec<ExplorationSessionSummary>>, AppError> {
     let data_dir = state.data_dir.clone();
-    let rows = tokio::task::spawn_blocking(move || exploration_store::list_sessions(&data_dir))
-        .await
-        .map_err(|e| AppError::Internal(format!("Exploration list task failed: {e}")))??;
+    let rows = blocking_call("Exploration list", move || {
+        exploration_store::list_sessions(&data_dir)
+    })
+    .await?;
     Ok(Json(rows))
 }
 
@@ -746,11 +745,10 @@ async fn exploration_get_handler(
     AxumPath(session_id): AxumPath<String>,
 ) -> Result<Json<ExplorationSession>, AppError> {
     let data_dir = state.data_dir.clone();
-    let session = tokio::task::spawn_blocking(move || {
+    let session = blocking_call("Exploration load", move || {
         exploration_store::load_session(&data_dir, &session_id)
     })
-    .await
-    .map_err(|e| AppError::Internal(format!("Exploration load task failed: {e}")))??;
+    .await?;
     Ok(Json(session))
 }
 
@@ -759,9 +757,10 @@ async fn exploration_delete_handler(
     AxumPath(session_id): AxumPath<String>,
 ) -> Result<Json<bool>, AppError> {
     let data_dir = state.data_dir.clone();
-    tokio::task::spawn_blocking(move || exploration_store::delete_session(&data_dir, &session_id))
-        .await
-        .map_err(|e| AppError::Internal(format!("Exploration delete task failed: {e}")))??;
+    blocking_call("Exploration delete", move || {
+        exploration_store::delete_session(&data_dir, &session_id)
+    })
+    .await?;
     Ok(Json(true))
 }
 
@@ -1001,9 +1000,8 @@ async fn backup_data_handler(
     State(state): State<Arc<AppState>>,
 ) -> Result<Json<storage::DataBackupResult>, AppError> {
     let data_dir = state.data_dir.clone();
-    let result = tokio::task::spawn_blocking(move || storage::backup_data_files_path(&data_dir))
-        .await
-        .map_err(|e| AppError::Internal(format!("Backup task failed: {e}")))??;
+    let result =
+        blocking_call("Backup", move || storage::backup_data_files_path(&data_dir)).await?;
     Ok(Json(result))
 }
 
@@ -1011,9 +1009,7 @@ async fn data_status_handler(
     State(state): State<Arc<AppState>>,
 ) -> Result<Json<storage::DataStatus>, AppError> {
     let data_dir = state.data_dir.clone();
-    let result = tokio::task::spawn_blocking(move || storage::data_status_path(&data_dir))
-        .await
-        .map_err(|e| AppError::Internal(format!("Data status task failed: {e}")))??;
+    let result = blocking_call("Data status", move || storage::data_status_path(&data_dir)).await?;
     Ok(Json(result))
 }
 
@@ -1021,10 +1017,10 @@ async fn restore_latest_backup_handler(
     State(state): State<Arc<AppState>>,
 ) -> Result<Json<storage::DataRestoreResult>, AppError> {
     let data_dir = state.data_dir.clone();
-    let result =
-        tokio::task::spawn_blocking(move || storage::restore_latest_backup_path(&data_dir))
-            .await
-            .map_err(|e| AppError::Internal(format!("Restore task failed: {e}")))??;
+    let result = blocking_call("Restore", move || {
+        storage::restore_latest_backup_path(&data_dir)
+    })
+    .await?;
     if let Ok(mut sessions) = state.diagnosis_sessions.lock() {
         sessions.clear();
     }
@@ -1040,10 +1036,10 @@ async fn load_mistakes_handler(
     Query(filter): Query<MistakeFilter>,
 ) -> Result<Json<Vec<MistakeEntry>>, AppError> {
     let data_dir = state.data_dir.clone();
-    let mistakes =
-        tokio::task::spawn_blocking(move || mistake_service::load_mistakes(&data_dir, &filter))
-            .await
-            .map_err(|e| AppError::Internal(format!("Load mistakes task failed: {e}")))??;
+    let mistakes = blocking_call("Load mistakes", move || {
+        mistake_service::load_mistakes(&data_dir, &filter)
+    })
+    .await?;
     Ok(Json(mistakes))
 }
 
@@ -1052,10 +1048,10 @@ async fn save_mistake_handler(
     Json(entry): Json<MistakeEntry>,
 ) -> Result<Json<MistakeEntry>, AppError> {
     let data_dir = state.data_dir.clone();
-    let saved =
-        tokio::task::spawn_blocking(move || mistake_service::save_mistake(&data_dir, entry))
-            .await
-            .map_err(|e| AppError::Internal(format!("Save mistake task failed: {e}")))??;
+    let saved = blocking_call("Save mistake", move || {
+        mistake_service::save_mistake(&data_dir, entry)
+    })
+    .await?;
     Ok(Json(saved))
 }
 
@@ -1070,11 +1066,10 @@ async fn mark_mistake_reviewed_handler(
     Json(request): Json<MarkMistakeReviewRequest>,
 ) -> Result<Json<bool>, AppError> {
     let data_dir = state.data_dir.clone();
-    tokio::task::spawn_blocking(move || {
+    blocking_call("Mark mistake reviewed", move || {
         mistake_service::mark_mistake_reviewed(&data_dir, &request.mistake_id, request.quality)
     })
-    .await
-    .map_err(|e| AppError::Internal(format!("Mark mistake reviewed task failed: {e}")))??;
+    .await?;
     Ok(Json(true))
 }
 
@@ -1399,11 +1394,10 @@ async fn cleanup_sessions_handler(
     State(state): State<Arc<AppState>>,
 ) -> Result<Json<diagnosis_session_service::SessionCleanupResult>, AppError> {
     let data_dir = state.data_dir.clone();
-    let result = tokio::task::spawn_blocking(move || {
+    let result = blocking_call("Session cleanup", move || {
         diagnosis_session_service::cleanup_expired_sessions(&data_dir, 7)
     })
-    .await
-    .map_err(|e| AppError::Internal(format!("Session cleanup task failed: {e}")))??;
+    .await?;
     Ok(Json(result))
 }
 
@@ -1419,11 +1413,10 @@ async fn save_media_handler(
     body: Bytes,
 ) -> Result<Json<media_service::MediaSaved>, AppError> {
     let data_dir = state.data_dir.clone();
-    let saved = tokio::task::spawn_blocking(move || {
+    let saved = blocking_call("Media save", move || {
         media_service::save_media_file(&data_dir, &query.kind, &query.file_name, &body)
     })
-    .await
-    .map_err(|e| AppError::Internal(format!("Media save task failed: {e}")))??;
+    .await?;
     Ok(Json(saved))
 }
 
@@ -1439,10 +1432,10 @@ async fn get_media_handler(
 ) -> Result<Response, AppError> {
     let data_dir = state.data_dir.clone();
     let name = query.name.clone();
-    let path =
-        tokio::task::spawn_blocking(move || media_service::media_path_by_name(&data_dir, &name))
-            .await
-            .map_err(|e| AppError::Internal(format!("Media lookup task failed: {e}")))??;
+    let path = blocking_call("Media lookup", move || {
+        media_service::media_path_by_name(&data_dir, &name)
+    })
+    .await?;
     let mut request = Request::builder()
         .uri("/")
         .body(Body::empty())

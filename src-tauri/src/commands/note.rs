@@ -3,6 +3,7 @@ use crate::models::note::{DirectoryListing, NoteContent, NoteTreeNode};
 use crate::services::fs_service;
 use crate::services::note_service;
 use crate::services::storage;
+use crate::utils::blocking::blocking_call;
 use tauri::AppHandle;
 
 #[tauri::command]
@@ -18,9 +19,10 @@ pub async fn select_folder(app: AppHandle) -> Result<Option<String>, AppError> {
 
 #[tauri::command]
 pub async fn list_directories(path: Option<String>) -> Result<DirectoryListing, AppError> {
-    tokio::task::spawn_blocking(move || fs_service::list_directories(path.as_deref()))
-        .await
-        .map_err(|e| AppError::Internal(format!("Directory listing task failed: {e}")))?
+    blocking_call("Directory listing", move || {
+        fs_service::list_directories(path.as_deref())
+    })
+    .await
 }
 
 #[tauri::command]

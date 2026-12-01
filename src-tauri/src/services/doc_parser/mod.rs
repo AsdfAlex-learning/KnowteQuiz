@@ -18,6 +18,7 @@ mod pdf;
 
 use crate::errors::AppError;
 use crate::models::doc_parse::{ConvertOutcome, DocumentFormat, DocumentStatus, ParsedDocument};
+use crate::utils::blocking::blocking_call;
 use std::path::{Path, PathBuf};
 
 /// Prefix used by parsers for image references inside Markdown. Replaced with
@@ -89,9 +90,10 @@ pub fn document_status(source: &Path) -> DocumentStatus {
 /// synchronous work that would otherwise stall the async runtime.
 pub async fn convert_document(source_path: &str) -> Result<ConvertOutcome, AppError> {
     let owned = source_path.to_string();
-    tokio::task::spawn_blocking(move || convert_document_blocking(&owned))
-        .await
-        .map_err(|e| AppError::Internal(format!("Document conversion task failed: {e}")))?
+    blocking_call("Document conversion", move || {
+        convert_document_blocking(&owned)
+    })
+    .await
 }
 
 fn convert_document_blocking(source_path: &str) -> Result<ConvertOutcome, AppError> {

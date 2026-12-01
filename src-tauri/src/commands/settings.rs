@@ -5,22 +5,22 @@ use crate::services::llm_service::ConnectionTestResult;
 use crate::services::llm_service::LlmCapabilities;
 use crate::services::storage::{DataBackupResult, DataRestoreResult, DataStatus};
 use crate::services::{config, llm_service, media_service, mistake_service, storage};
+use crate::utils::blocking::blocking_call;
 use tauri::{AppHandle, Manager};
 
 #[tauri::command]
 pub async fn get_settings(app: AppHandle) -> Result<Settings, AppError> {
     let data_dir = storage::get_data_dir(&app)?;
-    tokio::task::spawn_blocking(move || config::get_settings_path(&data_dir))
-        .await
-        .map_err(|e| AppError::Internal(format!("Get settings task failed: {e}")))?
+    blocking_call("Get settings", move || config::get_settings_path(&data_dir)).await
 }
 
 #[tauri::command]
 pub async fn save_settings(app: AppHandle, settings: Settings) -> Result<bool, AppError> {
     let data_dir = storage::get_data_dir(&app)?;
-    tokio::task::spawn_blocking(move || config::save_settings_path(&data_dir, &settings))
-        .await
-        .map_err(|e| AppError::Internal(format!("Save settings task failed: {e}")))??;
+    blocking_call("Save settings", move || {
+        config::save_settings_path(&data_dir, &settings)
+    })
+    .await?;
     Ok(true)
 }
 
@@ -75,26 +75,22 @@ pub async fn probe_llm(app: AppHandle) -> Result<LlmCapabilities, AppError> {
 #[tauri::command]
 pub async fn backup_data(app: AppHandle) -> Result<DataBackupResult, AppError> {
     let data_dir = storage::get_data_dir(&app)?;
-    tokio::task::spawn_blocking(move || storage::backup_data_files_path(&data_dir))
-        .await
-        .map_err(|e| AppError::Internal(format!("Backup task failed: {e}")))?
+    blocking_call("Backup", move || storage::backup_data_files_path(&data_dir)).await
 }
 
 #[tauri::command]
 pub async fn get_data_status(app: AppHandle) -> Result<DataStatus, AppError> {
     let data_dir = storage::get_data_dir(&app)?;
-    tokio::task::spawn_blocking(move || storage::data_status_path(&data_dir))
-        .await
-        .map_err(|e| AppError::Internal(format!("Data status task failed: {e}")))?
+    blocking_call("Data status", move || storage::data_status_path(&data_dir)).await
 }
 
 #[tauri::command]
 pub async fn restore_latest_backup(app: AppHandle) -> Result<DataRestoreResult, AppError> {
     let data_dir = storage::get_data_dir(&app)?;
-    let result =
-        tokio::task::spawn_blocking(move || storage::restore_latest_backup_path(&data_dir))
-            .await
-            .map_err(|e| AppError::Internal(format!("Restore task failed: {e}")))??;
+    let result = blocking_call("Restore", move || {
+        storage::restore_latest_backup_path(&data_dir)
+    })
+    .await?;
 
     // Drop sessions cached from the pre-restore snapshot so a late finish
     // cannot write stale data over the restored files.
@@ -109,9 +105,10 @@ pub async fn restore_latest_backup(app: AppHandle) -> Result<DataRestoreResult, 
 #[tauri::command]
 pub async fn save_mistake(app: AppHandle, entry: MistakeEntry) -> Result<MistakeEntry, AppError> {
     let data_dir = storage::get_data_dir(&app)?;
-    tokio::task::spawn_blocking(move || mistake_service::save_mistake(&data_dir, entry))
-        .await
-        .map_err(|e| AppError::Internal(format!("Save mistake task failed: {e}")))?
+    blocking_call("Save mistake", move || {
+        mistake_service::save_mistake(&data_dir, entry)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -121,9 +118,10 @@ pub async fn load_mistakes(
 ) -> Result<Vec<MistakeEntry>, AppError> {
     let data_dir = storage::get_data_dir(&app)?;
     let filter = filter.unwrap_or_default();
-    tokio::task::spawn_blocking(move || mistake_service::load_mistakes(&data_dir, &filter))
-        .await
-        .map_err(|e| AppError::Internal(format!("Load mistakes task failed: {e}")))?
+    blocking_call("Load mistakes", move || {
+        mistake_service::load_mistakes(&data_dir, &filter)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -133,11 +131,10 @@ pub async fn mark_mistake_reviewed(
     quality: u32,
 ) -> Result<bool, AppError> {
     let data_dir = storage::get_data_dir(&app)?;
-    tokio::task::spawn_blocking(move || {
+    blocking_call("Mark mistake reviewed", move || {
         mistake_service::mark_mistake_reviewed(&data_dir, &mistake_id, quality)
     })
-    .await
-    .map_err(|e| AppError::Internal(format!("Mark mistake reviewed task failed: {e}")))??;
+    .await?;
     Ok(true)
 }
 
@@ -193,11 +190,10 @@ pub async fn save_media_file(
         }
     };
 
-    tokio::task::spawn_blocking(move || {
+    blocking_call("Media save", move || {
         media_service::save_media_file(&data_dir, &kind, &file_name, &bytes)
     })
     .await
-    .map_err(|e| AppError::Internal(format!("Media save task failed: {e}")))?
 }
 
 fn header_value(headers: &tauri::http::HeaderMap, name: &str) -> String {
