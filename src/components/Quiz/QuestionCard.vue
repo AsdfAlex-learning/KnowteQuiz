@@ -19,12 +19,12 @@
     </span>
 
     <!-- Question text -->
-    <h2 class="text-sm font-medium text-[var(--text-primary)] leading-relaxed">
+    <h2 class="text-sm font-medium text-[var(--text-primary)] leading-relaxed" data-testid="question-text">
       <MarkdownContent :content="question.question" />
     </h2>
 
     <!-- Options (for choice questions) -->
-    <div v-if="question.options.length > 0" class="space-y-2">
+    <div v-if="question.options.length > 0" class="space-y-2" data-testid="question-options">
       <OptionCard
         v-for="(opt, i) in question.options"
         :key="i"
@@ -32,6 +32,7 @@
         :text="optionText(opt)"
         :state="getOptionState(i)"
         :disabled="submitted"
+        :data-testid="'option-' + i"
         @select="$emit('selectOption', i)"
       />
     </div>

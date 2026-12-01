@@ -77,6 +77,7 @@
           : 'bg-[var(--accent-purple)] text-[var(--bg-base)] hover:bg-[var(--accent-lavender)]'
       "
       :disabled="quizStore.isGenerating || !notePath || !llmConfigured"
+      data-testid="generate-quiz"
       @click="handleGenerate"
     >
       {{ generatingLabel }}

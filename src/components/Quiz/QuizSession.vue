@@ -52,6 +52,7 @@
               : 'bg-[var(--bg-active)] text-[var(--text-muted)] cursor-not-allowed'
           "
           :disabled="!canSubmit"
+          data-testid="submit-answer"
           @click="handleSubmit"
         >
           {{ mode === 'advanced' ? t('quiz.submit_diagnosis') : t('quiz.submit') }}
@@ -69,6 +70,7 @@
 
           <button
             class="w-full py-2.5 rounded-md text-sm font-semibold bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-active)] transition-colors"
+            data-testid="next-question"
             @click="handleNext"
           >
             {{ quizStore.isLastQuestion ? t('quiz.result') : t('quiz.next') }}
@@ -140,6 +142,7 @@
     <!-- Result state -->
     <div v-else-if="quizStore.showResults" class="flex-1 overflow-y-auto p-4">
       <QuizResult
+        data-testid="quiz-result"
         :mode="mode"
         :reasoning="reasoning"
         :diagnosis-report="quizStore.diagnosisReport"

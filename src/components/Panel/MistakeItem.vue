@@ -2,6 +2,7 @@
   <button
     class="w-full text-left px-3 py-2.5 rounded-lg transition-colors card-hover group"
     :class="active ? 'bg-[var(--bg-active)]/60' : 'hover:bg-[var(--bg-elevated)]'"
+    data-testid="mistake-item"
     @click="$emit('select', mistake.id)"
   >
     <div class="flex items-start justify-between gap-2">

@@ -99,6 +99,7 @@
           ref="articleRef"
           v-mermaid
           class="markdown-body max-w-none"
+          data-testid="note-content"
           v-html="renderedHtml"
         />
 

@@ -107,7 +107,7 @@
 
     <div class="space-y-2">
       <div class="flex items-center gap-2">
-        <span class="text-xs text-[var(--text-muted)]">{{
+        <span class="text-xs text-[var(--text-muted)]" data-testid="review-count">{{
           t('error_book.review_count', { count: mistake.review_count })
         }}</span>
         <span v-if="mistake.next_review_date" class="text-[11px] text-[var(--text-faint)]">
@@ -123,6 +123,7 @@
               : 'border-red-500/30 text-red-400 hover:bg-red-500/10'
           "
           :disabled="isReviewing"
+          data-testid="rate-0"
           @click="handleRate(0)"
         >
           {{ t('mistakes.again') }}
@@ -135,6 +136,7 @@
               : 'border-orange-500/30 text-orange-400 hover:bg-orange-500/10'
           "
           :disabled="isReviewing"
+          data-testid="rate-1"
           @click="handleRate(1)"
         >
           {{ t('mistakes.hard') }}
@@ -147,6 +149,7 @@
               : 'border-green-500/30 text-green-400 hover:bg-green-500/10'
           "
           :disabled="isReviewing"
+          data-testid="rate-2"
           @click="handleRate(2)"
         >
           {{ t('mistakes.good') }}
@@ -159,6 +162,7 @@
               : 'border-blue-500/30 text-blue-400 hover:bg-blue-500/10'
           "
           :disabled="isReviewing"
+          data-testid="rate-3"
           @click="handleRate(3)"
         >
           {{ t('mistakes.easy') }}

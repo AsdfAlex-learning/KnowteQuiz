@@ -9,6 +9,9 @@ dist/
 .vite-temp/
 .vue-global-types/
 coverage/
+playwright-report/
+test-results/
+blob-report/
 
 # Rust / Tauri
 src-tauri/target/

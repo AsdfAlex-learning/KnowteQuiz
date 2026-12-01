@@ -41,6 +41,13 @@ export default tseslint.config(
     },
   },
   {
+    // E2E specs, the Playwright config and the stub LLM server run in Node.
+    files: ['e2e/**/*.{ts,mjs}', 'playwright.config.ts'],
+    languageOptions: {
+      globals: { ...globals.node },
+    },
+  },
+  {
     files: ['*.cjs'],
     languageOptions: {
       globals: { ...globals.node },

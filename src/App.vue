@@ -1,5 +1,8 @@
 <template>
-  <div class="h-screen w-screen flex flex-col text-[var(--text-primary)] overflow-hidden bg-transparent">
+  <div
+    class="h-screen w-screen flex flex-col text-[var(--text-primary)] overflow-hidden bg-transparent"
+    data-testid="app-shell"
+  >
     <div
       v-if="settingsStore.error && !settingsStore.loaded"
       class="relative z-20 flex flex-wrap items-center justify-center gap-2 bg-[var(--color-error)]/15 px-3 py-1.5 text-xs text-[var(--color-error)]"
@@ -27,6 +30,7 @@
           class="flex-shrink-0 overflow-auto bg-[var(--bg-sidebar)] border-r border-[var(--border-default)]"
           :style="{ width: layoutStore.explorerWidth + 'px' }"
           data-glass-panel="sidebar"
+          data-testid="explorer-panel"
         >
           <FileTree />
         </aside>
@@ -41,6 +45,7 @@
           ref="readerMain"
           class="flex-1 min-w-[300px] overflow-auto bg-[var(--bg-base)]"
           data-glass-panel="content"
+          data-testid="reader-panel"
           @scroll="onReaderScroll"
         >
           <ExplorationShell v-if="layoutStore.viewMode === 'exploration'" />
@@ -60,6 +65,7 @@
           class="flex-shrink-0 overflow-auto bg-[var(--bg-sidebar)] border-l border-[var(--border-default)]"
           :style="{ width: layoutStore.readerWidth + 'px' }"
           data-glass-panel="sidebar"
+          data-testid="right-panel"
         >
           <ExplorationPanel v-if="layoutStore.viewMode === 'exploration'" />
           <PanelContainer v-else />

@@ -9,6 +9,7 @@
           ? 'text-[var(--accent-purple)]'
           : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
       "
+      :data-testid="'tab-' + tab.key"
       @click="$emit('update:modelValue', tab.key)"
     >
       {{ tab.label }}

@@ -8,6 +8,8 @@
         :style="{ paddingLeft: depth * 12 + 8 + 'px' }"
         :title="node.name"
         :aria-expanded="isExpanded"
+        :data-path="node.path"
+        data-testid="folder-item"
         @click="explorerStore.toggleDir(node.path)"
       >
         <!-- Chevron -->
@@ -50,6 +52,8 @@
       :title="isDisabled || isDocument ? t('sidebar.document_hint', { name: node.name }) : node.name"
       :disabled="isDisabled"
       :aria-pressed="isExploration && !isDocument ? isChecked : undefined"
+      :data-path="node.path"
+      data-testid="note-item"
       @click="handleClick"
     >
       <!-- Exploration checkbox -->

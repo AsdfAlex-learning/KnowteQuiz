@@ -2,7 +2,9 @@
   <div class="space-y-5">
     <!-- Score display -->
     <div class="text-center py-4">
-      <div class="text-4xl font-bold" :class="scoreColor">{{ correctCount }} / {{ total }}</div>
+      <div class="text-4xl font-bold" :class="scoreColor" data-testid="quiz-score">
+        {{ correctCount }} / {{ total }}
+      </div>
       <p class="text-xs text-[var(--text-muted)] mt-1">{{ t('quiz.score') }}: {{ Math.round(scorePercent) }}%</p>
     </div>
 
@@ -46,6 +48,7 @@
           v-if="!isCorrect(q) && !mistakeStore.isSaved(q.id)"
           class="text-[11px] text-[var(--accent-purple)] hover:text-[var(--accent-lavender)] transition-colors disabled:cursor-wait disabled:text-[var(--text-muted)]"
           :disabled="mistakeStore.isSaving(q.id)"
+          data-testid="save-mistake"
           @click="handleSaveMistake(q)"
         >
           {{ mistakeStore.isSaving(q.id) ? '...' : t('quiz.save_mistake') }}

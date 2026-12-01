@@ -63,7 +63,7 @@
     </div>
 
     <!-- File tree -->
-    <div class="flex-1 overflow-y-auto px-1 py-1">
+    <div class="flex-1 overflow-y-auto px-1 py-1" data-testid="file-tree">
       <template v-if="explorerStore.tree.length > 0">
         <FileTreeItem v-for="node in explorerStore.tree" :key="node.path" :node="node" :depth="0" />
       </template>
