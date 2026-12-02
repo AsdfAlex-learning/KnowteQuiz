@@ -2,6 +2,10 @@
 name = "knowtequiz"
 version = "1.0.0"
 edition = "2021"
+description = "Local-first Markdown quiz app with AI-powered blind-spot diagnosis"
+license = "MIT"
+repository = "https://github.com/AsdfAlex-learning/KnowteQuiz"
+homepage = "https://github.com/AsdfAlex-learning/KnowteQuiz#readme"
 
 [lib]
 name = "knowtequiz_lib"

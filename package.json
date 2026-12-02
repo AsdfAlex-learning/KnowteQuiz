@@ -2,6 +2,16 @@
   "name": "knowtequiz",
   "private": true,
   "version": "1.0.0",
+  "description": "Local-first Markdown quiz app with AI-powered blind-spot diagnosis",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AsdfAlex-learning/KnowteQuiz.git"
+  },
+  "homepage": "https://github.com/AsdfAlex-learning/KnowteQuiz#readme",
+  "bugs": {
+    "url": "https://github.com/AsdfAlex-learning/KnowteQuiz/issues"
+  },
   "type": "module",
   "engines": {
     "node": ">=20"

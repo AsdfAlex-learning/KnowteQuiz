@@ -1,48 +1,64 @@
-# KnowteQuiz Release Checklist
+# Release Checklist
 
-Use this list before tagging and publishing a release.
+Maintainer checklist for cutting a public release.
 
-## Pre-release Checks
+## Pre-release
 
-- [ ] All CI checks pass (frontend type-check, unit tests, Rust tests, clippy, smoke test)
-- [ ] `npm run build` succeeds with no errors
-- [ ] `cargo build --release` succeeds in `src-tauri/`
-- [ ] `npm run format:check` passes (no unformatted files)
-- [ ] Version bump in `src-tauri/Cargo.toml` and `package.json`
-- [ ] Update `CHANGELOG.md` (if maintained)
+- [ ] `main` is clean and CI is green (frontend, backend, smoke, E2E)
+- [ ] `npm run lint` and `npm run format:check` pass
+- [ ] `npx vue-tsc --noEmit` passes
+- [ ] `npm test` passes
+- [ ] `cd src-tauri && cargo fmt --all -- --check` passes
+- [ ] `cd src-tauri && cargo clippy --all-targets -- -D warnings` passes
+- [ ] `cd src-tauri && cargo test` passes
+- [ ] `npm run test:e2e` passes (after `npx playwright install chromium`)
+- [ ] `CHANGELOG.md` has an entry for the version
+- [ ] Version is identical in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`
+- [ ] Manual smoke test below was run for the OS(es) in scope
 
-## Manual Smoke Tests (Windows)
+## Cut the release
 
-- [ ] **Launch**: App starts and renders the three-column layout
-- [ ] **Folder**: Browse and select a notes folder — file tree populates
-- [ ] **Reading**: Click a markdown file — content renders with syntax highlighting and KaTeX
-- [ ] **Search**: Ctrl+F in reader — search bar appears and finds text
-- [ ] **TOC**: Click ☰ button — outline sidebar shows headings
-- [ ] **LLM Connection**: Settings → Test Connection → shows connected
-- [ ] **Probe**: Settings → Probe LLM → shows model info and capabilities
-- [ ] **Quiz Basic**: Select a note → Start Quiz → questions appear and can be answered
-- [ ] **Quiz Advanced**: Start quiz in advanced mode → submit reasoning → diagnosis flows
-- [ ] **Mistakes**: Answer wrong → mistake appears in Error Book
-- [ ] **Mistake Search**: Error Book → search by question text
-- [ ] **Mistake Filter**: Filter by mode (Basic/Advanced), by note, by blind-spot tag
-- [ ] **Mistake Review**: Mark a mistake as reviewed → review count increments
-- [ ] **Mistake Export**: Error Book → JSON/MD export buttons work
-- [ ] **Backup**: Settings → Backup Data Now → shows success
-- [ ] **Restore**: Settings → Restore Latest Backup → confirm dialog → shows success
-- [ ] **Open Folder**: Settings → Open Folder → file explorer opens
-- [ ] **Session Cleanup**: Settings → Clean Up Old Sessions → shows result
-- [ ] **Layout Persist**: Resize columns, close and reopen → widths restored
-- [ ] **Settings Persist**: Change a setting, restart app → setting retained
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
 
-## Web Mode (Optional)
+The `Release` workflow (`.github/workflows/release.yml`) builds macOS
+(universal), Linux and Windows bundles and uploads them to a **draft** GitHub
+Release. The tag must match `package.json` or the workflow fails.
 
-- [ ] `node start.cjs --web` starts and serves on localhost:14200
-- [ ] All API endpoints respond (settings, notes, mistakes, status)
-- [ ] Quiz generation via web mode works (requires LLM)
-- [ ] Settings write → restart → verify persistence
+- [ ] Draft release contains `.dmg`, `.AppImage`/`.deb`, `.msi`/`.exe` (or the
+      formats enabled in `src-tauri/tauri.conf.json`)
+- [ ] macOS build is notarized when `APPLE_*` secrets are configured
+      (`spctl -a -vvv -t install KnowteQuiz.app`); otherwise the release notes
+      say the build is unsigned
+- [ ] Windows artifacts are signed if a certificate is configured; otherwise
+      note the SmartScreen warning in the release notes
+- [ ] Release notes link to `CHANGELOG.md`
+
+## Manual smoke test (desktop)
+
+- [ ] Launch the app; three-pane layout renders
+- [ ] Pick a notes folder; the tree populates
+- [ ] Open a Markdown note; headings, code blocks and Mermaid render
+- [ ] `Ctrl+F` search finds text; TOC opens and jumps
+- [ ] Basic quiz: generate → answer → explanation → result
+- [ ] Advanced quiz: reasoning → diagnosis follow-up → report → save mistake
+- [ ] Error book: review rating updates the count and next-review date
+- [ ] Export mistakes as JSON and Markdown
+- [ ] Backup now, then restore the latest backup
+- [ ] Settings persist across a restart (language, theme, layout)
+- [ ] Convert an HTML/DOCX document and open the converted note
+
+## Web mode
+
+- [ ] `npm run web` (or `node start.cjs --web`) serves on `http://localhost:14200`
+- [ ] `/api/data/status` and `/api/settings` respond
+- [ ] Quiz generation works against the configured LLM endpoint
+- [ ] Settings written in the browser persist after a server restart
 
 ## Post-release
 
-- [ ] Create GitHub release with changelog
-- [ ] Tag the release (`git tag vX.Y.Z`)
-- [ ] Verify release assets are attached (if using Tauri bundler)
+- [ ] Publish the draft release on GitHub
+- [ ] Verify the release page and asset links
+- [ ] Announce the release (if applicable)

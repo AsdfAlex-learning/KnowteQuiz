@@ -5,8 +5,7 @@
 > **以实际代码与最新文档为准**：
 > - `README.md` / `README.zh-CN.md` — 当前功能与用法
 > - `CONTRIBUTING.md` / `CONTEXT.md` — 开发与术语上下文
-> - `docs/project-review-2026-10.md` + `docs/review-2026-10-09.md` — 近期审查与修复
-> - `docs/optimization-plan.md` — 进度追踪
+> - 历史审查、修复与优化记录见 git 提交历史（`docs/` 只保留长期文档）
 >
 > 当前实际：53 前端测试文件 / 321 用例 + 210 Rust 测试；`doc_parser`（纯 Rust，PDF/DOCX/PPTX/HTML→Markdown）**已实现**，`ocr_engine.rs`（扫描件升级项）未实现；无 `views/`、无 `tailwind.config.js`。
 
@@ -653,7 +652,7 @@
 
 ### 5.6 探索性学习模式（V1.2，已完成）
 
-**定位**：与「阅读 + 出题」并列的第二种学习方式。选中若干 Markdown 笔记后，由 LLM 跨文档重组出一条由浅入深的知识脉络，再以苏格拉底式提问逐点带学；白板按轮次版本化，学习史可导出、导入与回放。完整设计见 `docs/exploration-mode-plan.md`。
+**定位**：与「阅读 + 出题」并列的第二种学习方式。选中若干 Markdown 笔记后，由 LLM 跨文档重组出一条由浅入深的知识脉络，再以苏格拉底式提问逐点带学；白板按轮次版本化，学习史可导出、导入与回放（设计稿见 git 历史）。
 
 **入口与布局**：`Explorer` 底部模式按钮；`settings.ui.last_mode` 持久化。探索模式下左栏复用 `Explorer`（多选复选框 + 全选/清除），中栏换成 `ExplorationShell` / `ExplorationChat`，右栏换成 `ExplorationPanel`（状态 + 白板）。列宽与折叠复用既有布局，`TitleBar` 不变。
 
@@ -1046,4 +1045,4 @@ KnowteQuiz/
 
 *文档版本：v1.2.0*
 *最后更新：2026-10-23*
-*决策状态：V1.0 + V1.1 + 探索性学习全部完成，详见 `docs/optimization-plan.md` 与 `docs/exploration-mode-plan.md`*
+*决策状态：V1.0 + V1.1 + 探索性学习全部完成（实现细节见 git 提交历史）*

@@ -6,7 +6,7 @@ Thank you for your interest in contributing! This guide will help you get starte
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) v18+
+- [Node.js](https://nodejs.org/) v20+
 - [Rust](https://rustup.rs/) (Cargo)
 - Git
 
@@ -35,8 +35,11 @@ npm run build           # Build frontend
 | Type-check | `npx vue-tsc --noEmit` |
 | Frontend tests | `npm run test:unit` |
 | Rust tests | `cd src-tauri && cargo test` |
-| Rust lint | `cd src-tauri && cargo clippy -- -D warnings` |
+| Rust lint | `cd src-tauri && cargo clippy --all-targets -- -D warnings` |
 | Format code | `npm run format` |
+| Format check | `npm run format:check` |
+| Browser E2E | `npx playwright install chromium && npm run test:e2e` |
+| All local gates | `./scripts/omp-verify.sh --rust` |
 
 ## Code Style
 
@@ -91,10 +94,12 @@ Common types: `feat`, `fix`, `docs`, `test`, `chore`, `refactor`, `style`, `ci`
 1. **Fork** the repository and create a feature branch from `main`.
 2. **Make changes** with tests and ensure all checks pass:
    ```bash
+   npm run lint                  # ESLint
+   npm run format:check          # Prettier
    npx vue-tsc --noEmit          # Type-check
    npm run test:unit             # Frontend tests
    cd src-tauri && cargo test    # Rust tests
-   cd src-tauri && cargo clippy -- -D warnings  # Lint
+   cd src-tauri && cargo clippy --all-targets -- -D warnings  # Lint
    ```
 3. **Commit** with conventional commit messages.
 4. **Push** and open a Pull Request against `main`.

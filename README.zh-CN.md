@@ -29,6 +29,16 @@
 
 ## 快速开始
 
+### 安装（预构建包）
+
+从 [Releases](https://github.com/AsdfAlex-learning/KnowteQuiz/releases) 下载对应系统的安装包。
+
+- macOS 是否签名/公证以 Release 说明为准；未签名的构建首次打开需在 **系统设置 → 隐私与安全性** 中放行。
+- 目前没有自动更新：升级请安装新版本。
+- Windows 产物未签名时会触发 SmartScreen 提示。
+
+从源码构建见下文。
+
 ### 前置要求
 
 - [Node.js](https://nodejs.org/) (v20+)
@@ -182,7 +192,7 @@ KnowteQuiz 支持任意 **OpenAI 兼容** API 端点。
 
 ## 测试
 
-项目包含 **233 个 Rust 单元测试**和 **338 个前端测试**（55 个测试文件），覆盖：
+项目包含 **235 个 Rust 单元测试**、**340 个前端测试**（56 个测试文件），以及一套 Web 模式 Playwright 端到端测试，覆盖：
 
 - 原子 JSON 写入与备份恢复
 - Quiz JSON 解析与校验
@@ -201,6 +211,7 @@ KnowteQuiz 支持任意 **OpenAI 兼容** API 端点。
 cd src-tauri && cargo test     # Rust 测试
 npm run test:unit              # 前端测试
 npm run test:coverage          # 前端覆盖率报告
+npx playwright install chromium && npm run test:e2e   # 浏览器 E2E（Web 模式）
 ```
 
 ---

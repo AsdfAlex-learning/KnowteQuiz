@@ -30,6 +30,18 @@
 
 ## Quick Start
 
+### Install (prebuilt)
+
+Download the installer or archive for your OS from the
+[latest release](https://github.com/AsdfAlex-learning/KnowteQuiz/releases).
+
+- macOS builds are signed/notarized only when the release notes say so; if not,
+  allow the app in **System Settings → Privacy & Security** on first launch.
+- There is no auto-updater yet: install a newer release to upgrade.
+- Release artifacts are unsigned on Windows unless noted; SmartScreen may warn.
+
+To build from source, continue below.
+
 ### Prerequisites
 
 - [Node.js](https://nodejs.org/) (v20+)
@@ -183,7 +195,7 @@ Use **Test Connection** in Settings to verify your endpoint is reachable, and **
 
 ## Testing
 
-The project includes **233 Rust unit tests** and **338 frontend tests** (55 files) covering:
+The project includes **235 Rust unit tests** and **340 frontend tests** (56 files), plus a Playwright end-to-end suite for web mode, covering:
 
 - Atomic JSON writes and backup recovery
 - Quiz JSON parsing and validation
@@ -203,6 +215,7 @@ The project includes **233 Rust unit tests** and **338 frontend tests** (55 file
 cd src-tauri && cargo test     # Rust tests
 npm run test:unit              # Frontend tests
 npm run test:coverage          # Frontend coverage report
+npx playwright install chromium && npm run test:e2e   # Browser E2E (web mode)
 ```
 
 ---

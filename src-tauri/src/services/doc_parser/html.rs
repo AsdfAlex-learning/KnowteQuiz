@@ -108,7 +108,8 @@ fn document_to_lines(raw: &str) -> String {
                 if matches!(
                     name.as_str(),
                     "p" | "div" | "section" | "article" | "li" | "tr" | "blockquote" | "table"
-                ) {
+                ) || heading_level(&name).is_some()
+                {
                     break_paragraph(&mut out);
                 }
                 continue;
@@ -126,6 +127,7 @@ fn document_to_lines(raw: &str) -> String {
                 continue;
             }
             if let Some(level) = heading_level(element) {
+                break_paragraph(&mut out);
                 out.push_str(&"#".repeat(level));
                 out.push(' ');
                 continue;
@@ -269,9 +271,16 @@ mod tests {
         );
 
         assert_eq!(doc.title.as_deref(), Some("Rust 课程"));
-        assert!(doc.markdown.contains("# 所有权"), "got: {}", doc.markdown);
-        assert!(doc.markdown.contains("Rust 没有垃圾回收。"));
-        assert!(doc.markdown.contains("## 借用"), "got: {}", doc.markdown);
+        assert!(
+            doc.markdown.starts_with("# 所有权\n\nRust 没有垃圾回收。"),
+            "heading and paragraph must stay on separate blocks, got: {}",
+            doc.markdown
+        );
+        assert!(
+            doc.markdown.contains("\n\n## 借用\n\n借用不同时可变。"),
+            "got: {}",
+            doc.markdown
+        );
     }
 
     #[test]
