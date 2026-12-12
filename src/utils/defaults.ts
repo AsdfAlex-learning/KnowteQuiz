@@ -49,9 +49,9 @@ export function defaultSettings(): Settings {
       default_baseline: 50,
     },
     theme_config: {
-      preset: 'vscode-dark-plus',
-      background_color: '#1e1e1e',
-      accent_color: '#007acc',
+      preset: 'blue',
+      background_color: '',
+      accent_color: '#007aff',
       background_image: null,
       glassmorphism: {
         enabled: false,

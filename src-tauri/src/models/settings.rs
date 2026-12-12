@@ -153,8 +153,9 @@ fn default_overlay_opacity() -> u32 {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ThemeConfig {
-    /// VS Code-style preset id. Missing on settings written before presets
-    /// existed, in which case the frontend keeps the manual colours (`custom`).
+    /// Accent preset id (Apple system colour). Missing on settings written
+    /// before presets existed, in which case the frontend derives the accent
+    /// from `accent_color` (`custom`).
     #[serde(default)]
     pub preset: String,
     #[serde(default = "default_bg_color")]
@@ -192,7 +193,7 @@ impl Default for ThemeConfig {
 }
 
 fn default_theme_preset() -> String {
-    "vscode-dark-plus".to_string()
+    "blue".to_string()
 }
 
 fn default_video_playing() -> bool {
@@ -204,11 +205,13 @@ fn default_video_time() -> f64 {
 }
 
 fn default_bg_color() -> String {
-    "#1e1e1e".to_string()
+    // Empty = follow the system background; a value only acts as the
+    // wallpaper backdrop.
+    String::new()
 }
 
 fn default_accent_color() -> String {
-    "#007acc".to_string()
+    "#007aff".to_string()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

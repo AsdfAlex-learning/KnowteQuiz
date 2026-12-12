@@ -2,21 +2,24 @@
   <div class="h-full flex flex-col">
     <div
       v-if="quizStore.hasSession && quizStore.error"
-      class="mx-4 mt-4 rounded-md border border-[var(--color-error)]/40 bg-[var(--color-error)]/10 p-3"
+      class="mx-4 mt-4 rounded-[var(--radius-md)] bg-[var(--tint-error)] p-3"
     >
-      <p class="text-xs font-medium text-[var(--color-error)]">{{ t('common.error') }}</p>
-      <p class="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+      <p class="t-caption-1 font-semibold text-[var(--color-error)]">{{ t('common.error') }}</p>
+      <p class="mt-1 t-caption-1 leading-relaxed text-[var(--label-2)]">
         {{ quizStore.error }}
       </p>
     </div>
 
     <!-- Generating state -->
     <div v-if="quizStore.isGenerating" class="flex-1 flex flex-col items-center justify-center gap-3 p-4">
-      <div class="w-8 h-8 border-2 border-[var(--border-focus)] border-t-transparent rounded-full animate-spin" />
-      <p class="text-sm text-[var(--text-muted)]">{{ generatingLabel }}</p>
-      <p class="text-xs text-[var(--text-faint)]">
+      <div class="w-7 h-7 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
+      <p class="t-footnote text-[var(--label-2)]">{{ generatingLabel }}</p>
+      <p class="t-caption-1 text-[var(--label-3)]">
         {{ t('quiz.loaded_count', { count: quizStore.questions.length }) }}
       </p>
+      <button class="btn btn--plain" data-testid="cancel-generate" @click="quizStore.reset()">
+        {{ t('common.cancel') }}
+      </button>
     </div>
 
     <!-- Answering state -->
@@ -45,12 +48,7 @@
       <div class="pt-2 space-y-2">
         <button
           v-if="!submitted"
-          class="w-full py-2.5 rounded-md text-sm font-semibold transition-colors btn-press"
-          :class="
-            canSubmit
-              ? 'bg-[var(--accent-purple)] text-[var(--bg-base)] hover:bg-[var(--accent-lavender)]'
-              : 'bg-[var(--bg-active)] text-[var(--text-muted)] cursor-not-allowed'
-          "
+          class="btn btn--prominent btn--block"
           :disabled="!canSubmit"
           data-testid="submit-answer"
           @click="handleSubmit"
@@ -60,19 +58,15 @@
 
         <template v-else>
           <!-- Explanation after submit -->
-          <div v-if="currentQuestion.explanation" class="bg-[var(--bg-base)] rounded-lg p-3">
-            <p class="text-xs text-[var(--text-muted)] mb-1">{{ t('quiz.explanation') }}</p>
+          <div v-if="currentQuestion.explanation" class="bg-[var(--fill-2)] rounded-[var(--radius-lg)] p-3">
+            <p class="t-caption-1 text-[var(--label-2)] mb-1">{{ t('quiz.explanation') }}</p>
             <MarkdownContent
-              class="text-sm text-[var(--text-secondary)] leading-relaxed"
+              class="t-footnote text-[var(--label)] leading-relaxed"
               :content="currentQuestion.explanation"
             />
           </div>
 
-          <button
-            class="w-full py-2.5 rounded-md text-sm font-semibold bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-active)] transition-colors"
-            data-testid="next-question"
-            @click="handleNext"
-          >
+          <button class="btn btn--prominent btn--block" data-testid="next-question" @click="handleNext">
             {{ quizStore.isLastQuestion ? t('quiz.result') : t('quiz.next') }}
           </button>
         </template>
@@ -81,14 +75,16 @@
 
     <!-- Diagnosing state (advanced mode) -->
     <div v-else-if="quizStore.quizState === 'diagnosing'" class="flex-1 flex flex-col overflow-y-auto p-4 space-y-4">
-      <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--accent-purple)]">
+      <h3 class="t-caption-1 font-semibold text-[var(--label-2)]">
         {{ t('quiz.diagnosis') }}
       </h3>
       <DiagnosisChat
         :messages="quizStore.diagnosisMessages"
         :active="true"
         :completed="false"
-        :submitting="diagnosisSubmitting"
+        :finishable="!!quizStore.sessionId"
+        :submitting="diagnosisBusy"
+        :end-disabled="endDiagnosisDisabled"
         :phase="quizStore.diagnosisPhase"
         @send-reply="handleDiagnosisReply"
         @end-diagnosis="handleEndDiagnosis"
@@ -108,7 +104,7 @@
 
       <div class="space-y-2 pt-2">
         <button
-          class="w-full py-2.5 rounded-md text-sm font-semibold bg-[var(--accent-purple)] text-[var(--bg-base)] hover:bg-[var(--accent-lavender)] transition-colors disabled:cursor-wait disabled:bg-[var(--bg-active)] disabled:text-[var(--text-muted)]"
+          class="btn btn--tinted btn--block"
           :disabled="
             currentQuestion
               ? mistakeStore.isSaving(currentQuestion.id) || mistakeStore.isSaved(currentQuestion.id)
@@ -126,14 +122,11 @@
         </button>
         <p
           v-if="currentQuestion && mistakeStore.errorFor(currentQuestion.id)"
-          class="text-xs text-[var(--color-error)]"
+          class="t-caption-1 text-[var(--color-error)]"
         >
           {{ mistakeStore.errorFor(currentQuestion.id) }}
         </p>
-        <button
-          class="w-full py-2.5 rounded-md text-sm font-medium bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-active)] transition-colors"
-          @click="handleNextAfterReport"
-        >
+        <button class="btn btn--prominent btn--block" @click="handleNextAfterReport">
           {{ quizStore.isLastQuestion ? t('quiz.result') : t('quiz.next') }}
         </button>
       </div>
@@ -153,7 +146,7 @@
 
     <!-- Idle state -->
     <div v-else class="flex-1 flex items-center justify-center p-4">
-      <p class="text-sm text-[var(--text-faint)]">{{ t('reader.no_content') }}</p>
+      <p class="t-footnote text-[var(--label-3)]">{{ t('reader.no_content') }}</p>
     </div>
   </div>
 </template>
@@ -193,9 +186,15 @@ const selectedOptions = ref<number[]>([]);
 const shortAnswer = ref('');
 const reasoning = ref('');
 const submitted = ref(false);
-const diagnosisSubmitting = ref(false);
 
 const currentQuestion = computed(() => quizStore.currentQuestion);
+
+const diagnosisBusy = computed(() => quizStore.diagnosisStreaming || quizStore.reporting);
+
+// Skipping stays open while the first round streams (there is no session to
+// summarise yet); ending an established diagnosis has to wait for the turn the
+// backend is already running.
+const endDiagnosisDisabled = computed(() => !!quizStore.sessionId && diagnosisBusy.value);
 
 // Mirrors QuizGenerator's label, but QuizSession is what is rendered while the
 // quiz is generating (QuizGenerator is unmounted at that point).
@@ -272,15 +271,15 @@ async function startDiagnosis(answer: string) {
 }
 
 async function handleDiagnosisReply(text: string) {
-  diagnosisSubmitting.value = true;
-  try {
-    await quizStore.continueDiagnosis(text);
-  } finally {
-    diagnosisSubmitting.value = false;
-  }
+  await quizStore.continueDiagnosis(text);
 }
 
 async function handleEndDiagnosis() {
+  // Without a session there is nothing to summarise, so ending can only skip.
+  if (!quizStore.sessionId) {
+    quizStore.cancelDiagnosis();
+    return;
+  }
   await quizStore.finishDiagnosis();
 }
 

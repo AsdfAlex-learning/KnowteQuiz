@@ -1,9 +1,9 @@
 <template>
   <div class="flex flex-col items-center justify-center h-full text-center px-8">
     <!-- Decorative icon -->
-    <div class="w-20 h-20 rounded-2xl bg-[var(--accent-purple)]/10 flex items-center justify-center mb-6">
+    <div class="w-20 h-20 rounded-[18px] bg-[var(--accent-soft)] flex items-center justify-center mb-6">
       <svg
-        class="w-10 h-10 text-[var(--accent-purple)]"
+        class="w-10 h-10 text-[var(--accent-text)]"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -14,16 +14,13 @@
       </svg>
     </div>
 
-    <h2 class="text-[length:var(--text-xl)] font-semibold text-[var(--text-primary)] mb-2">{{ t('app.name') }}</h2>
-    <p class="text-[length:var(--text-sm)] text-[var(--text-muted)] max-w-xs leading-relaxed">
+    <h2 class="t-title-2 text-[var(--label)] mb-2">{{ t('app.name') }}</h2>
+    <p class="t-footnote text-[var(--label-2)] max-w-xs leading-relaxed">
       {{ t('reader.no_content') }}
     </p>
 
     <div v-if="!explorerStore.rootPath" class="mt-6">
-      <button
-        class="px-5 py-2.5 rounded-[var(--radius-md)] bg-[var(--accent-purple)] text-[var(--bg-base)] font-medium text-[length:var(--text-sm)] hover:bg-[var(--accent-purple)]/85 transition-colors"
-        @click="explorerStore.chooseFolder()"
-      >
+      <button class="btn btn--prominent" @click="explorerStore.chooseFolder()">
         {{ t('sidebar.open_folder') }}
       </button>
     </div>

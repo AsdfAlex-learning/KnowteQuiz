@@ -1,10 +1,10 @@
 <template>
   <div class="max-w-lg mx-auto space-y-4">
     <div>
-      <h2 class="text-[length:var(--text-sm)] font-semibold text-[var(--text-primary)]">
+      <h2 class="t-footnote font-semibold text-[var(--label)]">
         {{ t('exploration.domains_title') }}
       </h2>
-      <p class="mt-1 text-[length:var(--text-xs)] text-[var(--text-muted)] leading-relaxed">
+      <p class="mt-1 t-caption-1 text-[var(--label-2)] leading-relaxed">
         {{ t('exploration.domains_hint') }}
       </p>
     </div>
@@ -13,34 +13,25 @@
       <div
         v-for="(domain, index) in draft"
         :key="domain.id"
-        class="rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-elevated)] p-2.5 space-y-1"
+        class="rounded-[var(--radius-md)] border border-[var(--separator)] bg-[var(--bg-cell)] p-2.5 space-y-1"
       >
         <input
           v-model="draft[index].title"
           type="text"
-          class="w-full px-2 py-1 text-[length:var(--text-sm)] bg-[var(--bg-base)] text-[var(--text-primary)] border border-[var(--border-default)] rounded focus:border-[var(--border-focus)] focus:outline-none"
+          class="field w-full"
           :aria-label="t('exploration.domain_name')"
         />
-        <p class="text-[11px] text-[var(--text-faint)]">
+        <p class="t-caption-2 text-[var(--label-3)]">
           {{ t('exploration.domain_concept_count', { count: domain.concept_ids.length }) }}
         </p>
       </div>
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
-      <button
-        class="px-4 py-2 rounded-[var(--radius-md)] bg-[var(--accent-purple)] text-[var(--bg-base)] font-medium text-[length:var(--text-sm)] hover:bg-[var(--accent-purple)]/85 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        :disabled="confirming || draft.length === 0"
-        @click="confirm"
-      >
+      <button class="btn btn--prominent" :disabled="confirming || draft.length === 0" @click="confirm">
         {{ t('exploration.domain_confirm') }}
       </button>
-      <button
-        v-if="draft.length > 1"
-        class="px-4 py-2 rounded-[var(--radius-md)] border border-[var(--border-default)] text-[length:var(--text-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition-colors disabled:opacity-50"
-        :disabled="confirming"
-        @click="mergeAll"
-      >
+      <button v-if="draft.length > 1" class="btn btn--secondary" :disabled="confirming" @click="mergeAll">
         {{ t('exploration.domain_merge_all') }}
       </button>
     </div>

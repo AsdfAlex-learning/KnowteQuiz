@@ -3,32 +3,28 @@
     <!-- Due summary -->
     <div
       v-if="dueCount > 0"
-      class="px-3 py-1.5 text-[11px] font-medium text-[var(--color-error)] bg-[var(--color-error)]/10 border-b border-[var(--border-default)]"
+      class="px-3 py-1.5 t-caption-1 font-medium text-[var(--color-error)] bg-[var(--tint-error)] border-b border-[var(--separator)]"
     >
       {{ t(mistakeStore.hasMore ? 'mistakes.due_count_page' : 'mistakes.due_count', { count: dueCount }) }}
     </div>
 
     <!-- Filter bar -->
-    <div class="px-3 py-2 border-b border-[var(--border-default)] flex items-center gap-2">
+    <div class="px-3 py-2 border-b border-[var(--separator)] flex items-center gap-1.5">
       <button
         v-for="f in filters"
         :key="f.value"
-        class="px-2.5 py-1 text-xs rounded-md transition-colors"
-        :class="
-          activeFilter === f.value
-            ? 'bg-[var(--accent-purple)]/20 text-[var(--accent-purple)]'
-            : 'text-[var(--text-muted)] hover:bg-[var(--bg-elevated)]'
-        "
+        class="chip"
+        :aria-pressed="activeFilter === f.value"
         @click="handleFilter(f.value)"
       >
         {{ f.label }}
       </button>
-      <span class="ml-auto text-[11px] text-[var(--text-faint)]">
+      <span class="ml-auto t-caption-2 text-[var(--label-3)]">
         {{ t('error_book.items_count', { count: mistakeStore.items.length }) }}
       </span>
       <div class="flex items-center gap-1">
         <button
-          class="px-2 py-0.5 text-[10px] rounded text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-secondary)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          class="btn btn--plain btn--sm"
           :disabled="mistakeStore.isExporting || mistakeStore.items.length === 0"
           :title="t('error_book.export_json')"
           @click="handleExport('json')"
@@ -36,7 +32,7 @@
           JSON
         </button>
         <button
-          class="px-2 py-0.5 text-[10px] rounded text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-secondary)] transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          class="btn btn--plain btn--sm"
           :disabled="mistakeStore.isExporting || mistakeStore.items.length === 0"
           :title="t('error_book.export_markdown')"
           @click="handleExport('markdown')"
@@ -46,7 +42,7 @@
       </div>
       <div
         v-if="mistakeStore.exportError"
-        class="text-[11px] text-[var(--color-error)]"
+        class="t-caption-2 text-[var(--color-error)]"
         :title="mistakeStore.exportError"
       >
         {{ t('common.error') }}
@@ -59,14 +55,14 @@
         v-model="searchQuery"
         type="text"
         :placeholder="t('error_book.search')"
-        class="w-full px-2.5 py-1.5 text-xs bg-[var(--bg-base)] text-[var(--text-primary)] border border-[var(--border-default)] rounded focus:border-[var(--border-focus)] focus:outline-none placeholder:text-[var(--text-faint)]"
+        class="field field--search w-full"
         @input="handleSearch"
       />
       <input
         v-model="blindSpotQuery"
         type="text"
         :placeholder="t('error_book.filter_blind_spot_placeholder')"
-        class="w-full px-2.5 py-1.5 text-xs bg-[var(--bg-base)] text-[var(--text-primary)] border border-[var(--border-default)] rounded focus:border-[var(--border-focus)] focus:outline-none placeholder:text-[var(--text-faint)]"
+        class="field field--search w-full"
         @input="handleBlindSpotFilter"
       />
     </div>
@@ -80,7 +76,7 @@
     <div v-else class="flex-1 overflow-y-auto p-2 space-y-1">
       <div
         v-if="mistakeStore.loading && mistakeStore.items.length === 0"
-        class="flex items-center justify-center py-8 text-sm text-[var(--text-faint)]"
+        class="flex items-center justify-center py-8 t-footnote text-[var(--label-3)]"
       >
         {{ t('common.loading') }}
       </div>
@@ -88,15 +84,15 @@
         v-else-if="mistakeStore.listError"
         class="flex flex-col items-center justify-center py-12 text-[var(--color-error)]"
       >
-        <p class="text-sm">{{ t('error_book.load_failed') }}</p>
-        <p class="text-xs mt-1">{{ mistakeStore.listError }}</p>
+        <p class="t-footnote">{{ t('error_book.load_failed') }}</p>
+        <p class="t-caption-1 mt-1">{{ mistakeStore.listError }}</p>
       </div>
       <div
         v-else-if="mistakeStore.items.length === 0"
-        class="flex flex-col items-center justify-center py-12 text-[var(--text-faint)]"
+        class="flex flex-col items-center justify-center py-12 text-[var(--label-3)]"
       >
-        <p class="text-sm">{{ t('error_book.no_mistakes') }}</p>
-        <p class="text-xs mt-1">{{ t('error_book.empty_hint') }}</p>
+        <p class="t-footnote">{{ t('error_book.no_mistakes') }}</p>
+        <p class="t-caption-1 mt-1">{{ t('error_book.empty_hint') }}</p>
       </div>
       <MistakeItem
         v-for="m in mistakeStore.items"
@@ -107,7 +103,7 @@
       />
       <button
         v-if="mistakeStore.hasMore"
-        class="w-full py-2 rounded-md text-xs font-medium text-[var(--accent-purple)] hover:bg-[var(--bg-elevated)] transition-colors disabled:cursor-wait disabled:text-[var(--text-muted)]"
+        class="btn btn--plain btn--block"
         :disabled="mistakeStore.loading"
         @click="mistakeStore.loadNextPage()"
       >

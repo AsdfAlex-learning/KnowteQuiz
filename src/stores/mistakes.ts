@@ -7,6 +7,7 @@ import {
   saveMistake,
 } from '../services/mistake';
 import { sm2Update } from '../utils/sm2';
+import { isDueOnOrBefore } from '../utils/date';
 import type { MistakeEntry, MistakeMode } from '../types/mistake';
 
 const PAGE_SIZE = 20;
@@ -157,18 +158,22 @@ export const useMistakeStore = defineStore('mistakes', () => {
       }
 
       const reviewedAt = new Date().toISOString();
-      items.value = items.value.map((item) => {
-        if (item.id !== mistakeId) return item;
-        const sm2 = sm2Update(item.ease_factor, item.interval_days, quality);
-        return {
-          ...item,
-          review_count: item.review_count + 1,
-          last_reviewed_at: reviewedAt,
-          ease_factor: sm2.easeFactor,
-          interval_days: sm2.intervalDays,
-          next_review_date: sm2.nextReviewDate,
-        };
-      });
+      items.value = items.value
+        .map((item) => {
+          if (item.id !== mistakeId) return item;
+          const sm2 = sm2Update(item.ease_factor, item.interval_days, quality);
+          return {
+            ...item,
+            review_count: item.review_count + 1,
+            last_reviewed_at: reviewedAt,
+            ease_factor: sm2.easeFactor,
+            interval_days: sm2.intervalDays,
+            next_review_date: sm2.nextReviewDate,
+          };
+        })
+        // A reviewed entry moves its next review date out, so it can leave the
+        // active (due) list without waiting for the next reload.
+        .filter((item) => item.id !== mistakeId || matchesActiveFilters(item));
       return true;
     } catch (e) {
       reviewErrors.value.set(mistakeId, e instanceof Error ? e.message : String(e));
@@ -218,6 +223,8 @@ export const useMistakeStore = defineStore('mistakes', () => {
 
     const tag = blindSpotTag.value?.toLowerCase();
     if (tag && !blindSpotTags(entry).some((value) => value.includes(tag))) return false;
+
+    if (dueFilter.value && !(entry.next_review_date && isDueOnOrBefore(entry.next_review_date))) return false;
 
     return true;
   }

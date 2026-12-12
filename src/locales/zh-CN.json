@@ -26,7 +26,8 @@
     "words": "{count} 字",
     "find_in_note": "在笔记中查找...",
     "outline": "大纲",
-    "no_content": "选择左侧的笔记开始阅读，或打开文件夹浏览 Markdown 文件。"
+    "no_content": "选择左侧的笔记开始阅读，或打开文件夹浏览 Markdown 文件。",
+    "load_failed": "无法打开这篇笔记。"
   },
   "panel": {
     "quiz": "出题",
@@ -84,6 +85,7 @@
     "diagnosis": "诊断",
     "end_diagnosis": "结束诊断",
     "end_diagnosis_and_view_report": "结束诊断并查看报告",
+    "skip_diagnosis": "跳过诊断",
     "diagnosis_report": "诊断报告",
     "blind_spots": "知识盲区",
     "overall_level": "整体水平",
@@ -97,7 +99,9 @@
     "not_sure_hint": "我对这个答案不确定。",
     "reply_placeholder": "输入你的回复...",
     "review": "复习",
-    "saved": "已保存"
+    "saved": "已保存",
+    "mark_correct": "我答对了",
+    "undo_mark_correct": "撤销：标记为答对"
   },
   "settings_page": {
     "title": "设置",
@@ -189,7 +193,7 @@
     "glassmorphism": "玻璃拟态",
     "opacity": "不透明度",
     "blur": "模糊半径",
-    "glass_hint": "5–12% 着色 + 40–60px 模糊最接近真实玻璃；超过 15% 会变成实心色块。",
+    "glass_hint": "窗口框架会吸收壁纸的模糊效果；阅读和答题区域始终保持不透明。",
     "scope": "作用范围",
     "scope_global": "全局",
     "scope_content": "内容区域",
@@ -198,7 +202,11 @@
     "presets": "预设主题",
     "presets_coming_soon": "预设主题即将推出",
     "theme_custom": "自定义配色",
-    "reset_defaults": "恢复默认"
+    "reset_defaults": "恢复默认",
+    "follow_system": "跟随系统浅色 / 深色外观",
+    "accent_hint": "用于控件、选中状态与链接。壁纸与玻璃只作用于窗口框架，不会出现在正文之后。",
+    "custom_accent": "自定义颜色",
+    "wallpaper_hint": "壁纸只显示在玻璃窗口框架之后，正文始终保持不透明。"
   },
   "error_book": {
     "title": "错题本",

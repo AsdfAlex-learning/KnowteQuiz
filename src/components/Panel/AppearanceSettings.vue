@@ -1,189 +1,160 @@
 <template>
   <div class="space-y-6">
-    <!-- Background Color -->
-    <div class="space-y-2">
-      <label for="bg-color-input" class="text-sm font-medium text-[var(--text-primary)]">
-        {{ t('appearance.background_color') }}
-      </label>
-      <div class="flex items-center gap-3">
-        <input
-          id="bg-color-input"
-          type="color"
-          :value="modelValue.background_color"
-          class="w-10 h-10 rounded-lg border border-[var(--border-default)] cursor-pointer bg-transparent"
-          @input="updateBackgroundColor"
-        />
-        <span class="text-xs text-[var(--text-muted)] font-mono">
-          {{ modelValue.background_color }}
-        </span>
+    <!-- Accent color -->
+    <div class="space-y-2.5">
+      <div class="flex items-baseline justify-between px-1">
+        <label class="t-caption-1 font-semibold text-[var(--label-2)]">{{ t('appearance.accent_color') }}</label>
+        <span class="t-caption-2 text-[var(--label-3)]">{{ t('appearance.follow_system') }}</span>
       </div>
+      <div class="grid grid-cols-4 gap-2">
+        <button
+          v-for="preset in ACCENT_PRESETS"
+          :key="preset.id"
+          class="flex flex-col items-center gap-1.5 rounded-[var(--radius-lg)] border p-2.5 transition-colors"
+          :class="
+            modelValue.preset === preset.id
+              ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+              : 'border-[var(--separator)] bg-[var(--bg-cell)] hover:bg-[var(--fill-2)]'
+          "
+          :aria-pressed="modelValue.preset === preset.id"
+          @click="applyPreset(preset)"
+        >
+          <span
+            class="w-5 h-5 rounded-full shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.15)]"
+            :style="{ backgroundColor: preset.accent }"
+          />
+          <span class="t-caption-2 text-[var(--label)] truncate w-full text-center">{{ preset.label }}</span>
+        </button>
+      </div>
+      <div class="flex items-center justify-between px-1">
+        <label for="accent-color-input" class="t-caption-1 text-[var(--label-2)]">{{
+          t('appearance.custom_accent')
+        }}</label>
+        <div class="flex items-center gap-2">
+          <input
+            id="accent-color-input"
+            type="color"
+            :value="modelValue.accent_color"
+            class="h-7 w-10 rounded-[var(--radius-sm)] border border-[var(--separator)] bg-transparent cursor-pointer"
+            @input="updateAccentColor"
+          />
+          <span class="t-caption-2 font-mono text-[var(--label-2)]">{{ modelValue.accent_color }}</span>
+        </div>
+      </div>
+      <p class="t-caption-2 text-[var(--label-3)] px-1">{{ t('appearance.accent_hint') }}</p>
+      <p v-if="isCustomAccent" class="t-caption-2 text-[var(--label-3)] px-1">{{ t('appearance.theme_custom') }}</p>
     </div>
 
-    <!-- Accent Color -->
-    <div class="space-y-2">
-      <label for="accent-color-input" class="text-sm font-medium text-[var(--text-primary)]">
-        {{ t('appearance.accent_color') }}
-      </label>
-      <div class="flex items-center gap-3">
-        <input
-          id="accent-color-input"
-          type="color"
-          :value="modelValue.accent_color"
-          class="w-10 h-10 rounded-lg border border-[var(--border-default)] cursor-pointer bg-transparent"
-          @input="updateAccentColor"
-        />
-        <span class="text-xs text-[var(--text-muted)] font-mono">
-          {{ modelValue.accent_color }}
-        </span>
-      </div>
-    </div>
-
-    <!-- Background Image -->
-    <div class="space-y-2">
-      <label class="text-sm font-medium text-[var(--text-primary)]">
-        {{ t('appearance.background_image') }}
-      </label>
-      <div class="flex items-center gap-2">
-        <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="handleImageSelect" />
-        <button
-          class="px-3 py-2 rounded-lg text-sm bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-active)] transition-colors border border-[var(--border-default)]"
-          @click="fileInput?.click()"
-        >
-          {{ t('appearance.choose_image') }}
-        </button>
-        <button
-          v-if="modelValue.background_image"
-          class="px-3 py-2 rounded-lg text-sm text-[var(--color-error)] hover:bg-[var(--color-error)]/10 transition-colors"
-          @click="clearImage"
-        >
-          {{ t('appearance.clear_image') }}
-        </button>
-      </div>
-      <p v-if="modelValue.background_image" class="text-xs text-[var(--text-muted)] truncate">
-        {{ modelValue.background_image }}
-      </p>
-      <p v-if="imageError" class="text-xs text-[var(--color-error)]">
-        {{ imageError }}
-      </p>
-    </div>
-
-    <!-- Background Video -->
-    <div class="space-y-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] p-4">
-      <div class="flex items-center justify-between">
-        <label class="text-sm font-medium text-[var(--text-primary)]">
-          {{ t('appearance.background_video') }}
-        </label>
-        <span v-if="modelValue.background_video" class="text-xs px-2 py-0.5 rounded-full" :class="videoStatusClass">
-          {{ videoStatusText }}
-        </span>
-      </div>
-
-      <!-- Video file input -->
-      <div class="flex items-center gap-2">
-        <input ref="videoInput" type="file" accept="video/mp4" class="hidden" @change="handleVideoSelect" />
-        <button
-          class="px-3 py-2 rounded-lg text-sm bg-[var(--bg-base)] text-[var(--text-primary)] hover:bg-[var(--bg-active)] transition-colors border border-[var(--border-default)]"
-          @click="videoInput?.click()"
-        >
-          {{ t('appearance.choose_video') }}
-        </button>
-        <button
-          v-if="modelValue.background_video"
-          class="px-3 py-2 rounded-lg text-sm text-[var(--color-error)] hover:bg-[var(--color-error)]/10 transition-colors"
-          @click="clearVideo"
-        >
-          {{ t('appearance.clear_video') }}
-        </button>
-      </div>
-
-      <p v-if="modelValue.background_video" class="text-xs text-[var(--text-muted)] truncate">
-        {{ modelValue.background_video }}
-      </p>
-      <p v-if="videoError" class="text-xs text-[var(--color-error)]">
-        {{ videoError }}
-      </p>
-
-      <!-- Playback controls -->
-      <template v-if="modelValue.background_video">
-        <div class="flex items-center gap-2 pt-2 border-t border-[var(--border-default)]">
-          <button
-            v-if="!modelValue.video_playing"
-            class="p-2 rounded-lg bg-[var(--bg-base)] hover:bg-[var(--bg-active)] transition-colors border border-[var(--border-default)]"
-            :title="t('appearance.play')"
-            @click="playVideo"
-          >
-            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M8 5v14l11-7z" />
-            </svg>
+    <!-- Wallpaper: image + video -->
+    <div class="space-y-3">
+      <h3 class="t-caption-1 font-semibold text-[var(--label-2)] px-1">{{ t('appearance.background_image') }}</h3>
+      <div class="rounded-[var(--radius-lg)] bg-[var(--fill-2)] p-3 space-y-3">
+        <div class="flex items-center gap-2">
+          <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="handleImageSelect" />
+          <button class="btn btn--secondary" @click="fileInput?.click()">
+            {{ t('appearance.choose_image') }}
           </button>
           <button
-            v-else
-            class="p-2 rounded-lg bg-[var(--bg-base)] hover:bg-[var(--bg-active)] transition-colors border border-[var(--border-default)]"
-            :title="t('appearance.pause')"
-            @click="pauseVideo"
+            v-if="modelValue.background_image"
+            class="btn btn--plain text-[var(--color-error)]"
+            @click="clearImage"
           >
-            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
-            </svg>
-          </button>
-          <button
-            class="p-2 rounded-lg bg-[var(--bg-base)] hover:bg-[var(--bg-active)] transition-colors border border-[var(--border-default)]"
-            :title="t('appearance.stop')"
-            @click="stopVideo"
-          >
-            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M6 6h12v12H6z" />
-            </svg>
-          </button>
-          <button
-            class="p-2 rounded-lg bg-[var(--bg-base)] hover:bg-[var(--bg-active)] transition-colors border border-[var(--border-default)]"
-            :title="t('appearance.resume')"
-            @click="resumeVideo"
-          >
-            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z" />
-            </svg>
+            {{ t('appearance.clear_image') }}
           </button>
         </div>
+        <p v-if="modelValue.background_image" class="t-caption-2 text-[var(--label-2)] truncate">
+          {{ modelValue.background_image }}
+        </p>
+        <p v-if="imageError" class="t-caption-2 text-[var(--color-error)]">
+          {{ imageError }}
+        </p>
 
-        <!-- Current time display -->
+        <div class="border-t border-[var(--separator)]" />
+
         <div class="flex items-center justify-between">
-          <span class="text-xs text-[var(--text-muted)]">
-            {{ t('appearance.current_time') }}: {{ formatTime(modelValue.video_time) }}
+          <label class="t-caption-1 text-[var(--label-2)]">{{ t('appearance.background_video') }}</label>
+          <span v-if="modelValue.background_video" class="badge" :class="videoStatusClass">
+            {{ videoStatusText }}
           </span>
         </div>
 
-        <!-- Switch buttons -->
-        <div class="flex gap-2 pt-2 border-t border-[var(--border-default)]">
-          <button
-            class="flex-1 px-3 py-2 rounded-lg text-xs bg-[var(--bg-base)] text-[var(--text-primary)] hover:bg-[var(--bg-active)] transition-colors border border-[var(--border-default)]"
-            @click="switchToStatic"
-          >
-            {{ t('appearance.switch_static') }}
+        <div class="flex items-center gap-2">
+          <input ref="videoInput" type="file" accept="video/mp4" class="hidden" @change="handleVideoSelect" />
+          <button class="btn btn--secondary" @click="videoInput?.click()">
+            {{ t('appearance.choose_video') }}
           </button>
           <button
-            class="flex-1 px-3 py-2 rounded-lg text-xs bg-[var(--bg-base)] text-[var(--text-primary)] hover:bg-[var(--bg-active)] transition-colors border border-[var(--border-default)]"
-            @click="switchToWallpaper"
+            v-if="modelValue.background_video"
+            class="btn btn--plain text-[var(--color-error)]"
+            @click="clearVideo"
           >
-            {{ t('appearance.switch_wallpaper') }}
+            {{ t('appearance.clear_video') }}
           </button>
         </div>
-      </template>
+
+        <p v-if="modelValue.background_video" class="t-caption-2 text-[var(--label-2)] truncate">
+          {{ modelValue.background_video }}
+        </p>
+        <p v-if="videoError" class="t-caption-2 text-[var(--color-error)]">
+          {{ videoError }}
+        </p>
+
+        <!-- Playback controls -->
+        <template v-if="modelValue.background_video">
+          <div class="flex items-center gap-1.5 pt-2 border-t border-[var(--separator)]">
+            <button
+              v-if="!modelValue.video_playing"
+              class="btn btn--icon"
+              :title="t('appearance.play')"
+              @click="playVideo"
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+            </button>
+            <button v-else class="btn btn--icon" :title="t('appearance.pause')" @click="pauseVideo">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+              </svg>
+            </button>
+            <button class="btn btn--icon" :title="t('appearance.stop')" @click="stopVideo">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M6 6h12v12H6z" />
+              </svg>
+            </button>
+            <button class="btn btn--icon" :title="t('appearance.resume')" @click="resumeVideo">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z" />
+              </svg>
+            </button>
+            <span class="ml-auto t-caption-2 text-[var(--label-2)] tabular-nums">
+              {{ t('appearance.current_time') }}: {{ formatTime(modelValue.video_time) }}
+            </span>
+          </div>
+
+          <div class="flex gap-2">
+            <button class="btn btn--secondary btn--sm flex-1" @click="switchToStatic">
+              {{ t('appearance.switch_static') }}
+            </button>
+            <button class="btn btn--secondary btn--sm flex-1" @click="switchToWallpaper">
+              {{ t('appearance.switch_wallpaper') }}
+            </button>
+          </div>
+        </template>
+      </div>
+      <p class="t-caption-2 text-[var(--label-3)] px-1">{{ t('appearance.wallpaper_hint') }}</p>
     </div>
 
     <!-- Readability Overlay -->
-    <div
-      v-if="modelValue.background_image || modelValue.background_video"
-      class="space-y-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] p-4"
-    >
-      <div class="flex items-center justify-between">
-        <label for="overlay-opacity-slider" class="text-sm font-medium text-[var(--text-primary)]">
+    <div v-if="modelValue.background_image || modelValue.background_video" class="space-y-2">
+      <div class="flex items-center justify-between px-1">
+        <label for="overlay-opacity-slider" class="t-caption-1 font-semibold text-[var(--label-2)]">
           {{ t('appearance.overlay') }}
         </label>
-        <span class="text-xs text-[var(--text-muted)] font-mono"> {{ modelValue.overlay_opacity }}% </span>
+        <span class="t-caption-2 text-[var(--label-2)] font-mono">{{ modelValue.overlay_opacity }}%</span>
       </div>
-      <div class="flex items-center gap-2">
-        <span class="text-xs text-[var(--text-muted)] font-mono">0%</span>
+      <div class="flex items-center gap-2 px-1">
+        <span class="t-caption-2 text-[var(--label-3)] font-mono">0%</span>
         <input
           id="overlay-opacity-slider"
           type="range"
@@ -194,157 +165,95 @@
           :value="modelValue.overlay_opacity"
           @input="updateOverlayOpacity"
         />
-        <span class="text-xs text-[var(--text-muted)] font-mono">50%</span>
+        <span class="t-caption-2 text-[var(--label-3)] font-mono">50%</span>
       </div>
     </div>
 
-    <!-- Glassmorphism -->
-    <div class="space-y-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] p-4">
-      <div class="flex items-center justify-between">
-        <label class="text-sm font-medium text-[var(--text-primary)]">
-          {{ t('appearance.glassmorphism') }}
-        </label>
+    <!-- Window glass -->
+    <div class="space-y-3">
+      <div class="flex items-center justify-between px-1">
+        <label class="t-caption-1 font-semibold text-[var(--label-2)]">{{ t('appearance.glassmorphism') }}</label>
         <button
-          class="relative w-11 h-6 rounded-full transition-colors"
-          :class="modelValue.glassmorphism.enabled ? 'bg-[var(--accent-purple)]' : 'bg-[var(--bg-active)]'"
+          class="switch"
+          role="switch"
+          :aria-checked="modelValue.glassmorphism.enabled"
+          :aria-label="t('appearance.glassmorphism')"
           @click="toggleGlassmorphism"
-        >
-          <span
-            class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white transition-transform"
-            :class="modelValue.glassmorphism.enabled ? 'translate-x-5' : 'translate-x-0'"
-          />
-        </button>
+        />
       </div>
 
       <template v-if="modelValue.glassmorphism.enabled">
-        <!-- Opacity Slider -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <label class="text-xs text-[var(--text-muted)]">
-              {{ t('appearance.opacity') }}
-            </label>
-            <span class="text-xs text-[var(--text-muted)] font-mono"> {{ modelValue.glassmorphism.opacity }}% </span>
+        <div class="rounded-[var(--radius-lg)] bg-[var(--fill-2)] p-3 space-y-3">
+          <!-- Opacity Slider -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="t-caption-1 text-[var(--label-2)]">{{ t('appearance.opacity') }}</label>
+              <span class="t-caption-2 text-[var(--label-2)] font-mono">{{ modelValue.glassmorphism.opacity }}%</span>
+            </div>
+            <input type="range" min="0" max="100" :value="modelValue.glassmorphism.opacity" @input="updateOpacity" />
           </div>
-          <input type="range" min="0" max="100" :value="modelValue.glassmorphism.opacity" @input="updateOpacity" />
-          <p class="text-[11px] text-[var(--text-faint)]">{{ t('appearance.glass_hint') }}</p>
-        </div>
 
-        <!-- Blur Radius -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <label class="text-xs text-[var(--text-muted)]">
-              {{ t('appearance.blur') }}
-            </label>
-            <div class="flex items-center gap-1">
+          <!-- Blur Radius -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="t-caption-1 text-[var(--label-2)]">{{ t('appearance.blur') }}</label>
+              <div class="flex items-center gap-1">
+                <input
+                  type="number"
+                  min="0"
+                  max="60"
+                  step="1"
+                  class="field w-16 h-7 px-2 t-caption-2 font-mono"
+                  :value="modelValue.glassmorphism.blur"
+                  @input="updateBlur"
+                />
+                <span class="t-caption-2 text-[var(--label-2)]">px</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="t-caption-2 text-[var(--label-3)] font-mono">0px</span>
               <input
-                type="number"
+                type="range"
                 min="0"
                 max="60"
                 step="1"
-                class="w-16 px-2 py-1 rounded-md text-xs font-mono bg-[var(--bg-base)] text-[var(--text-primary)] border border-[var(--border-default)]"
+                class="flex-1"
                 :value="modelValue.glassmorphism.blur"
                 @input="updateBlur"
               />
-              <span class="text-xs text-[var(--text-muted)]">px</span>
+              <span class="t-caption-2 text-[var(--label-3)] font-mono">60px</span>
             </div>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="text-xs text-[var(--text-muted)] font-mono">0px</span>
-            <input
-              type="range"
-              min="0"
-              max="60"
-              step="1"
-              class="flex-1"
-              :value="modelValue.glassmorphism.blur"
-              @input="updateBlur"
-            />
-            <span class="text-xs text-[var(--text-muted)] font-mono">60px</span>
+
+          <!-- Scope Selector -->
+          <div class="space-y-2">
+            <label class="t-caption-1 text-[var(--label-2)]">{{ t('appearance.scope') }}</label>
+            <div class="segmented">
+              <button
+                class="flex-1"
+                :aria-pressed="modelValue.glassmorphism.scope === 'global'"
+                @click="updateScope('global')"
+              >
+                {{ t('appearance.scope_global') }}
+              </button>
+              <button
+                class="flex-1"
+                :aria-pressed="modelValue.glassmorphism.scope === 'content'"
+                @click="updateScope('content')"
+              >
+                {{ t('appearance.scope_content') }}
+              </button>
+            </div>
           </div>
         </div>
 
-        <!-- Scope Selector -->
-        <div class="space-y-2">
-          <label class="text-xs text-[var(--text-muted)]">
-            {{ t('appearance.scope') }}
-          </label>
-          <div class="flex gap-2">
-            <button
-              class="flex-1 py-2 rounded-lg text-sm border transition-colors"
-              :class="
-                modelValue.glassmorphism.scope === 'global'
-                  ? 'bg-[var(--accent-purple)] text-[var(--bg-base)] border-[var(--accent-purple)]'
-                  : 'bg-[var(--bg-base)] text-[var(--text-primary)] border-[var(--border-default)] hover:bg-[var(--bg-active)]'
-              "
-              @click="updateScope('global')"
-            >
-              {{ t('appearance.scope_global') }}
-            </button>
-            <button
-              class="flex-1 py-2 rounded-lg text-sm border transition-colors"
-              :class="
-                modelValue.glassmorphism.scope === 'content'
-                  ? 'bg-[var(--accent-purple)] text-[var(--bg-base)] border-[var(--accent-purple)]'
-                  : 'bg-[var(--bg-base)] text-[var(--text-primary)] border-[var(--border-default)] hover:bg-[var(--bg-active)]'
-              "
-              @click="updateScope('content')"
-            >
-              {{ t('appearance.scope_content') }}
-            </button>
-          </div>
-        </div>
+        <p class="t-caption-2 text-[var(--label-3)] px-1">{{ t('appearance.glass_hint') }}</p>
       </template>
     </div>
 
-    <!-- Theme Presets -->
-    <div class="space-y-2">
-      <label class="text-sm font-medium text-[var(--text-primary)]">
-        {{ t('appearance.presets') }}
-      </label>
-      <div class="grid grid-cols-2 gap-2">
-        <button
-          v-for="preset in THEME_PRESETS"
-          :key="preset.id"
-          class="rounded-lg border p-2 text-left transition-colors"
-          :class="
-            modelValue.preset === preset.id
-              ? 'border-[var(--accent-purple)] ring-1 ring-[var(--accent-purple)]'
-              : 'border-[var(--border-default)] hover:bg-[var(--bg-active)]'
-          "
-          @click="applyPreset(preset)"
-        >
-          <span class="flex items-center gap-1.5">
-            <span
-              class="w-3 h-3 rounded-full shrink-0"
-              :style="{
-                backgroundColor: preset.palette.bgBase,
-                border: `1px solid ${preset.palette.borderDefault}`,
-              }"
-            />
-            <span class="w-3 h-3 rounded-full shrink-0" :style="{ backgroundColor: preset.palette.accent }" />
-            <span class="text-xs text-[var(--text-primary)] truncate">{{ preset.label }}</span>
-          </span>
-          <span class="mt-1.5 flex gap-1">
-            <span
-              v-for="color in swatch(preset)"
-              :key="color"
-              class="h-1.5 flex-1 rounded-full"
-              :style="{ backgroundColor: color }"
-            />
-          </span>
-        </button>
-      </div>
-      <p v-if="isCustomTheme" class="text-xs text-[var(--text-muted)]">
-        {{ t('appearance.theme_custom') }}
-      </p>
-    </div>
-
     <!-- Reset to Defaults -->
-    <div class="pt-2">
-      <button
-        class="w-full py-2 rounded-lg text-sm font-medium bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-active)] transition-colors border border-[var(--border-default)] btn-press"
-        @click="resetToDefaults"
-      >
+    <div>
+      <button class="btn btn--secondary btn--block" @click="resetToDefaults">
         {{ t('appearance.reset_defaults') }}
       </button>
     </div>
@@ -356,7 +265,7 @@ import { ref, computed } from 'vue';
 import { useI18n } from '@/composables/useI18n';
 import { requestStop, requestResume, resetVideoState } from '@/composables/useVideoBackground';
 import { clampBlur } from '@/utils/glass';
-import { THEME_PRESETS, findThemePreset, type ThemePreset } from '@/utils/themes';
+import { ACCENT_PRESETS, type AccentPreset } from '@/utils/themes';
 import { saveMediaFile } from '@/services/settings';
 import type { ThemeConfig } from '@/types/settings';
 
@@ -377,19 +286,16 @@ const videoInput = ref<HTMLInputElement | null>(null);
 const imageError = ref<string | null>(null);
 const videoError = ref<string | null>(null);
 
-const isCustomTheme = computed(() => !findThemePreset(props.modelValue.preset));
+const isCustomAccent = computed(
+  () => props.modelValue.preset === 'custom' || !ACCENT_PRESETS.some((preset) => preset.id === props.modelValue.preset)
+);
 
-function applyPreset(preset: ThemePreset) {
+function applyPreset(preset: AccentPreset) {
   emit('update:modelValue', {
     ...props.modelValue,
     preset: preset.id,
-    background_color: preset.palette.bgBase,
-    accent_color: preset.palette.accent,
+    accent_color: preset.accent,
   });
-}
-
-function swatch(preset: ThemePreset): string[] {
-  return [preset.palette.bgSidebar, preset.palette.bgElevated, preset.palette.accent, preset.palette.textMuted];
 }
 
 const videoStatusText = computed(() => {
@@ -399,25 +305,14 @@ const videoStatusText = computed(() => {
 });
 
 const videoStatusClass = computed(() => {
-  if (props.modelValue.video_playing) {
-    return 'bg-green-500/20 text-green-400';
-  }
-  return 'bg-yellow-500/20 text-yellow-400';
+  if (props.modelValue.video_playing) return 'badge--success';
+  return 'badge--warning';
 });
 
 function formatTime(seconds: number): string {
   const mins = Math.floor(seconds / 60);
   const secs = Math.floor(seconds % 60);
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-}
-
-function updateBackgroundColor(e: Event) {
-  const target = e.target as HTMLInputElement;
-  emit('update:modelValue', {
-    ...props.modelValue,
-    preset: 'custom',
-    background_color: target.value,
-  });
 }
 
 function updateAccentColor(e: Event) {
@@ -607,9 +502,9 @@ function resetToDefaults() {
   videoError.value = null;
   resetVideoState();
   emit('update:modelValue', {
-    preset: 'vscode-dark-plus',
-    background_color: '#1e1e1e',
-    accent_color: '#007acc',
+    preset: 'blue',
+    background_color: '',
+    accent_color: '#007aff',
     background_image: null,
     glassmorphism: {
       enabled: false,

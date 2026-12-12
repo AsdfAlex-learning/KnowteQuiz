@@ -2,24 +2,24 @@
   <div class="space-y-4">
     <!-- Progress bar -->
     <div class="flex items-center gap-3">
-      <div class="flex-1 h-1.5 bg-[var(--bg-elevated)] rounded-full overflow-hidden">
+      <div class="flex-1 h-1 bg-[var(--fill-2)] rounded-full overflow-hidden">
         <div
-          class="h-full bg-gradient-to-r from-[var(--accent-purple)] to-[var(--accent-lavender)] rounded-full transition-all duration-500 ease-out"
+          class="h-full bg-[var(--accent)] rounded-full transition-all duration-500 ease-out"
           :style="{ width: progressPercent + '%' }"
         />
       </div>
-      <span class="text-[11px] text-[var(--text-faint)] tabular-nums shrink-0">
+      <span class="t-caption-1 text-[var(--label-3)] tabular-nums shrink-0">
         {{ currentIndex + 1 }} / {{ total }}
       </span>
     </div>
 
     <!-- Question type badge -->
-    <span class="inline-block px-2 py-0.5 text-[10px] font-semibold uppercase rounded" :class="typeBadgeClass">
+    <span class="badge" :class="typeBadgeClass">
       {{ question.question_type }}
     </span>
 
     <!-- Question text -->
-    <h2 class="text-sm font-medium text-[var(--text-primary)] leading-relaxed" data-testid="question-text">
+    <h2 class="t-subhead font-semibold text-[var(--label)] leading-relaxed" data-testid="question-text">
       <MarkdownContent :content="question.question" />
     </h2>
 
@@ -64,13 +64,13 @@ const progressPercent = computed(() => (props.total > 0 ? ((props.currentIndex +
 const typeBadgeClass = computed(() => {
   switch (props.question.question_type) {
     case 'single':
-      return 'bg-[var(--accent-blue)]/20 text-[var(--accent-blue)]';
+      return 'badge--info';
     case 'multiple':
-      return 'bg-[var(--accent-purple)]/20 text-[var(--accent-purple)]';
+      return 'text-[var(--accent-text)]';
     case 'short':
-      return 'bg-[var(--accent-green)]/20 text-[var(--accent-green)]';
+      return 'badge--success';
     default:
-      return 'bg-[var(--bg-active)] text-[var(--text-muted)]';
+      return '';
   }
 });
 

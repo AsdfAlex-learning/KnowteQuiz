@@ -4,7 +4,7 @@
       <span
         v-for="domain in graph.domains"
         :key="domain.id"
-        class="px-2 py-0.5 rounded-full text-[11px] bg-[var(--accent-purple)]/12 text-[var(--accent-purple)]"
+        class="px-2 py-0.5 rounded-full t-caption-2 bg-[var(--accent-soft)] text-[var(--accent-text)]"
       >
         {{ domain.title }} · {{ domain.concept_ids.length }}
       </span>
@@ -14,24 +14,24 @@
       <div
         v-for="concept in ordered"
         :key="concept.id"
-        class="rounded-[var(--radius-sm)] px-2 py-1.5 hover:bg-[var(--bg-hover)]"
+        class="rounded-[var(--radius-sm)] px-2 py-1.5 hover:bg-[var(--fill-2)]"
         :style="{ marginLeft: concept.depth * 14 + 'px' }"
       >
         <div class="flex items-center gap-2">
           <span
             class="w-1.5 h-1.5 rounded-full shrink-0"
-            :class="concept.covered ? 'bg-[var(--color-success)]' : 'bg-[var(--text-faint)]'"
+            :class="concept.covered ? 'bg-[var(--color-success)]' : 'bg-[var(--label-3)]'"
           />
-          <span class="text-[length:var(--text-sm)] text-[var(--text-primary)]">{{ concept.title }}</span>
+          <span class="t-footnote text-[var(--label)]">{{ concept.title }}</span>
           <span
             v-if="concept.source_refs.length"
-            class="ml-auto text-[10px] text-[var(--text-faint)] shrink-0"
+            class="ml-auto t-caption-2 text-[var(--label-3)] shrink-0"
             :title="sourceTitle(concept)"
           >
             {{ concept.source_refs.length }}
           </span>
         </div>
-        <p v-if="concept.summary" class="mt-0.5 ml-3.5 text-[11px] text-[var(--text-muted)] leading-relaxed">
+        <p v-if="concept.summary" class="mt-0.5 ml-3.5 t-caption-2 text-[var(--label-2)] leading-relaxed">
           {{ concept.summary }}
         </p>
       </div>

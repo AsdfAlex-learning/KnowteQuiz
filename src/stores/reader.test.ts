@@ -154,3 +154,77 @@ describe('reader store scroll persistence', () => {
     expect(store.error).toContain('Failed to parse settings.json');
   });
 });
+
+describe('reader store load failures', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+  });
+
+  it('records the failed path so the reader can retry it', async () => {
+    vi.mocked(noteService.readNote).mockRejectedValue(new Error('File not found'));
+    const store = useReaderStore();
+
+    await expect(store.loadNote('/notes/missing.md')).resolves.toBe(false);
+
+    expect(store.loadError).toContain('File not found');
+    expect(store.failedPath).toBe('/notes/missing.md');
+    expect(store.currentNote).toBeNull();
+  });
+
+  it('clears the failure once a later note loads', async () => {
+    vi.mocked(noteService.readNote).mockRejectedValueOnce(new Error('File not found'));
+    vi.mocked(settingsService.getSettings).mockResolvedValue(defaultSettings());
+    const store = useReaderStore();
+
+    await store.loadNote('/notes/missing.md');
+    vi.mocked(noteService.readNote).mockResolvedValue({
+      path: '/notes/vue/reactivity.md',
+      title: 'Reactivity',
+      content: '# Reactivity',
+      metadata: {},
+    });
+    await store.loadNote('/notes/vue/reactivity.md');
+
+    expect(store.loadError).toBeNull();
+    expect(store.failedPath).toBeNull();
+  });
+
+  it('clears the failure when the reader is cleared', async () => {
+    vi.mocked(noteService.readNote).mockRejectedValue(new Error('File not found'));
+    const store = useReaderStore();
+
+    await store.loadNote('/notes/missing.md');
+    store.clearNote();
+
+    expect(store.loadError).toBeNull();
+    expect(store.failedPath).toBeNull();
+  });
+
+  it('does not report a failure for a superseded load', async () => {
+    vi.mocked(settingsService.getSettings).mockResolvedValue(defaultSettings());
+    let rejectOld!: (reason: Error) => void;
+    vi.mocked(noteService.readNote).mockImplementation((path) =>
+      path === '/notes/old.md'
+        ? new Promise((_resolve, reject) => {
+            rejectOld = reject;
+          })
+        : Promise.resolve({
+            path: '/notes/new.md',
+            title: 'New',
+            content: '# New',
+            metadata: {},
+          })
+    );
+    const store = useReaderStore();
+
+    const oldLoad = store.loadNote('/notes/old.md');
+    await store.loadNote('/notes/new.md');
+    rejectOld(new Error('File not found'));
+    await oldLoad;
+
+    expect(store.loadError).toBeNull();
+    expect(store.failedPath).toBeNull();
+    expect(store.currentNote?.path).toBe('/notes/new.md');
+  });
+});

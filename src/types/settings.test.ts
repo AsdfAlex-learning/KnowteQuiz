@@ -74,9 +74,9 @@ const fullyPopulated: Settings = {
     last_active_date: '2026-01-01',
   },
   theme_config: {
-    preset: 'vscode-dark-plus',
-    background_color: '#1e1e1e',
-    accent_color: '#007acc',
+    preset: 'blue',
+    background_color: '',
+    accent_color: '#007aff',
     background_image: 'bg.png',
     glassmorphism: {
       enabled: false,

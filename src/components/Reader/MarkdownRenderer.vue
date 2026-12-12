@@ -3,39 +3,33 @@
     <!-- Search bar -->
     <div
       v-if="showSearch"
-      class="flex items-center gap-2 px-4 py-2 border-b border-[var(--border-default)] bg-[var(--bg-elevated)]"
+      class="flex items-center gap-2 px-4 py-2 border-b border-[var(--separator)] bg-[var(--bg-2)]"
     >
       <input
         ref="searchInput"
         v-model="searchQuery"
         type="text"
         :placeholder="t('reader.find_in_note')"
-        class="flex-1 px-2.5 py-1 text-xs bg-[var(--bg-base)] text-[var(--text-primary)] border border-[var(--border-default)] rounded focus:border-[var(--border-focus)] focus:outline-none placeholder:text-[var(--text-faint)]"
+        class="field field--search flex-1"
         @input="handleSearchInput"
         @keydown.enter.prevent="findNext"
         @keydown.escape="closeSearch"
       />
-      <span class="text-[11px] text-[var(--text-muted)] min-w-[40px] text-center">{{ matchInfo }}</span>
-      <button
-        class="px-2 py-0.5 text-[11px] rounded text-[var(--text-muted)] hover:bg-[var(--bg-active)] transition-colors"
-        title="Previous match"
-        @click="findPrev"
-      >
-        ▲
+      <span class="t-caption-1 text-[var(--label-2)] min-w-[40px] text-center tabular-nums">{{ matchInfo }}</span>
+      <button class="btn btn--icon" title="Previous match" @click="findPrev">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M3 7.5L6 4.5l3 3" />
+        </svg>
       </button>
-      <button
-        class="px-2 py-0.5 text-[11px] rounded text-[var(--text-muted)] hover:bg-[var(--bg-active)] transition-colors"
-        title="Next match"
-        @click="findNext"
-      >
-        ▼
+      <button class="btn btn--icon" title="Next match" @click="findNext">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M3 4.5l3 3 3-3" />
+        </svg>
       </button>
-      <button
-        class="px-2 py-0.5 text-[11px] rounded text-[var(--text-muted)] hover:bg-[var(--bg-active)] transition-colors"
-        title="Close search"
-        @click="closeSearch"
-      >
-        ✕
+      <button class="btn btn--icon" title="Close search" @click="closeSearch">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M3 3l6 6M9 3l-6 6" />
+        </svg>
       </button>
     </div>
 
@@ -43,26 +37,25 @@
       <!-- TOC sidebar -->
       <aside
         v-if="showToc && tocHeadings.length > 0"
-        class="w-48 shrink-0 overflow-y-auto border-r border-[var(--border-default)] bg-[var(--bg-elevated)] p-3"
+        class="w-52 shrink-0 overflow-y-auto border-r border-[var(--separator)] bg-[var(--bg-2)] px-3 py-4"
       >
         <div class="flex items-center justify-between mb-2">
-          <span class="text-[11px] font-medium text-[var(--text-secondary)]">{{ t('reader.outline') }}</span>
-          <button
-            class="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-            @click="showToc = false"
-          >
-            ✕
+          <span class="t-caption-1 font-semibold text-[var(--label-2)]">{{ t('reader.outline') }}</span>
+          <button class="btn btn--icon" :aria-label="t('reader.outline')" @click="showToc = false">
+            <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M3 3l6 6M9 3l-6 6" />
+            </svg>
           </button>
         </div>
         <nav>
           <a
             v-for="h in tocHeadings"
             :key="h.id"
-            class="block truncate py-0.5 text-[11px] leading-relaxed cursor-pointer transition-colors"
+            class="block truncate rounded-[5px] px-1.5 py-1 text-[length:var(--text-caption-1)] leading-snug cursor-pointer transition-colors"
             :class="{
-              'text-[var(--text-secondary)] hover:text-[var(--text-primary)]': true,
-              'pl-0': h.level === 1,
-              'pl-3': h.level === 2,
+              'text-[var(--label-2)] hover:bg-[var(--fill-2)] hover:text-[var(--label)]': true,
+              'pl-1.5 font-semibold text-[var(--label)]': h.level === 1,
+              'pl-3.5': h.level === 2,
               'pl-5': h.level === 3,
               'pl-7': h.level >= 4,
             }"
@@ -74,31 +67,16 @@
       </aside>
 
       <!-- Main content -->
-      <div class="flex-1 overflow-y-auto p-6">
+      <div class="flex-1 overflow-y-auto px-6 py-8">
         <!-- Loading state -->
         <LoadingSpinner v-if="readerStore.isLoading" :label="t('reader.loading')" overlay />
-
-        <!-- Error state -->
-        <div v-else-if="readerStore.error" class="flex flex-col items-center justify-center h-full text-center">
-          <svg
-            class="w-12 h-12 text-[var(--color-error)] mb-4"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-          >
-            <circle cx="12" cy="12" r="10" />
-            <path d="M12 8v4m0 4h.01" />
-          </svg>
-          <p class="text-[length:var(--text-sm)] text-[var(--color-error)]">{{ readerStore.error }}</p>
-        </div>
 
         <!-- Rendered markdown -->
         <article
           v-else-if="readerStore.currentNote"
           ref="articleRef"
           v-mermaid
-          class="markdown-body max-w-none"
+          class="markdown-body max-w-[700px] mx-auto w-full"
           data-testid="note-content"
           v-html="renderedHtml"
         />
@@ -111,11 +89,14 @@
     <!-- TOC toggle button -->
     <button
       v-if="tocHeadings.length > 0 && !showToc"
-      class="absolute right-3 bottom-3 w-8 h-8 rounded-full bg-[var(--accent-purple)]/20 text-[var(--accent-purple)] flex items-center justify-center text-xs font-medium shadow hover:bg-[var(--accent-purple)]/30 transition-colors z-10"
+      class="glass absolute right-4 bottom-4 w-9 h-9 rounded-full text-[var(--accent-text)] flex items-center justify-center z-10"
       :title="t('reader.outline')"
+      :aria-label="t('reader.outline')"
       @click="showToc = true"
     >
-      ☰
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M3 4.5h10M3 8h10M3 11.5h7" />
+      </svg>
     </button>
   </div>
 </template>
@@ -349,13 +330,15 @@ watch(renderedHtml, () => {
 
 <style scoped>
 :deep(mark[data-search-hit]) {
-  background: color-mix(in srgb, var(--accent-purple) 35%, transparent);
+  background: var(--accent-soft);
   color: inherit;
-  border-radius: 2px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 :deep(mark[data-search-active]) {
-  background: var(--accent-purple);
-  color: var(--bg-base);
+  background: var(--accent-fill);
+  color: var(--accent-on);
+  box-shadow: none;
 }
 </style>

@@ -322,6 +322,68 @@ describe('mistake store save state', () => {
     expect(store.isReviewing('m1')).toBe(false);
     expect(store.reviewErrorFor('m1')).toBe('disk full');
   });
+
+  it('does not prepend a saved mistake that is not due while the due filter is active', async () => {
+    vi.mocked(mistakeService.saveMistake).mockImplementation(async (entry) => entry);
+    const store = useMistakeStore();
+    store.dueFilter = true;
+    store.items = [mistake('visible')];
+    const entry = mistake('not-due');
+    entry.next_review_date = '2999-01-01';
+
+    const result = await store.saveEntry('q1', entry);
+
+    expect(result).toBe(true);
+    expect(store.items.map((item) => item.id)).toEqual(['visible']);
+  });
+
+  it('prepends a saved mistake that is due while the due filter is active', async () => {
+    vi.mocked(mistakeService.saveMistake).mockImplementation(async (entry) => entry);
+    const store = useMistakeStore();
+    store.dueFilter = true;
+    store.items = [mistake('visible')];
+    const entry = mistake('due');
+    entry.next_review_date = '2020-01-01';
+
+    const result = await store.saveEntry('q1', entry);
+
+    expect(result).toBe(true);
+    expect(store.items.map((item) => item.id)).toEqual(['due', 'visible']);
+  });
+
+  it('drops a reviewed mistake from the list when the due filter is active', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-26T12:30:00.000Z'));
+    vi.mocked(mistakeService.markMistakeReviewed).mockResolvedValue(true);
+    const store = useMistakeStore();
+    store.dueFilter = true;
+    const reviewed = mistake('m1');
+    reviewed.next_review_date = '2026-06-01';
+    const other = mistake('m2');
+    other.next_review_date = '2026-06-01';
+    store.items = [reviewed, other];
+
+    const result = await store.markReviewed('m1', 2);
+
+    expect(result).toBe(true);
+    expect(store.items.map((item) => item.id)).toEqual(['m2']);
+  });
+
+  it('keeps a reviewed mistake in the list when no due filter is active', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-26T12:30:00.000Z'));
+    vi.mocked(mistakeService.markMistakeReviewed).mockResolvedValue(true);
+    const store = useMistakeStore();
+    const reviewed = mistake('m1');
+    reviewed.next_review_date = '2026-06-01';
+    store.items = [reviewed, mistake('m2')];
+
+    const result = await store.markReviewed('m1', 2);
+
+    expect(result).toBe(true);
+    expect(store.items.map((item) => item.id)).toEqual(['m1', 'm2']);
+    expect(store.items[0].review_count).toBe(1);
+  });
 });
 
 function deferredMistakes() {

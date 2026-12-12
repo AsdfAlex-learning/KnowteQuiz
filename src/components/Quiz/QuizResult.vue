@@ -2,42 +2,42 @@
   <div class="space-y-5">
     <!-- Score display -->
     <div class="text-center py-4">
-      <div class="text-4xl font-bold" :class="scoreColor" data-testid="quiz-score">
+      <div class="t-large-title tabular-nums" :class="scoreColor" data-testid="quiz-score">
         {{ correctCount }} / {{ total }}
       </div>
-      <p class="text-xs text-[var(--text-muted)] mt-1">{{ t('quiz.score') }}: {{ Math.round(scorePercent) }}%</p>
+      <p class="t-caption-1 text-[var(--label-2)] mt-1">{{ t('quiz.score') }}: {{ Math.round(scorePercent) }}%</p>
     </div>
 
     <!-- Question review -->
     <div class="space-y-3">
-      <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">{{ t('quiz.review') }}</h3>
-      <div v-for="q in questions" :key="q.id" class="bg-[var(--bg-elevated)] rounded-lg p-3 space-y-2 card-hover">
+      <h3 class="t-caption-1 font-semibold text-[var(--label-2)]">{{ t('quiz.review') }}</h3>
+      <div
+        v-for="q in questions"
+        :key="q.id"
+        class="bg-[var(--bg-cell)] border border-[var(--separator)] rounded-[var(--radius-lg)] p-3 space-y-2"
+      >
         <div class="flex items-start gap-2">
           <span
             class="shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold mt-0.5"
-            :class="
-              isCorrect(q)
-                ? 'bg-[var(--accent-green)] text-[var(--bg-base)]'
-                : 'bg-[var(--color-error)] text-[var(--bg-base)]'
-            "
+            :class="isCorrect(q) ? 'bg-[var(--color-success)] text-white' : 'bg-[var(--color-error)] text-white'"
           >
             {{ isCorrect(q) ? '\u2713' : '\u2717' }}
           </span>
           <div class="flex-1 min-w-0">
-            <MarkdownContent class="text-sm text-[var(--text-primary)] leading-snug" :content="q.question" />
-            <div class="mt-1.5 flex items-center gap-3 text-xs">
+            <MarkdownContent class="t-footnote text-[var(--label)] leading-snug" :content="q.question" />
+            <div class="mt-1.5 flex items-center gap-3 t-caption-1">
               <span class="text-[var(--color-error)] flex items-start gap-1">
                 {{ t('quiz.wrong') }}:
                 <MarkdownContent class="inline-block" :content="formatUserAnswer(answers.get(q.id))" />
               </span>
-              <span class="text-[var(--accent-green)] flex items-start gap-1">
+              <span class="text-[var(--color-success)] flex items-start gap-1">
                 {{ t('quiz.correct') }}:
                 <MarkdownContent class="inline-block" :content="q.answer" />
               </span>
             </div>
             <MarkdownContent
               v-if="!isCorrect(q) && q.explanation"
-              class="text-xs text-[var(--text-muted)] mt-1 leading-relaxed"
+              class="t-caption-1 text-[var(--label-2)] mt-1 leading-relaxed"
               :content="q.explanation"
             />
           </div>
@@ -46,17 +46,28 @@
         <!-- Save mistake button for wrong answers -->
         <button
           v-if="!isCorrect(q) && !mistakeStore.isSaved(q.id)"
-          class="text-[11px] text-[var(--accent-purple)] hover:text-[var(--accent-lavender)] transition-colors disabled:cursor-wait disabled:text-[var(--text-muted)]"
+          class="text-[length:var(--text-caption-1)] text-[var(--accent-text)] hover:underline disabled:cursor-wait disabled:text-[var(--label-3)]"
           :disabled="mistakeStore.isSaving(q.id)"
           data-testid="save-mistake"
           @click="handleSaveMistake(q)"
         >
           {{ mistakeStore.isSaving(q.id) ? '...' : t('quiz.save_mistake') }}
         </button>
-        <span v-else-if="!isCorrect(q) && mistakeStore.isSaved(q.id)" class="text-[11px] text-[var(--accent-green)]">
+        <span
+          v-else-if="!isCorrect(q) && mistakeStore.isSaved(q.id)"
+          class="text-[length:var(--text-caption-1)] text-[var(--color-success)]"
+        >
           {{ t('quiz.saved') }} &#10003;
         </span>
-        <p v-if="mistakeStore.errorFor(q.id)" class="text-[11px] text-[var(--color-error)]">
+        <button
+          v-if="canSelfGrade(q)"
+          class="text-[length:var(--text-caption-1)] text-[var(--accent-text)] hover:underline"
+          data-testid="mark-correct"
+          @click="quizStore.setOverride(q.id, !quizStore.isOverridden(q.id))"
+        >
+          {{ quizStore.isOverridden(q.id) ? t('quiz.undo_mark_correct') : t('quiz.mark_correct') }}
+        </button>
+        <p v-if="mistakeStore.errorFor(q.id)" class="text-[length:var(--text-caption-1)] text-[var(--color-error)]">
           {{ mistakeStore.errorFor(q.id) }}
         </p>
       </div>
@@ -64,17 +75,10 @@
 
     <!-- Actions -->
     <div class="space-y-2">
-      <button
-        v-if="wrongCount > 0"
-        class="w-full py-2.5 rounded-md text-sm font-semibold bg-[var(--accent-purple)] text-[var(--bg-base)] hover:bg-[var(--accent-lavender)] transition-colors btn-press"
-        @click="$emit('retryWrong')"
-      >
+      <button v-if="wrongCount > 0" class="btn btn--prominent btn--block" @click="$emit('retryWrong')">
         {{ t('quiz.retry_wrong') }} ({{ wrongCount }})
       </button>
-      <button
-        class="w-full py-2.5 rounded-md text-sm font-semibold bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-active)] transition-colors btn-press"
-        @click="$emit('newQuiz')"
-      >
+      <button class="btn btn--secondary btn--block" @click="$emit('newQuiz')">
         {{ t('quiz.retry') }}
       </button>
     </div>
@@ -124,13 +128,19 @@ const wrongCount = computed(() => total.value - correctCount.value);
 const scorePercent = computed(() => (total.value > 0 ? (correctCount.value / total.value) * 100 : 0));
 
 const scoreColor = computed(() => {
-  if (scorePercent.value >= 80) return 'text-[var(--accent-green)]';
+  if (scorePercent.value >= 80) return 'text-[var(--color-success)]';
   if (scorePercent.value >= 50) return 'text-[var(--color-warning)]';
   return 'text-[var(--color-error)]';
 });
 
 function isCorrect(q: QuizQuestion): boolean {
-  return isQuizAnswerCorrect(q, answers.value.get(q.id));
+  return quizStore.isQuestionCorrect(q);
+}
+
+// Free-text answers can only be compared by exact match, so the learner gets
+// the final say over a verdict the app cannot judge reliably.
+function canSelfGrade(q: QuizQuestion): boolean {
+  return q.question_type === 'short' && !!answers.value.get(q.id) && !isQuizAnswerCorrect(q, answers.value.get(q.id));
 }
 
 function formatUserAnswer(answer: string | undefined): string {

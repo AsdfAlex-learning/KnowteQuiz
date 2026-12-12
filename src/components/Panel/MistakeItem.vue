@@ -1,39 +1,29 @@
 <template>
   <button
-    class="w-full text-left px-3 py-2.5 rounded-lg transition-colors card-hover group"
-    :class="active ? 'bg-[var(--bg-active)]/60' : 'hover:bg-[var(--bg-elevated)]'"
+    class="w-full text-left px-3 py-2.5 rounded-[var(--radius-md)] transition-colors group"
+    :class="active ? 'bg-[var(--fill-2)]' : 'hover:bg-[var(--fill-2)]'"
     data-testid="mistake-item"
     @click="$emit('select', mistake.id)"
   >
     <div class="flex items-start justify-between gap-2">
       <MarkdownContent
-        class="text-sm text-[var(--text-primary)] leading-snug line-clamp-2 flex-1"
+        class="t-footnote text-[var(--label)] leading-snug line-clamp-2 flex-1"
         :content="mistake.question"
       />
-      <span
-        class="shrink-0 mt-0.5 px-1.5 py-0.5 text-[10px] font-semibold uppercase rounded"
-        :class="
-          mistake.mode === 'advanced'
-            ? 'bg-[var(--accent-purple)]/20 text-[var(--accent-purple)]'
-            : 'bg-[var(--accent-blue)]/20 text-[var(--accent-blue)]'
-        "
-      >
+      <span class="badge shrink-0 mt-0.5" :class="mistake.mode === 'advanced' ? 'badge--info' : 'badge--success'">
         {{ mistake.mode }}
       </span>
     </div>
-    <p class="text-[11px] text-[var(--text-faint)] mt-1">
+    <p class="t-caption-2 text-[var(--label-3)] mt-1">
       {{ formattedDate }}
       <span
         v-if="mistake.review_count > 0"
-        class="ml-2 text-[var(--accent-green)]"
+        class="ml-2 text-[var(--color-success)]"
         :title="t('error_book.review_count', { count: mistake.review_count })"
       >
         ✓{{ mistake.review_count }}
       </span>
-      <span
-        v-if="isDue"
-        class="ml-2 px-1 py-0.5 rounded text-[10px] font-medium bg-[var(--color-error)]/20 text-[var(--color-error)]"
-      >
+      <span v-if="isDue" class="ml-2 badge badge--error">
         {{ t('mistakes.due') }}
       </span>
     </p>

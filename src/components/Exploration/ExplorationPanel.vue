@@ -1,19 +1,16 @@
 <template>
   <div class="h-full flex flex-col bg-[var(--bg-sidebar)]" data-glass-fill>
     <!-- Status -->
-    <div class="px-3 py-2 border-b border-[var(--border-subtle)] space-y-1.5">
+    <div class="px-3 py-2 border-b border-[var(--separator)] space-y-1.5">
       <div class="flex items-center justify-between gap-2">
-        <h2 class="text-[length:var(--text-xs)] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+        <h2 class="t-caption-1 font-semibold text-[var(--label-2)]">
           {{ t('exploration.status_title') }}
         </h2>
-        <span
-          class="px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider"
-          :class="statusBadgeClass"
-        >
+        <span class="badge" :class="statusBadgeClass">
           {{ statusLabel }}
         </span>
       </div>
-      <div class="flex items-center justify-between gap-2 text-[length:var(--text-xs)] text-[var(--text-faint)]">
+      <div class="flex items-center justify-between gap-2 t-caption-1 text-[var(--label-3)]">
         <span>
           {{
             t('exploration.coverage', {
@@ -31,27 +28,22 @@
 
     <!-- Whiteboard -->
     <div class="flex-1 flex flex-col min-h-0">
-      <h2
-        class="px-3 pt-3 pb-1 text-[length:var(--text-xs)] font-semibold uppercase tracking-wider text-[var(--text-muted)]"
-      >
+      <h2 class="px-3 pt-3 pb-1 t-caption-1 font-semibold text-[var(--label-2)]">
         {{ t('exploration.whiteboard') }}
       </h2>
       <div class="flex-1 min-h-0 overflow-auto px-3 pb-4">
         <div v-if="whiteboard" class="space-y-2">
-          <p v-if="whiteboard.title" class="text-[length:var(--text-xs)] font-medium text-[var(--text-secondary)]">
+          <p v-if="whiteboard.title" class="t-caption-1 font-medium text-[var(--label-2)]">
             {{ whiteboard.title }}
           </p>
-          <MarkdownContent
-            class="text-[length:var(--text-sm)] text-[var(--text-primary)] leading-relaxed"
-            :content="whiteboard.content_md"
-          />
+          <MarkdownContent class="t-footnote text-[var(--label)] leading-relaxed" :content="whiteboard.content_md" />
         </div>
         <div
           v-else
-          class="h-full min-h-[140px] flex flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] border border-dashed border-[var(--border-default)] text-center px-4 py-6"
+          class="h-full min-h-[140px] flex flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--separator)] text-center px-4 py-6"
         >
           <svg
-            class="w-6 h-6 text-[var(--text-faint)]"
+            class="w-6 h-6 text-[var(--label-3)]"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -60,7 +52,7 @@
             <rect x="3" y="4" width="18" height="13" rx="1.5" />
             <path d="M12 17v3M8 20h8" />
           </svg>
-          <p class="text-[length:var(--text-xs)] text-[var(--text-faint)] leading-relaxed max-w-[220px]">
+          <p class="t-caption-1 text-[var(--label-3)] leading-relaxed max-w-[220px]">
             {{ t('exploration.whiteboard_empty') }}
           </p>
         </div>
@@ -99,14 +91,14 @@ const statusLabel = computed(() => {
 const statusBadgeClass = computed(() => {
   switch (session.value?.status) {
     case 'active':
-      return 'bg-[var(--color-success)]/15 text-[var(--color-success)]';
+      return 'badge--success';
     case 'completed':
     case 'initializing':
-      return 'bg-[var(--accent-purple)]/15 text-[var(--accent-purple)]';
+      return 'bg-[var(--accent-soft)] text-[var(--accent-text)]';
     case 'awaiting_domain_confirm':
-      return 'bg-[var(--color-warning)]/15 text-[var(--color-warning)]';
+      return 'badge--warning';
     default:
-      return 'bg-[var(--bg-elevated)] text-[var(--text-muted)]';
+      return 'bg-[var(--bg-cell)] text-[var(--label-2)]';
   }
 });
 </script>

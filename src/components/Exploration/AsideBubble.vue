@@ -1,15 +1,10 @@
 <template>
-  <div
-    class="rounded-[var(--radius-md)] border border-dashed border-[var(--border-default)] bg-[var(--bg-base)] px-3 py-2 space-y-1.5"
-  >
-    <p class="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-faint)]">
+  <div class="rounded-[var(--radius-md)] border border-[var(--separator)] bg-[var(--fill-2)] px-3 py-2 space-y-1.5">
+    <p class="t-caption-2 font-semibold text-[var(--label-3)]">
       {{ t('exploration.aside_label') }}
     </p>
-    <p class="text-[length:var(--text-xs)] text-[var(--text-secondary)]">{{ aside.question }}</p>
-    <MarkdownContent
-      class="text-[length:var(--text-sm)] text-[var(--text-primary)] leading-relaxed"
-      :content="aside.answer_md"
-    />
+    <p class="t-caption-1 text-[var(--label-2)]">{{ aside.question }}</p>
+    <MarkdownContent class="t-footnote text-[var(--label)] leading-relaxed" :content="aside.answer_md" />
   </div>
 </template>
 

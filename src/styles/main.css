@@ -1,52 +1,96 @@
 @import 'tailwindcss';
 
-/* ========================================
-   KnowteQuiz Design System — Catppuccin-based Dark Theme
-   ======================================== */
+/* ============================================================
+   KnowteQuiz — Apple design system
+   Semantic tokens follow Apple's system colours (light + dark),
+   type sizes follow the iOS/macOS text styles, and motion uses
+   the sheet curve from the Apple design references. Values and
+   contrast pairs are verified in the repo docs (see design log).
+   ============================================================ */
 
 :root {
-  /* ---- Background ---- */
-  --bg-base: #1e1e2e;
-  --bg-sidebar: #282a36;
-  --bg-surface: #242438;
-  --bg-elevated: #313244;
-  --bg-hover: #363850;
-  --bg-active: #45475a;
+  color-scheme: light dark;
 
-  /* ---- Text ---- */
-  --text-primary: #f8f8f2;
-  --text-secondary: #cdd6f4;
-  --text-muted: #a6adc8;
-  --text-faint: #585b70;
+  /* ---- Semantic backgrounds ---- */
+  --bg: #ffffff; /* systemBackground */
+  --bg-2: #f2f2f7; /* secondarySystemBackground */
+  --bg-grouped: #f2f2f7; /* systemGroupedBackground */
+  --bg-cell: #ffffff; /* secondarySystemGroupedBackground */
+  --bg-elevated: #ffffff; /* popovers, inline cards */
+  --bg-sidebar: #f2f2f7; /* sidebar / inspector chrome */
 
-  /* ---- Accent colors (Catppuccin Mocha) ---- */
-  --accent-purple: #cba6f7;
-  --accent-blue: #89b4fa;
-  --accent-green: #a6e3a1;
-  --accent-yellow: #f9e2af;
-  --accent-peach: #fab387;
-  --accent-red: #f38ba8;
-  --accent-pink: #f5c2e7;
-  --accent-cyan: #94e2d5;
-  --accent-orange: #fab387;
-  --accent-mauve: #cba6f7;
-  --accent-lavender: #b4befe;
+  /* ---- Labels ---- */
+  --label: #000000;
+  --label-2: rgba(60, 60, 67, 0.73);
+  --label-3: rgba(60, 60, 67, 0.45);
+  --label-4: rgba(60, 60, 67, 0.18);
+  --placeholder: rgba(60, 60, 67, 0.76);
+  --separator: rgba(60, 60, 67, 0.29);
+  --separator-opaque: #c6c6c8;
 
-  /* ---- Semantic ---- */
-  --color-success: #a6e3a1;
-  --color-warning: #f9e2af;
-  --color-error: #f38ba8;
-  --color-info: #89b4fa;
+  /* ---- Fills ---- */
+  --fill: rgba(120, 120, 128, 0.2);
+  --fill-2: rgba(120, 120, 128, 0.12);
+  --switch-off: #e9e9eb;
+  --segment-track: rgba(118, 118, 128, 0.12);
+  --segment-selected: #ffffff;
 
-  /* ---- Borders ---- */
-  --border-default: #45475a;
-  --border-subtle: #3a3d4e;
-  --border-focus: #cba6f7;
+  /* ---- Apple system colours ---- */
+  --blue: #007aff;
+  --purple: #af52de;
+  --pink: #ff2d55;
+  --red: #ff3b30;
+  --orange: #ff9500;
+  --yellow: #ffcc00;
+  --green: #34c759;
+  --graphite: #8e8e93;
 
-  /* ---- Shadows ---- */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+  /* Accessible text variants of the system colours (4.5:1 or more) */
+  --color-success: #1e7c36;
+  --color-warning: #9a5a00;
+  --color-error: #d70015;
+  --color-info: #0062ce;
+
+  /* Soft tinted fills for badges and message boxes */
+  --tint-success: rgba(52, 199, 89, 0.14);
+  --tint-warning: rgba(255, 149, 0, 0.14);
+  --tint-error: rgba(255, 59, 48, 0.12);
+  --tint-info: rgba(0, 122, 255, 0.12);
+
+  /* ---- Accent (default: system blue). [data-accent] overrides below. ---- */
+  --accent: #007aff;
+  --accent-fill: #0071ec;
+  --accent-text: #0062ce;
+  --accent-on: #ffffff;
+  --accent-soft: rgba(0, 122, 255, 0.12);
+
+  /* ---- Typography ---- */
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-sans: var(--font);
+  --font-display: var(--font);
+  --font-serif: ui-serif, 'New York', Georgia, serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --text-large-title: 2.125rem; /* 34 */
+  --text-title-1: 1.75rem; /* 28 */
+  --text-title-2: 1.375rem; /* 22 */
+  --text-title-3: 1.25rem; /* 20 */
+  --text-headline: 1.0625rem; /* 17 semibold */
+  --text-body: 1.0625rem; /* 17 */
+  --text-callout: 1rem; /* 16 */
+  --text-subhead: 0.9375rem; /* 15 */
+  --text-footnote: 0.8125rem; /* 13 (macOS UI default) */
+  --text-caption-1: 0.75rem; /* 12 */
+  --text-caption-2: 0.6875rem; /* 11 */
+
+  /* Legacy scale aliases used across components */
+  --text-xs: var(--text-caption-1);
+  --text-sm: var(--text-footnote);
+  --text-base: var(--text-subhead);
+  --text-lg: var(--text-body);
+  --text-xl: var(--text-title-3);
+  --text-2xl: var(--text-title-2);
+  --text-3xl: var(--text-title-1);
 
   /* ---- Spacing ---- */
   --space-1: 4px;
@@ -58,65 +102,805 @@
   --space-8: 32px;
   --space-10: 40px;
 
-  /* ---- Typography ---- */
-  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
-  --font-display: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  /* ---- Radii (concentric: small controls → sheets) ---- */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-card: 14px;
+  --radius-sheet: 22px;
+  --radius-pill: 999px;
 
-  --text-xs: 0.75rem;
-  --text-sm: 0.8125rem;
-  --text-base: 0.875rem;
-  --text-lg: 1rem;
-  --text-xl: 1.125rem;
-  --text-2xl: 1.375rem;
-  --text-3xl: 1.75rem;
+  /* ---- Shadows (soft, directional — no heavy drop shadows) ---- */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.05);
 
-  /* ---- Radii ---- */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
+  /* ---- Motion ---- */
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --transition-fast: 150ms ease-out;
+  --transition-base: 220ms ease-out;
+  --transition-slow: 350ms var(--ease-sheet);
+  --dur-base: 0.35s;
+  --dur-fast: 0.15s;
 
-  /* ---- Transitions ---- */
-  --transition-fast: 120ms ease;
-  --transition-base: 200ms ease;
-  --transition-slow: 350ms ease;
+  /* ---- Liquid Glass (functional layer only: toolbar, sidebar, inspector) ---- */
+  --glass-rgb: 255, 255, 255;
+  --glass-border: rgba(0, 0, 0, 0.08);
+  --glass-highlight: rgba(255, 255, 255, 0.65);
+  --glass-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+  --glass-opacity: 0.4; /* written by useTheme (0–1) */
+  --glass-blur: 40px; /* written by useTheme */
 
   /* ---- Layout ---- */
-  --titlebar-height: 36px;
-  --statusbar-height: 28px;
+  --titlebar-height: 38px;
+  --statusbar-height: 24px;
   --sidebar-min-width: 180px;
   --sidebar-max-width: 480px;
   --panel-min-width: 240px;
   --panel-max-width: 600px;
-  --resize-handle-width: 4px;
+  --resize-handle-width: 5px;
+
+  /* ---- Legacy aliases (components migrate to the semantic names above) ---- */
+  --bg-base: var(--bg);
+  --bg-surface: var(--bg-cell);
+  --bg-hover: rgba(0, 0, 0, 0.045);
+  --bg-active: rgba(0, 0, 0, 0.08);
+  --text-primary: var(--label);
+  --text-secondary: var(--label-2);
+  --text-muted: var(--label-2);
+  --text-faint: var(--label-3);
+  --accent-purple: var(--accent-text);
+  --accent-lavender: var(--accent-text);
+  --accent-mauve: var(--accent-text);
+  --accent-blue: var(--blue);
+  --accent-green: var(--green);
+  --accent-yellow: var(--yellow);
+  --accent-peach: var(--orange);
+  --accent-red: var(--red);
+  --accent-pink: var(--pink);
+  --accent-cyan: var(--blue);
+  --accent-orange: var(--orange);
+  --border-default: var(--separator);
+  --border-subtle: rgba(60, 60, 67, 0.16);
+  --border-focus: var(--accent);
 }
 
-/* ---- Canvas fallback behind the scene layer ---- */
-html,
+/* ---------- Dark appearance (follows the system setting) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --bg-2: #1c1c1e;
+    --bg-grouped: #000000;
+    --bg-cell: #1c1c1e;
+    --bg-elevated: #2c2c2e;
+    --bg-sidebar: #1c1c1e;
+
+    --label: #ffffff;
+    --label-2: rgba(235, 235, 245, 0.6);
+    --label-3: rgba(235, 235, 245, 0.35);
+    --label-4: rgba(235, 235, 245, 0.16);
+    --placeholder: rgba(235, 235, 245, 0.6);
+    --separator: rgba(84, 84, 88, 0.6);
+    --separator-opaque: #38383a;
+
+    --fill: rgba(120, 120, 128, 0.36);
+    --fill-2: rgba(120, 120, 128, 0.24);
+    --switch-off: #39393d;
+    --segment-track: rgba(118, 118, 128, 0.24);
+    --segment-selected: #636366;
+
+    --blue: #0a84ff;
+    --purple: #bf5af2;
+    --pink: #ff375f;
+    --red: #ff453a;
+    --orange: #ff9f0a;
+    --yellow: #ffd60a;
+    --green: #30d158;
+    --graphite: #98989d;
+
+    --color-success: #4cd964;
+    --color-warning: #ffb340;
+    --color-error: #ff6961;
+    --color-info: #3f9eff;
+
+    --tint-success: rgba(48, 209, 88, 0.18);
+    --tint-warning: rgba(255, 159, 10, 0.18);
+    --tint-error: rgba(255, 69, 58, 0.18);
+    --tint-info: rgba(10, 132, 255, 0.18);
+
+    --accent: #0a84ff;
+    --accent-fill: #0974df;
+    --accent-text: #3f9eff;
+    --accent-on: #ffffff;
+    --accent-soft: rgba(10, 132, 255, 0.18);
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+    --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.45), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+    --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.55), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+
+    --glass-rgb: 28, 28, 30;
+    --glass-border: rgba(255, 255, 255, 0.1);
+    --glass-highlight: rgba(255, 255, 255, 0.12);
+    --glass-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+
+    --bg-hover: rgba(255, 255, 255, 0.06);
+    --bg-active: rgba(255, 255, 255, 0.1);
+    --border-subtle: rgba(235, 235, 245, 0.14);
+  }
+}
+
+/* ---------- Accent presets (macOS highlight colours) ----------
+ * Each preset carries: decorative accent, filled-control colour,
+ * accessible text colour, the label colour on filled controls,
+ * and a soft tint for selections. Contrast verified for both
+ * appearances in docs/design-apple.md. */
+:root[data-accent='blue'] {
+  --accent: #007aff;
+  --accent-fill: #0071ec;
+  --accent-text: #0062ce;
+  --accent-on: #ffffff;
+  --accent-soft: rgba(0, 122, 255, 0.12);
+}
+:root[data-accent='purple'] {
+  --accent: #af52de;
+  --accent-fill: #9a3fc9;
+  --accent-text: #8e3bb8;
+  --accent-on: #ffffff;
+  --accent-soft: rgba(175, 82, 222, 0.14);
+}
+:root[data-accent='pink'] {
+  --accent: #ff2d55;
+  --accent-fill: #d70043;
+  --accent-text: #c2003a;
+  --accent-on: #ffffff;
+  --accent-soft: rgba(255, 45, 85, 0.12);
+}
+:root[data-accent='red'] {
+  --accent: #ff3b30;
+  --accent-fill: #d70015;
+  --accent-text: #d70015;
+  --accent-on: #ffffff;
+  --accent-soft: rgba(255, 59, 48, 0.12);
+}
+:root[data-accent='orange'] {
+  --accent: #ff9500;
+  --accent-fill: #ff9500;
+  --accent-text: #9a5a00;
+  --accent-on: #000000;
+  --accent-soft: rgba(255, 149, 0, 0.14);
+}
+:root[data-accent='yellow'] {
+  --accent: #ffcc00;
+  --accent-fill: #ffcc00;
+  --accent-text: #8a6600;
+  --accent-on: #000000;
+  --accent-soft: rgba(255, 204, 0, 0.18);
+}
+:root[data-accent='green'] {
+  --accent: #34c759;
+  --accent-fill: #1e7c36;
+  --accent-text: #1e7c36;
+  --accent-on: #ffffff;
+  --accent-soft: rgba(52, 199, 89, 0.14);
+}
+:root[data-accent='graphite'] {
+  --accent: #8e8e93;
+  --accent-fill: #636366;
+  --accent-text: #5f5f63;
+  --accent-on: #ffffff;
+  --accent-soft: rgba(142, 142, 147, 0.16);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-accent='blue'] {
+    --accent: #0a84ff;
+    --accent-fill: #0974df;
+    --accent-text: #3f9eff;
+    --accent-on: #ffffff;
+    --accent-soft: rgba(10, 132, 255, 0.18);
+  }
+  :root[data-accent='purple'] {
+    --accent: #bf5af2;
+    --accent-fill: #9a3fc9;
+    --accent-text: #da8fff;
+    --accent-on: #ffffff;
+    --accent-soft: rgba(191, 90, 242, 0.2);
+  }
+  :root[data-accent='pink'] {
+    --accent: #ff375f;
+    --accent-fill: #d70043;
+    --accent-text: #ff8fa3;
+    --accent-on: #ffffff;
+    --accent-soft: rgba(255, 55, 95, 0.2);
+  }
+  :root[data-accent='red'] {
+    --accent: #ff453a;
+    --accent-fill: #d70015;
+    --accent-text: #ff6961;
+    --accent-on: #ffffff;
+    --accent-soft: rgba(255, 69, 58, 0.2);
+  }
+  :root[data-accent='orange'] {
+    --accent: #ff9f0a;
+    --accent-fill: #ff9f0a;
+    --accent-text: #ffb340;
+    --accent-on: #000000;
+    --accent-soft: rgba(255, 159, 10, 0.2);
+  }
+  :root[data-accent='yellow'] {
+    --accent: #ffd60a;
+    --accent-fill: #ffd60a;
+    --accent-text: #ffd60a;
+    --accent-on: #000000;
+    --accent-soft: rgba(255, 214, 10, 0.2);
+  }
+  :root[data-accent='green'] {
+    --accent: #30d158;
+    --accent-fill: #30d158;
+    --accent-text: #4cd964;
+    --accent-on: #000000;
+    --accent-soft: rgba(48, 209, 88, 0.2);
+  }
+  :root[data-accent='graphite'] {
+    --accent: #98989d;
+    --accent-fill: #636366;
+    --accent-text: #a1a1a6;
+    --accent-on: #ffffff;
+    --accent-soft: rgba(152, 152, 157, 0.22);
+  }
+}
+
+/* ---------- Base ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--bg);
+}
+
 body {
-  background: var(--bg-base);
+  margin: 0;
+  font-family: var(--font);
+  font-size: var(--text-footnote);
+  line-height: 1.45;
+  color: var(--label);
+  background: transparent;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-/* ---- Selection ---- */
+/* ---------- Selection and focus ---------- */
 ::selection {
-  background: rgba(203, 166, 247, 0.3);
-  color: var(--text-primary);
+  background: var(--accent-soft);
+  color: var(--label);
 }
 
-/* ---- Focus ring ---- */
 *:focus-visible {
-  outline: 2px solid var(--border-focus);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
+  border-radius: 6px;
 }
 
-/* ---- Interactive element defaults ---- */
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--accent);
+}
+
+/* ---------- Interactive element defaults ---------- */
 button:not(:disabled),
 a:not(:disabled) {
   cursor: pointer;
 }
 
-/* ---- Smooth page transitions ---- */
+/* ---------- Liquid Glass material ----------
+ * Only the functional layer may use it: window toolbar, sidebar,
+ * inspector and floating sheets. Long-form content stays opaque. */
+.glass,
+[data-glassmorphism] [data-glass-panel]:not([data-glass-panel='content']) {
+  background-color: rgba(var(--glass-rgb), calc(0.35 + var(--glass-opacity, 0.4) * 0.5));
+  -webkit-backdrop-filter: blur(var(--glass-blur, 40px)) saturate(180%);
+  backdrop-filter: blur(var(--glass-blur, 40px)) saturate(180%);
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-border),
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-shadow);
+}
+
+/* Full-bleed containers nested in a frosted panel must not paint their own
+ * opaque background, or they hide the material. */
+[data-glassmorphism] [data-glass-fill] {
+  background-color: transparent;
+}
+
+/* Content surfaces never become glass, even when the window chrome does. */
+[data-glassmorphism] [data-glass-panel='content'] {
+  background-color: var(--bg);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  [data-glassmorphism] [data-glass-panel]:not([data-glass-panel='content']) {
+    background-color: var(--bg-sidebar);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: inset 0 0 0 0.5px var(--separator);
+  }
+  [data-glassmorphism] [data-glass-fill] {
+    background-color: transparent;
+  }
+}
+
+/* ---------- Text styles ---------- */
+.t-large-title {
+  font-size: var(--text-large-title);
+  line-height: 41px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.t-title-1 {
+  font-size: var(--text-title-1);
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.t-title-2 {
+  font-size: var(--text-title-2);
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.t-title-3 {
+  font-size: var(--text-title-3);
+  line-height: 25px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.t-headline {
+  font-size: var(--text-headline);
+  line-height: 22px;
+  font-weight: 600;
+}
+.t-body {
+  font-size: var(--text-body);
+  line-height: 22px;
+  font-weight: 400;
+}
+.t-callout {
+  font-size: var(--text-callout);
+  line-height: 21px;
+}
+.t-subhead {
+  font-size: var(--text-subhead);
+  line-height: 20px;
+}
+.t-footnote {
+  font-size: var(--text-footnote);
+  line-height: 18px;
+}
+.t-caption-1 {
+  font-size: var(--text-caption-1);
+  line-height: 16px;
+}
+.t-caption-2 {
+  font-size: var(--text-caption-2);
+  line-height: 13px;
+  letter-spacing: 0.02em;
+}
+.t-secondary {
+  color: var(--label-2);
+}
+.t-tertiary {
+  color: var(--label-3);
+}
+.t-accent {
+  color: var(--accent-text);
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 30px;
+  min-width: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--fill-2);
+  color: var(--label);
+  font: 500 var(--text-footnote) / 1 var(--font);
+  white-space: nowrap;
+  transition:
+    background-color var(--transition-fast),
+    transform var(--transition-fast),
+    opacity var(--transition-fast);
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+  opacity: 0.85;
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.btn--prominent {
+  background: var(--accent-fill);
+  color: var(--accent-on);
+}
+.btn--prominent:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.btn--tinted {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.btn--tinted:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.btn--plain {
+  background: transparent;
+  color: var(--accent-text);
+  font-weight: 400;
+  padding: 0 var(--space-2);
+}
+.btn--plain:hover:not(:disabled) {
+  background: var(--fill-2);
+}
+.btn--destructive {
+  background: var(--color-error);
+  color: #ffffff;
+}
+.btn--secondary {
+  background: var(--fill-2);
+  color: var(--label);
+}
+.btn--secondary:hover:not(:disabled) {
+  background: var(--fill);
+}
+.btn--sm {
+  min-height: 24px;
+  padding: 0 10px;
+  font-size: var(--text-caption-1);
+  border-radius: var(--radius-sm);
+}
+.btn--block {
+  width: 100%;
+}
+.btn--icon {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--label-2);
+}
+.btn--icon:hover:not(:disabled) {
+  background: var(--fill-2);
+  color: var(--label);
+}
+
+/* ---------- Segmented control ---------- */
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 9px;
+  background: var(--segment-track);
+}
+.segmented > button {
+  position: relative;
+  min-height: 26px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--label);
+  font: 500 var(--text-caption-1) / 1 var(--font);
+  transition: background-color var(--transition-fast);
+}
+/* Enlarge the hit region to the macOS minimum without changing the visuals. */
+.segmented > button::before {
+  content: '';
+  position: absolute;
+  inset: -4px -2px;
+}
+.segmented > button[aria-pressed='true'],
+.segmented > button.is-active {
+  background: var(--segment-selected);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.12),
+    0 0 0 0.5px rgba(0, 0, 0, 0.04);
+}
+.segmented > button:disabled {
+  color: var(--label-3);
+  cursor: default;
+}
+
+/* ---------- Switch ---------- */
+.switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 38px;
+  height: 22px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--switch-off);
+  transition: background-color 0.22s ease-out;
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.18),
+    0 0 0 0.5px rgba(0, 0, 0, 0.06);
+  transition: transform 0.22s var(--ease-sheet);
+}
+.switch[aria-checked='true'] {
+  background: var(--green);
+}
+.switch[aria-checked='true']::after {
+  transform: translateX(16px);
+}
+
+/* ---------- Text fields ---------- */
+.field {
+  width: 100%;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--fill-2);
+  color: var(--label);
+  font: 400 var(--text-footnote) / 1.3 var(--font);
+}
+.field::placeholder {
+  color: var(--placeholder);
+}
+.field:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: 0;
+}
+.field--search {
+  height: 28px;
+  border-radius: var(--radius-sm);
+}
+.field--area {
+  padding: 8px 10px;
+  line-height: 1.5;
+}
+select.field {
+  appearance: none;
+  padding-right: 26px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238e8e93' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+}
+
+/* ---------- Grouped lists (macOS settings / source lists) ---------- */
+.list {
+  margin: 0;
+  background: var(--bg-cell);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.list-header {
+  padding: var(--space-1) var(--space-3) 6px;
+  font-size: var(--text-footnote);
+  font-weight: 400;
+  color: var(--label-2);
+}
+.list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 0;
+  background: none;
+  color: var(--label);
+  font: inherit;
+  text-align: left;
+}
+.list-row + .list-row {
+  border-top: 0.5px solid var(--separator);
+}
+button.list-row {
+  transition: background-color var(--transition-fast);
+}
+button.list-row:hover {
+  background: var(--fill-2);
+}
+.list-row .chevron {
+  color: var(--label-3);
+}
+
+/* ---------- Chips ---------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--fill-2);
+  color: var(--label);
+  font: 500 var(--text-caption-1) / 1 var(--font);
+  white-space: nowrap;
+  transition: background-color var(--transition-fast);
+}
+.chip:hover:not(:disabled) {
+  background: var(--fill);
+}
+.chip[aria-pressed='true'] {
+  background: var(--accent-fill);
+  color: var(--accent-on);
+}
+.chip:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ---------- Badges ---------- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font: 500 var(--text-caption-2) / 1.5 var(--font);
+  background: var(--fill-2);
+  color: var(--label-2);
+}
+.badge--success {
+  background: var(--tint-success);
+  color: var(--color-success);
+}
+.badge--warning {
+  background: var(--tint-warning);
+  color: var(--color-warning);
+}
+.badge--error {
+  background: var(--tint-error);
+  color: var(--color-error);
+}
+.badge--info {
+  background: var(--tint-info);
+  color: var(--color-info);
+}
+
+/* ---------- Cards and sheets ---------- */
+.card {
+  background: var(--bg-cell);
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
+}
+.card-hover {
+  transition:
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+.card-hover:hover {
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-md);
+}
+.sheet {
+  background: var(--bg-cell);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow-lg);
+}
+.sheet-grabber {
+  width: 36px;
+  height: 5px;
+  margin: 0 auto var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--label-4);
+}
+
+/* ---------- Range inputs (macOS slider look) ---------- */
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--fill);
+  outline: none;
+  cursor: pointer;
+}
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 0.5px solid rgba(0, 0, 0, 0.12);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.18),
+    0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  transition: transform var(--transition-fast);
+}
+input[type='range']::-webkit-slider-thumb:hover {
+  transform: scale(1.08);
+}
+input[type='range']::-webkit-slider-thumb:active {
+  transform: scale(0.96);
+}
+input[type='range']::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 0.5px solid rgba(0, 0, 0, 0.12);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+}
+
+/* ---------- Scrollbars (thin overlay) ---------- */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--fill);
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  min-height: 32px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--label-3);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ---------- Resize handles (hairline divider, wide cursor target) ---------- */
+.resize-handle {
+  width: var(--resize-handle-width);
+  flex-shrink: 0;
+  cursor: col-resize;
+  background: transparent;
+  position: relative;
+  z-index: 5;
+}
+.resize-handle::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 0.5px;
+  transform: translateX(-50%);
+  background: var(--separator);
+  transition: background-color var(--transition-fast);
+}
+.resize-handle:hover::after,
+.resize-handle:active::after {
+  width: 2px;
+  background: var(--accent);
+}
+
+/* ---------- Transitions ---------- */
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity var(--transition-base);
@@ -128,7 +912,9 @@ a:not(:disabled) {
 
 .slide-up-enter-active,
 .slide-up-leave-active {
-  transition: all var(--transition-base);
+  transition:
+    opacity var(--transition-base),
+    transform var(--transition-base);
 }
 .slide-up-enter-from {
   opacity: 0;
@@ -139,95 +925,7 @@ a:not(:disabled) {
   transform: translateY(-4px);
 }
 
-/* ---- Range input styling ---- */
-input[type='range'] {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 4px;
-  background: var(--bg-active);
-  border-radius: var(--radius-sm);
-  outline: none;
-  cursor: pointer;
-}
-
-input[type='range']::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--accent-purple);
-  border: 2px solid var(--bg-base);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  transition: transform var(--transition-fast);
-  cursor: pointer;
-}
-
-input[type='range']::-webkit-slider-thumb:hover {
-  transform: scale(1.15);
-}
-
-input[type='range']::-webkit-slider-thumb:active {
-  transform: scale(0.95);
-}
-
-input[type='range']::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--accent-purple);
-  border: 2px solid var(--bg-base);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  cursor: pointer;
-}
-
-/* ---- Scrollbar styling refinements ---- */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--bg-active);
-  border-radius: 3px;
-  min-height: 32px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
-}
-
-::-webkit-scrollbar-corner {
-  background: transparent;
-}
-
-/* ---- Smooth selection glow ---- */
-::selection {
-  background: color-mix(in srgb, var(--accent-purple) 30%, transparent);
-  color: var(--text-primary);
-}
-
-/* ---- Card hover elevation ---- */
-.card-hover {
-  transition: all var(--transition-base);
-}
-
-.card-hover:hover {
-  background: var(--bg-elevated);
-  border-color: var(--border-focus);
-  box-shadow: var(--shadow-sm);
-}
-
-/* ---- Button press feedback ---- */
-.btn-press:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-/* ---- Subtle pulse animation for loading states ---- */
+/* ---------- Loading pulse ---------- */
 @keyframes pulse-soft {
   0%,
   100% {
@@ -237,78 +935,17 @@ input[type='range']::-moz-range-thumb {
     opacity: 0.7;
   }
 }
-
 .animate-pulse-soft {
   animation: pulse-soft 2s ease-in-out infinite;
 }
 
-/* ---- Glassmorphism (colourless frosted material) ----
- *
- * The glass carries no colour of its own: a low-opacity neutral tint, a heavy
- * blur, a saturation boost and a directional edge light. All colour comes from
- * the scene behind it.
- */
-[data-glassmorphism='global'] [data-glass-panel],
-[data-glassmorphism='content'] [data-glass-panel='content'] {
-  background-color: rgba(var(--glass-rgb, 255, 255, 255), calc(var(--glass-opacity, 0.4) * 0.15));
-  -webkit-backdrop-filter: blur(var(--glass-blur, 40px)) saturate(180%);
-  backdrop-filter: blur(var(--glass-blur, 40px)) saturate(180%);
-  box-shadow:
-    inset 0 0 0 1px var(--glass-border, rgba(255, 255, 255, 0.15)),
-    var(
-      --glass-shadow,
-      0 16px 40px rgba(3, 7, 18, 0.5),
-      inset 0 1px 0 rgba(255, 255, 255, 0.22),
-      inset 0 -1px 0 rgba(2, 6, 16, 0.35)
-    );
-  transition:
-    background-color 500ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 500ms cubic-bezier(0.16, 1, 0.3, 1);
-  contain: content;
-}
-
-/*
- * Full-bleed surface containers nested inside a frosted panel must not paint
- * their own opaque background, or they hide the panel's translucent surface.
- * Only applies in `global` scope: in `content` scope the side panels stay
- * opaque on purpose, so their children keep their own colour.
- */
-[data-glassmorphism='global'] [data-glass-fill] {
-  background-color: transparent;
-}
-
-/* Film grain: 2.5% SVG turbulence breaks up the digital smoothness of large
- * frosted areas without affecting readability or hit-testing. */
-body[data-glassmorphism]::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  pointer-events: none;
-  opacity: 0.025;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-/* Respect the OS "reduce motion" preference — disable any future CSS transitions. */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* Rendered quiz/diagnosis markdown blocks: collapse the block margins of the
- * first/last child so short snippets align with surrounding text. */
+/* ---------- Rendered quiz markdown ---------- */
 .quiz-md > :first-child {
   margin-top: 0;
 }
-
 .quiz-md > :last-child {
   margin-bottom: 0;
 }
-
 .quiz-md code {
   font-size: 0.9em;
 }
@@ -317,34 +954,70 @@ body[data-glassmorphism]::after {
   margin: var(--space-4) 0;
   overflow-x: auto;
 }
-
 .mermaid-output svg {
   display: block;
   max-width: 100%;
   height: auto;
   margin: 0 auto;
 }
-
 .mermaid-fallback {
   border: 1px solid color-mix(in srgb, var(--color-error) 45%, transparent);
   border-radius: var(--radius-md);
   padding: var(--space-3);
-  background: color-mix(in srgb, var(--color-error) 6%, transparent);
+  background: var(--tint-error);
 }
-
 .mermaid-error {
   margin-bottom: var(--space-2);
   color: var(--color-error);
   font-size: var(--text-xs);
 }
-
 .mermaid-fallback-code {
   overflow-x: auto;
   border-radius: var(--radius-sm);
-  background: var(--bg-base);
+  background: var(--bg-2);
   padding: var(--space-2);
 }
-
 .mermaid-fallback-code code {
   font-size: var(--text-xs);
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Increased contrast ---------- */
+@media (prefers-contrast: more) {
+  :root {
+    --label-2: rgba(60, 60, 67, 0.85);
+    --label-3: rgba(60, 60, 67, 0.7);
+    --separator: rgba(60, 60, 67, 0.55);
+  }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root {
+    --label-2: rgba(235, 235, 245, 0.85);
+    --label-3: rgba(235, 235, 245, 0.7);
+    --separator: rgba(235, 235, 245, 0.4);
+  }
+}
+
+/* ---------- Utilities ---------- */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

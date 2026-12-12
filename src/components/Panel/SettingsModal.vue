@@ -3,7 +3,7 @@
     <Transition name="modal">
       <div
         v-if="modelValue"
-        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/30"
         @mousedown.self="$emit('update:modelValue', false)"
       >
         <div
@@ -12,66 +12,60 @@
           aria-modal="true"
           aria-labelledby="settings-modal-title"
           tabindex="-1"
-          class="relative flex flex-col w-full max-w-2xl max-h-[85vh] bg-[var(--bg-base)] rounded-xl border border-[var(--border-default)] shadow-2xl focus:outline-none"
+          class="relative flex flex-col w-full max-w-xl max-h-[85vh] bg-[var(--bg-cell)] rounded-[var(--radius-sheet)] border border-[var(--separator)] shadow-[var(--shadow-lg)] focus:outline-none overflow-hidden"
         >
           <!-- Header -->
-          <div class="flex items-center justify-between px-6 py-4 border-b border-[var(--border-default)]">
-            <h2 id="settings-modal-title" class="text-lg font-semibold text-[var(--text-primary)]">
+          <div class="flex items-center justify-between px-5 py-3 border-b border-[var(--separator)]">
+            <h2 id="settings-modal-title" class="t-title-3 text-[var(--label)]">
               {{ t('settings_page.title') }}
             </h2>
-            <button
-              class="w-8 h-8 flex items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-active)] hover:text-[var(--text-primary)] transition-colors"
-              :aria-label="t('common.close')"
-              @click="$emit('update:modelValue', false)"
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+            <button class="btn btn--icon" :aria-label="t('common.close')" @click="$emit('update:modelValue', false)">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
                 <path d="M4 4l8 8M12 4l-8 8" />
               </svg>
             </button>
           </div>
 
-          <!-- Body (scrollable) -->
-          <div class="flex-1 overflow-y-auto px-6 py-4 space-y-6">
-            <!-- Tab Navigation -->
-            <div class="flex gap-1 p-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-default)]">
+          <!-- Tabs -->
+          <div class="px-5 pt-3">
+            <div class="segmented" role="tablist">
               <button
                 v-for="tab in tabs"
                 :key="tab.key"
-                class="flex-1 py-1.5 px-3 rounded-md text-sm font-medium transition-colors"
-                :class="
-                  activeTab === tab.key
-                    ? 'bg-[var(--accent-purple)] text-[var(--bg-base)]'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                "
+                role="tab"
+                class="flex-1"
+                :aria-selected="activeTab === tab.key"
+                :aria-pressed="activeTab === tab.key"
                 @click="activeTab = tab.key"
               >
                 {{ tab.label }}
               </button>
             </div>
+          </div>
 
+          <!-- Body (scrollable) -->
+          <div class="flex-1 overflow-y-auto px-5 py-4 space-y-5">
             <!-- General Tab -->
             <template v-if="activeTab === 'general'">
               <!-- Language settings -->
-              <div class="space-y-3">
-                <h3 class="text-sm font-medium text-[var(--text-primary)]">{{ t('settings_page.language') }}</h3>
+              <div class="space-y-2">
+                <h3 class="t-caption-1 font-semibold text-[var(--label-2)] px-1">
+                  {{ t('settings_page.language') }}
+                </h3>
                 <div class="grid grid-cols-2 gap-3">
                   <div class="space-y-1">
-                    <label class="text-xs text-[var(--text-muted)]">{{ t('settings_page.ui_language') }}</label>
-                    <select
-                      :value="localSettings.ui_language"
-                      class="w-full px-3 py-2 text-sm bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-default)] rounded-lg focus:border-[var(--border-focus)] focus:outline-none"
-                      @change="handleLanguageChange"
-                    >
+                    <label class="t-caption-1 text-[var(--label-2)]">{{ t('settings_page.ui_language') }}</label>
+                    <select :value="localSettings.ui_language" class="field w-full" @change="handleLanguageChange">
                       <option v-for="loc in availableLocales" :key="loc.value" :value="loc.value">
                         {{ loc.label }}
                       </option>
                     </select>
                   </div>
                   <div class="space-y-1">
-                    <label class="text-xs text-[var(--text-muted)]">{{ t('settings_page.quiz_language') }}</label>
+                    <label class="t-caption-1 text-[var(--label-2)]">{{ t('settings_page.quiz_language') }}</label>
                     <select
                       :value="localSettings.quiz.default_language"
-                      class="w-full px-3 py-2 text-sm bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-default)] rounded-lg focus:border-[var(--border-focus)] focus:outline-none"
+                      class="field w-full"
                       @change="handleQuizLanguageChange"
                     >
                       <option value="zh">中文</option>
@@ -83,58 +77,39 @@
                 </div>
               </div>
 
-              <div class="border-t border-[var(--border-default)]" />
+              <div class="border-t border-[var(--separator)]" />
 
               <!-- LLM Config -->
               <LLMConfigForm :llm="localSettings.llm" @update:llm="updateLLM" />
 
-              <div class="border-t border-[var(--border-default)]" />
+              <div class="border-t border-[var(--separator)]" />
 
               <!-- Quiz Defaults -->
               <QuizDefaultsForm :model-value="localSettings.quiz" @update:model-value="updateQuiz" />
 
-              <div class="border-t border-[var(--border-default)]" />
-            </template>
+              <div class="border-t border-[var(--separator)]" />
 
-            <!-- Appearance Tab -->
-            <template v-if="activeTab === 'appearance'">
-              <AppearanceSettings :model-value="localSettings.theme_config" @update:model-value="updateThemeConfig" />
-            </template>
-
-            <!-- Data Management -->
-            <template v-if="activeTab === 'general'">
+              <!-- Data Management -->
               <div class="space-y-3">
-                <h3 class="text-sm font-medium text-[var(--text-primary)]">{{ t('settings_page.data_files') }}</h3>
+                <h3 class="t-caption-1 font-semibold text-[var(--label-2)] px-1">
+                  {{ t('settings_page.data_files') }}
+                </h3>
 
                 <div class="flex gap-2">
-                  <button
-                    class="flex-1 py-2 rounded-lg text-sm font-medium transition-colors btn-press"
-                    :class="
-                      testing
-                        ? 'bg-[var(--bg-active)] text-[var(--text-muted)] cursor-wait'
-                        : 'bg-[var(--accent-purple)] text-[var(--bg-base)] hover:bg-[var(--accent-lavender)]'
-                    "
-                    :disabled="testing"
-                    @click="handleTestConnection"
-                  >
+                  <button class="btn btn--prominent flex-1" :disabled="testing" @click="handleTestConnection">
                     {{ testing ? t('settings_page.testing') : t('settings_page.test_connection') }}
                   </button>
-
-                  <button
-                    class="flex-1 py-2 rounded-lg text-sm font-medium bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-active)] transition-colors disabled:opacity-50"
-                    :disabled="probing"
-                    @click="handleProbeLlm"
-                  >
+                  <button class="btn btn--secondary flex-1" :disabled="probing" @click="handleProbeLlm">
                     {{ probing ? t('settings_page.probing') : t('settings_page.probe_llm') }}
                   </button>
                 </div>
 
                 <div
                   v-if="connectionResult !== null"
-                  class="flex items-center gap-2 text-xs px-3 py-2 rounded-lg"
+                  class="flex items-center gap-2 t-caption-1 px-3 py-2 rounded-[var(--radius-md)]"
                   :class="
                     connectionResult.ok
-                      ? 'bg-[var(--accent-green)]/10 text-[var(--accent-green)]'
+                      ? 'bg-[var(--accent-green)]/10 text-[var(--color-success)]'
                       : 'bg-[var(--color-error)]/10 text-[var(--color-error)]'
                   "
                 >
@@ -147,12 +122,12 @@
 
                 <div
                   v-if="settingsStore.llmCapabilities"
-                  class="rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3 space-y-1"
+                  class="rounded-[var(--radius-lg)] bg-[var(--fill-2)] p-3 space-y-1"
                 >
-                  <p class="text-xs font-medium text-[var(--text-primary)]">
+                  <p class="t-caption-1 font-medium text-[var(--label)]">
                     {{ t('settings_page.model') }}: {{ settingsStore.llmCapabilities.default_model }}
                   </p>
-                  <p class="text-xs text-[var(--text-muted)]">
+                  <p class="t-caption-1 text-[var(--label-2)]">
                     {{ t('settings_page.streaming') }}:
                     {{
                       settingsStore.llmCapabilities.supports_streaming
@@ -160,7 +135,7 @@
                         : '✗ ' + t('common.cancel')
                     }}
                   </p>
-                  <p class="text-xs text-[var(--text-muted)]">
+                  <p class="t-caption-1 text-[var(--label-2)]">
                     {{ t('settings_page.json_object') }}:
                     {{
                       settingsStore.llmCapabilities.supports_response_format
@@ -170,35 +145,27 @@
                   </p>
                   <p
                     v-if="settingsStore.llmCapabilities.available_models.length > 0"
-                    class="text-xs text-[var(--text-muted)] mt-1"
+                    class="t-caption-1 text-[var(--label-2)] mt-1"
                   >
                     {{ t('settings_page.available_models') }}:
                     {{ settingsStore.llmCapabilities.available_models.join(', ') }}
                   </p>
                 </div>
-                <div v-if="settingsStore.probeErr" class="text-xs text-[var(--color-error)]">
+                <div v-if="settingsStore.probeErr" class="t-caption-1 text-[var(--color-error)]">
                   {{ settingsStore.probeErr }}
                 </div>
 
                 <div class="flex gap-2">
-                  <button
-                    class="flex-1 py-2 rounded-lg text-sm font-medium bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-active)] transition-colors btn-press"
-                    :disabled="backingUp"
-                    @click="handleBackup"
-                  >
+                  <button class="btn btn--secondary flex-1" :disabled="backingUp" @click="handleBackup">
                     {{ backingUp ? t('settings_page.backing_up') : t('settings_page.backup') }}
                   </button>
-                  <button
-                    class="flex-1 py-2 rounded-lg text-sm font-medium bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-active)] transition-colors btn-press"
-                    :disabled="restoring"
-                    @click="handleRestore"
-                  >
+                  <button class="btn btn--secondary flex-1" :disabled="restoring" @click="handleRestore">
                     {{ restoring ? t('settings_page.restoring') : t('settings_page.restore') }}
                   </button>
                 </div>
 
                 <button
-                  class="w-full py-2 rounded-lg text-sm font-medium bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-active)] transition-colors btn-press"
+                  class="btn btn--secondary btn--block"
                   :disabled="settingsStore.isCleaningUp"
                   @click="handleCleanupSessions"
                 >
@@ -209,63 +176,57 @@
 
                 <div
                   v-if="settingsStore.cleanupResult"
-                  class="rounded-lg border border-[var(--accent-green)]/30 bg-[var(--accent-green)]/10 p-3"
+                  class="rounded-[var(--radius-lg)] bg-[var(--accent-green)]/10 p-3"
                 >
-                  <p class="text-xs font-medium text-[var(--accent-green)]">
+                  <p class="t-caption-1 font-medium text-[var(--color-success)]">
                     {{ t('settings_page.removed_sessions', { count: settingsStore.cleanupResult.deleted_count }) }}
                   </p>
-                  <p class="mt-1 text-xs text-[var(--text-muted)]">
+                  <p class="mt-1 t-caption-1 text-[var(--label-2)]">
                     {{ t('settings_page.kept_sessions', { count: settingsStore.cleanupResult.remaining_count }) }}
                   </p>
                 </div>
 
-                <div v-if="settingsStore.cleanupErr" class="text-xs text-[var(--color-error)]">
+                <div v-if="settingsStore.cleanupErr" class="t-caption-1 text-[var(--color-error)]">
                   {{ settingsStore.cleanupErr }}
                 </div>
 
                 <div
                   v-if="settingsStore.lastBackupResult"
-                  class="rounded-lg border border-[var(--accent-green)]/30 bg-[var(--accent-green)]/10 p-3"
+                  class="rounded-[var(--radius-lg)] bg-[var(--accent-green)]/10 p-3"
                 >
-                  <p class="text-xs font-medium text-[var(--accent-green)]">
+                  <p class="t-caption-1 font-medium text-[var(--color-success)]">
                     {{ t('settings_page.backed_up_files', { count: settingsStore.lastBackupResult.files.length }) }}
                   </p>
-                  <p class="mt-1 truncate text-xs text-[var(--text-muted)]">
+                  <p class="mt-1 truncate t-caption-1 text-[var(--label-2)]">
                     {{ backupFolderName(settingsStore.lastBackupResult.backup_dir) }}
                   </p>
                 </div>
 
                 <div
                   v-if="settingsStore.lastRestoreResult"
-                  class="rounded-lg border border-[var(--accent-green)]/30 bg-[var(--accent-green)]/10 p-3"
+                  class="rounded-[var(--radius-lg)] bg-[var(--accent-green)]/10 p-3"
                 >
-                  <p class="text-xs font-medium text-[var(--accent-green)]">
+                  <p class="t-caption-1 font-medium text-[var(--color-success)]">
                     {{ t('settings_page.restored_files', { count: settingsStore.lastRestoreResult.files.length }) }}
                   </p>
-                  <p class="mt-1 truncate text-xs text-[var(--text-muted)]">
+                  <p class="mt-1 truncate t-caption-1 text-[var(--label-2)]">
                     {{ backupFolderName(settingsStore.lastRestoreResult.backup_dir) }}
                   </p>
                 </div>
 
                 <!-- Data Files -->
-                <div class="space-y-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3">
+                <div class="space-y-2 rounded-[var(--radius-lg)] bg-[var(--fill-2)] p-3">
                   <div class="flex items-center justify-between gap-3">
                     <div class="min-w-0">
-                      <p v-if="settingsStore.dataStatus" class="mt-1 truncate text-[11px] text-[var(--text-muted)]">
+                      <p v-if="settingsStore.dataStatus" class="mt-1 truncate t-caption-1 text-[var(--label-2)]">
                         {{ settingsStore.dataStatus.data_dir }}
                       </p>
                     </div>
                     <div class="flex items-center gap-1">
-                      <button
-                        class="shrink-0 rounded-lg px-2 py-1 text-xs text-[var(--text-muted)] hover:bg-[var(--bg-active)]"
-                        @click="handleOpenDataDir"
-                      >
+                      <button class="btn btn--plain btn--sm" @click="handleOpenDataDir">
                         {{ t('settings_page.open_data_dir') }}
                       </button>
-                      <button
-                        class="shrink-0 rounded-lg px-2 py-1 text-xs text-[var(--text-muted)] hover:bg-[var(--bg-active)]"
-                        @click="settingsStore.loadDataStatus()"
-                      >
+                      <button class="btn btn--plain btn--sm" @click="settingsStore.loadDataStatus()">
                         {{ t('settings_page.refresh') }}
                       </button>
                     </div>
@@ -275,41 +236,41 @@
                     <div
                       v-for="file in settingsStore.dataStatus.files"
                       :key="file.name"
-                      class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-0.5 text-xs"
+                      class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-0.5 t-caption-1"
                     >
-                      <span class="truncate text-[var(--text-primary)]">{{ file.name }}</span>
-                      <span :class="file.exists ? 'text-[var(--text-muted)]' : 'text-[var(--color-error)]'">
+                      <span class="truncate text-[var(--label)]">{{ file.name }}</span>
+                      <span :class="file.exists ? 'text-[var(--label-2)]' : 'text-[var(--color-error)]'">
                         {{ file.exists ? formatFileSize(file.size_bytes) : t('common.missing') }}
                       </span>
                       <span
                         v-if="file.exists && file.modified_at"
-                        class="col-span-2 truncate text-[11px] text-[var(--text-muted)]"
+                        class="col-span-2 truncate text-[length:var(--text-caption-2)] text-[var(--label-3)]"
                       >
                         {{ formatModifiedAt(file.modified_at) }}
                       </span>
                     </div>
                   </div>
 
-                  <p v-else-if="settingsStore.dataStatusError" class="text-xs text-[var(--color-error)]">
+                  <p v-else-if="settingsStore.dataStatusError" class="t-caption-1 text-[var(--color-error)]">
                     {{ settingsStore.dataStatusError }}
                   </p>
-                  <p v-if="settingsStore.openDirErr" class="text-[11px] text-[var(--color-error)]">
+                  <p v-if="settingsStore.openDirErr" class="t-caption-1 text-[var(--color-error)]">
                     {{ settingsStore.openDirErr }}
                   </p>
                 </div>
 
                 <div
                   v-if="settingsStore.error"
-                  class="rounded-lg border border-[var(--color-error)]/40 bg-[var(--color-error)]/10 p-3"
+                  class="rounded-[var(--radius-lg)] border border-[var(--color-error)]/40 bg-[var(--color-error)]/10 p-3"
                 >
-                  <p class="text-xs font-medium text-[var(--color-error)]">
+                  <p class="t-caption-1 font-medium text-[var(--color-error)]">
                     {{ t('settings_page.settings_error') }}
                   </p>
-                  <p class="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+                  <p class="mt-1 t-caption-1 leading-relaxed text-[var(--label-2)]">
                     {{ settingsStore.error }}
                   </p>
                   <button
-                    class="mt-2 rounded-md border border-[var(--border-default)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
+                    class="btn btn--secondary btn--sm mt-2"
                     :disabled="settingsStore.loading"
                     @click="handleReloadSettings"
                   >
@@ -318,26 +279,21 @@
                 </div>
               </div>
             </template>
+
+            <!-- Appearance Tab -->
+            <template v-if="activeTab === 'appearance'">
+              <AppearanceSettings :model-value="localSettings.theme_config" @update:model-value="updateThemeConfig" />
+            </template>
           </div>
 
           <!-- Footer -->
-          <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-[var(--border-default)]">
-            <button
-              class="px-5 py-2.5 rounded-lg text-sm font-medium bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-active)] transition-colors"
-              @click="$emit('update:modelValue', false)"
-            >
+          <div
+            class="flex items-center justify-end gap-2 px-5 py-3 border-t border-[var(--separator)] bg-[var(--bg-cell)]"
+          >
+            <button class="btn btn--plain" @click="$emit('update:modelValue', false)">
               {{ t('common.cancel') }}
             </button>
-            <button
-              class="px-5 py-2.5 rounded-lg text-sm font-medium transition-colors btn-press"
-              :class="
-                saving
-                  ? 'bg-[var(--bg-active)] text-[var(--text-muted)] cursor-wait'
-                  : 'bg-[var(--accent-purple)] text-[var(--bg-base)] hover:bg-[var(--accent-lavender)]'
-              "
-              :disabled="saving"
-              @click="handleSaveAndQuit"
-            >
+            <button class="btn btn--prominent" :disabled="saving" @click="handleSaveAndQuit">
               {{ saving ? t('settings_page.saving') : t('settings_page.save') }}
             </button>
           </div>
@@ -604,13 +560,13 @@ function formatModifiedAt(value: string): string {
 <style scoped>
 .modal-enter-active,
 .modal-leave-active {
-  transition: opacity 0.2s ease;
+  transition: opacity 0.25s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .modal-enter-active > div,
 .modal-leave-active > div {
   transition:
-    transform 0.2s ease,
-    opacity 0.2s ease;
+    transform 0.3s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.25s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .modal-enter-from,
 .modal-leave-to {
@@ -618,7 +574,7 @@ function formatModifiedAt(value: string): string {
 }
 .modal-enter-from > div,
 .modal-leave-to > div {
-  transform: scale(0.95);
+  transform: scale(0.98);
   opacity: 0;
 }
 </style>

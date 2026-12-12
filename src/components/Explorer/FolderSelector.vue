@@ -6,14 +6,14 @@
       :title="explorerStore.rootPath"
       @click="navigationStore.chooseFolder()"
     >
-      <svg class="w-4 h-4 flex-shrink-0 text-[var(--accent-yellow)]" viewBox="0 0 16 16" fill="currentColor">
+      <svg class="w-4 h-4 flex-shrink-0 text-[var(--accent-text)]" viewBox="0 0 16 16" fill="currentColor">
         <path
           d="M1 3.5A1.5 1.5 0 012.5 2h3.172a1.5 1.5 0 011.06.44l.708.707a.5.5 0 00.353.146H13.5A1.5 1.5 0 0115 4.793v7.707a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 011 12.5v-9z"
         />
       </svg>
       <span class="truncate flex-1 text-left">{{ shortPath }}</span>
       <svg
-        class="w-3.5 h-3.5 flex-shrink-0 text-[var(--text-muted)]"
+        class="w-3.5 h-3.5 flex-shrink-0 text-[var(--label-3)]"
         viewBox="0 0 16 16"
         fill="none"
         stroke="currentColor"
@@ -56,36 +56,36 @@ const shortPath = computed(() => {
   align-items: center;
   gap: 6px;
   width: 100%;
-  padding: 4px 8px;
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: var(--text-footnote);
+  color: var(--label);
   border-radius: var(--radius-sm);
   transition: background var(--transition-fast);
 }
 
 .folder-btn:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
+  background: var(--fill-2);
 }
 
 .open-folder-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
-  padding: 10px 16px;
-  font-size: var(--text-sm);
+  min-height: 30px;
+  padding: 0 14px;
+  font-size: var(--text-footnote);
   font-weight: 500;
-  color: var(--accent-purple);
-  background: color-mix(in srgb, var(--accent-purple) 10%, transparent);
-  border: 1px dashed color-mix(in srgb, var(--accent-purple) 30%, transparent);
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border: 0;
   border-radius: var(--radius-md);
-  transition: all var(--transition-fast);
+  transition: background var(--transition-fast);
 }
 
 .open-folder-btn:hover {
-  background: color-mix(in srgb, var(--accent-purple) 20%, transparent);
-  border-color: color-mix(in srgb, var(--accent-purple) 50%, transparent);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 </style>

@@ -1,7 +1,7 @@
 <template>
   <div class="flex-1 flex flex-col items-center justify-center gap-4 p-6 text-center">
     <svg
-      class="w-12 h-12 text-[var(--text-faint)]"
+      class="w-12 h-12 text-[var(--label-3)]"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -12,40 +12,32 @@
     </svg>
 
     <div class="space-y-1">
-      <p class="text-sm font-medium text-[var(--text-primary)]">{{ fileName }}</p>
+      <p class="t-subhead font-semibold text-[var(--label)]">{{ fileName }}</p>
       <p v-if="status && status.stale" class="text-xs text-[var(--color-warning)]">
         {{ t('document.stale_hint') }}
       </p>
-      <p v-else class="text-xs text-[var(--text-muted)]">{{ t('sidebar.document_description') }}</p>
+      <p v-else class="t-footnote text-[var(--label-2)]">{{ t('sidebar.document_description') }}</p>
     </div>
 
     <!-- Converting -->
-    <div v-if="converting" class="flex items-center gap-2 text-xs text-[var(--text-muted)]">
-      <span class="w-3.5 h-3.5 border-2 border-[var(--border-focus)] border-t-transparent rounded-full animate-spin" />
+    <div v-if="converting" class="flex items-center gap-2 t-footnote text-[var(--label-2)]">
+      <span class="w-3.5 h-3.5 border-2 border-[var(--accent)] border-t-transparent rounded-full animate-spin" />
       {{ t('document.converting') }}
     </div>
 
     <!-- Actions -->
     <div v-else class="flex flex-wrap items-center justify-center gap-2">
-      <button
-        v-if="!status?.converted"
-        class="px-4 py-2 rounded-lg text-sm font-medium bg-[var(--accent-purple)] text-[var(--bg-base)] hover:bg-[var(--accent-lavender)] transition-colors disabled:opacity-50 disabled:cursor-wait"
-        :disabled="converting"
-        @click="handleConvert"
-      >
+      <button v-if="!status?.converted" class="btn btn--prominent" :disabled="converting" @click="handleConvert">
         {{ t('document.convert') }}
       </button>
 
       <template v-else>
-        <button
-          class="px-4 py-2 rounded-lg text-sm font-medium bg-[var(--accent-purple)] text-[var(--bg-base)] hover:bg-[var(--accent-lavender)] transition-colors"
-          @click="openConverted"
-        >
+        <button class="btn btn--prominent" @click="openConverted">
           {{ t('document.open_converted') }}
         </button>
         <button
           v-if="status?.stale"
-          class="px-4 py-2 rounded-lg text-sm font-medium bg-[var(--color-warning)]/20 text-[var(--color-warning)] hover:bg-[var(--color-warning)]/30 transition-colors"
+          class="btn btn--tinted text-[var(--color-warning)]"
           :title="t('document.reconvert_overwrites')"
           @click="handleConvert"
         >
@@ -55,13 +47,13 @@
     </div>
 
     <!-- Errors / warnings -->
-    <p v-if="error" class="text-xs text-[var(--color-error)] max-w-md">{{ error }}</p>
+    <p v-if="error" class="t-footnote text-[var(--color-error)] max-w-md">{{ error }}</p>
     <div v-if="warnings.length" class="max-w-md text-left w-full">
-      <p class="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-faint)] mb-1">
+      <p class="t-caption-2 font-semibold text-[var(--label-3)] mb-1">
         {{ t('document.warnings') }}
       </p>
       <ul class="space-y-0.5">
-        <li v-for="(w, i) in warnings" :key="i" class="text-[11px] text-[var(--text-muted)]">· {{ w }}</li>
+        <li v-for="(w, i) in warnings" :key="i" class="t-caption-1 text-[var(--label-2)]">· {{ w }}</li>
       </ul>
     </div>
   </div>

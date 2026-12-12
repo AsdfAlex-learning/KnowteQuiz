@@ -1,65 +1,69 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_THEME_PRESET_ID, THEME_PRESETS, findThemePreset, paletteCssVars } from './themes';
+import {
+  ACCENT_PRESETS,
+  DEFAULT_THEME_PRESET_ID,
+  LEGACY_PRESET_ALIASES,
+  accentVariablesFor,
+  contrastRatio,
+  findThemePreset,
+  normalizeHex,
+} from './themes';
 
-describe('theme presets', () => {
+describe('accent presets', () => {
   it('has unique ids and a valid default', () => {
-    const ids = THEME_PRESETS.map((preset) => preset.id);
+    const ids = ACCENT_PRESETS.map((preset) => preset.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(findThemePreset(DEFAULT_THEME_PRESET_ID)).toBeDefined();
+    expect(findThemePreset(DEFAULT_THEME_PRESET_ID)?.id).toBe('blue');
   });
 
-  it('ships the VS Code Dark+ palette as the default', () => {
+  it('ships the Apple system blue as the default accent', () => {
     const preset = findThemePreset(DEFAULT_THEME_PRESET_ID);
-    expect(preset?.kind).toBe('dark');
-    expect(preset?.palette.bgBase).toBe('#1e1e1e');
-    expect(preset?.palette.accent).toBe('#007acc');
-    expect(preset?.palette.textPrimary).toBe('#cccccc');
+    expect(preset?.accent).toBe('#007aff');
+    expect(preset?.on).toBe('#ffffff');
   });
 
-  it('maps every palette to the full CSS variable set', () => {
-    const expected = [
-      '--bg-base',
-      '--bg-sidebar',
-      '--bg-surface',
-      '--bg-elevated',
-      '--bg-hover',
-      '--bg-active',
-      '--text-primary',
-      '--text-secondary',
-      '--text-muted',
-      '--text-faint',
-      '--accent-purple',
-      '--accent-blue',
-      '--accent-green',
-      '--accent-yellow',
-      '--accent-peach',
-      '--accent-red',
-      '--accent-pink',
-      '--accent-cyan',
-      '--accent-orange',
-      '--accent-mauve',
-      '--accent-lavender',
-      '--color-success',
-      '--color-warning',
-      '--color-error',
-      '--color-info',
-      '--border-default',
-      '--border-subtle',
-      '--border-focus',
-    ];
-
-    for (const preset of THEME_PRESETS) {
-      const vars = paletteCssVars(preset.palette);
-      expect(Object.keys(vars).sort()).toEqual([...expected].sort());
-      for (const value of Object.values(vars)) {
-        expect(value).toMatch(/^#[0-9a-f]{6}$/i);
-      }
+  it('keeps every preset accessible in both appearances', () => {
+    for (const preset of ACCENT_PRESETS) {
+      expect(contrastRatio(preset.on, preset.fill)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(preset.text, '#ffffff')).toBeGreaterThanOrEqual(4.5);
     }
   });
 
-  it('includes both dark and light presets', () => {
-    const kinds = new Set(THEME_PRESETS.map((preset) => preset.kind));
-    expect(kinds.has('dark')).toBe(true);
-    expect(kinds.has('light')).toBe(true);
+  it('maps legacy VS Code preset ids onto Apple accents', () => {
+    expect(LEGACY_PRESET_ALIASES['vscode-dark-plus']).toBe('blue');
+    expect(findThemePreset('vscode-monokai')?.id).toBe('green');
+    expect(findThemePreset('vscode-solarized-dark')?.id).toBe('orange');
+    expect(findThemePreset('unknown-preset')).toBeNull();
+  });
+});
+
+describe('colour helpers', () => {
+  it('normalizes six-digit hex values only', () => {
+    expect(normalizeHex(' #00FF00 ')).toBe('#00ff00');
+    expect(normalizeHex('#fff')).toBeNull();
+    expect(normalizeHex('')).toBeNull();
+    expect(normalizeHex(null)).toBeNull();
+  });
+
+  it('computes WCAG contrast ratios', () => {
+    expect(contrastRatio('#ffffff', '#000000')).toBeCloseTo(21, 0);
+    expect(contrastRatio('#007aff', '#ffffff')).toBeGreaterThan(3);
+  });
+
+  it('derives readable variables for a custom accent', () => {
+    const light = accentVariablesFor('#00ff00', false);
+    expect(light['--accent']).toBe('#00ff00');
+    expect(contrastRatio(light['--accent-text'], '#ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(light['--accent-on'], light['--accent-fill'])).toBeGreaterThanOrEqual(4.5);
+
+    const dark = accentVariablesFor('#00ff00', true);
+    expect(dark['--accent-text']).not.toBe(light['--accent-text']);
+    expect(contrastRatio(dark['--accent-text'], '#1c1c1e')).toBeGreaterThanOrEqual(4.5);
+    expect(dark['--accent-soft']).toContain('0.2');
+    expect(light['--accent-soft']).toContain('0.12');
+  });
+
+  it('returns no variables for invalid accents', () => {
+    expect(accentVariablesFor('not-a-colour', false)).toEqual({});
   });
 });

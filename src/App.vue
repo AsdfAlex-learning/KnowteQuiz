@@ -1,11 +1,11 @@
 <template>
   <div
-    class="h-screen w-screen flex flex-col text-[var(--text-primary)] overflow-hidden bg-transparent"
+    class="h-screen w-screen flex flex-col text-[var(--label)] overflow-hidden bg-transparent"
     data-testid="app-shell"
   >
     <div
       v-if="settingsStore.error && !settingsStore.loaded"
-      class="relative z-20 flex flex-wrap items-center justify-center gap-2 bg-[var(--color-error)]/15 px-3 py-1.5 text-xs text-[var(--color-error)]"
+      class="relative z-20 flex flex-wrap items-center justify-center gap-2 bg-[var(--tint-error)] px-3 py-1.5 text-xs text-[var(--color-error)] border-b border-[var(--separator)]"
     >
       <span>{{ t('settings_page.settings_load_failed') }}</span>
       <button
@@ -18,7 +18,7 @@
     </div>
     <BackgroundLayer />
     <div class="relative z-10 flex flex-1 flex-col min-h-0">
-      <TitleBar>
+      <TitleBar @open-settings="showSettings = true">
         <template #center>
           {{ readerStore.currentNote?.title || '' }}
         </template>
@@ -27,42 +27,40 @@
         <!-- Left panel -->
         <aside
           v-show="layoutStore.leftPanelOpen"
-          class="flex-shrink-0 overflow-auto bg-[var(--bg-sidebar)] border-r border-[var(--border-default)]"
+          class="flex-shrink-0 overflow-auto bg-[var(--bg-sidebar)]"
           :style="{ width: layoutStore.explorerWidth + 'px' }"
           data-glass-panel="sidebar"
           data-testid="explorer-panel"
         >
           <FileTree />
         </aside>
-        <div
-          v-show="layoutStore.leftPanelOpen"
-          class="w-1 cursor-col-resize bg-[var(--bg-active)] hover:bg-[var(--accent-purple)] flex-shrink-0"
-          @mousedown="startDragLeft"
-        />
+        <div v-show="layoutStore.leftPanelOpen" class="resize-handle" @mousedown="startDragLeft" />
 
         <!-- Center panel -->
         <main
           ref="readerMain"
-          class="flex-1 min-w-[300px] overflow-auto bg-[var(--bg-base)]"
+          class="flex-1 min-w-[300px] overflow-auto bg-[var(--bg)]"
           data-glass-panel="content"
           data-testid="reader-panel"
           @scroll="onReaderScroll"
         >
           <ExplorationShell v-if="layoutStore.viewMode === 'exploration'" />
           <MarkdownRenderer v-else-if="readerStore.currentNote" :content="readerStore.currentNote.content" />
+          <ReaderErrorState
+            v-else-if="readerStore.loadError"
+            :message="readerStore.loadError"
+            :busy="readerStore.loading"
+            @retry="retryFailedNote"
+          />
           <DocumentEmptyState v-else-if="readerStore.pendingDocument" />
           <EmptyState v-else />
         </main>
 
         <!-- Right panel -->
-        <div
-          v-show="layoutStore.rightPanelOpen"
-          class="w-1 cursor-col-resize bg-[var(--bg-active)] hover:bg-[var(--accent-purple)] flex-shrink-0"
-          @mousedown="startDragRight"
-        />
+        <div v-show="layoutStore.rightPanelOpen" class="resize-handle" @mousedown="startDragRight" />
         <aside
           v-show="layoutStore.rightPanelOpen"
-          class="flex-shrink-0 overflow-auto bg-[var(--bg-sidebar)] border-l border-[var(--border-default)]"
+          class="flex-shrink-0 overflow-auto bg-[var(--bg-sidebar)]"
           :style="{ width: layoutStore.readerWidth + 'px' }"
           data-glass-panel="sidebar"
           data-testid="right-panel"
@@ -74,6 +72,7 @@
       <StatusBar />
     </div>
     <FolderPickerHost />
+    <SettingsModal v-model="showSettings" />
   </div>
 </template>
 
@@ -93,8 +92,10 @@ import FileTree from './components/Explorer/FileTree.vue';
 import FolderPickerHost from './components/Explorer/FolderPickerHost.vue';
 import MarkdownRenderer from './components/Reader/MarkdownRenderer.vue';
 import DocumentEmptyState from './components/Reader/DocumentEmptyState.vue';
+import ReaderErrorState from './components/Reader/ReaderErrorState.vue';
 import EmptyState from './components/Reader/EmptyState.vue';
 import PanelContainer from './components/Panel/PanelContainer.vue';
+import SettingsModal from './components/Panel/SettingsModal.vue';
 import ExplorationShell from './components/Exploration/ExplorationShell.vue';
 import ExplorationPanel from './components/Exploration/ExplorationPanel.vue';
 
@@ -104,6 +105,7 @@ const explorerStore = useExplorerStore();
 const settingsStore = useSettingsStore();
 const navigationStore = useNavigationStore();
 const readerMain = ref<HTMLElement | null>(null);
+const showSettings = ref(false);
 const { t } = useI18n();
 
 useTheme();
@@ -177,10 +179,20 @@ function onKeyDown(e: KeyboardEvent) {
   }
 }
 
+function retryFailedNote() {
+  const path = readerStore.failedPath;
+  if (!path) return;
+  void navigationStore.openNote(path);
+}
+
 function onReaderScroll() {
   const path = readerStore.currentNote?.path;
   const top = readerMain.value?.scrollTop ?? 0;
   if (!path) return;
+  // Loading swaps the article for a spinner, which collapses the scroll
+  // container and fires a scrollTop=0 event while `currentNote` still points at
+  // the note being left. Persisting that would wipe its stored position.
+  if (readerStore.loading) return;
 
   readerStore.scrollTop = top;
   pendingScrollSave = { path, top };

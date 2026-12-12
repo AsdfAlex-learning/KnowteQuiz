@@ -1,9 +1,9 @@
 <template>
   <div class="space-y-1.5">
-    <label class="text-xs text-[var(--text-muted)] block">{{ t('settings_page.short_answer') }}</label>
+    <label class="t-caption-1 text-[var(--label-2)] block">{{ t('settings_page.short_answer') }}</label>
     <textarea
       :value="modelValue"
-      class="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] placeholder-[#585b70] focus:outline-none focus:border-[var(--border-focus)] transition-colors resize-y min-h-[72px]"
+      class="field field--area w-full resize-y min-h-[72px]"
       :placeholder="t('quiz.answer_placeholder')"
       :disabled="disabled"
       rows="3"

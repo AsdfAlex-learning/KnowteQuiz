@@ -5,18 +5,14 @@
       rows="3"
       :placeholder="t('exploration.answer_placeholder')"
       :disabled="busy"
-      class="w-full resize-none px-3 py-2 text-[length:var(--text-sm)] bg-[var(--bg-base)] text-[var(--text-primary)] border border-[var(--border-default)] rounded-[var(--radius-md)] focus:border-[var(--border-focus)] focus:outline-none placeholder:text-[var(--text-faint)] disabled:opacity-60"
+      class="field field--area w-full resize-none disabled:opacity-60"
       @keydown.enter.exact="handleEnter"
       @keydown.ctrl.enter="handleCtrlEnter"
     ></textarea>
-    <p class="text-[10px] text-[var(--text-faint)]">{{ t('exploration.command_hint') }}</p>
+    <p class="t-caption-2 text-[var(--label-3)]">{{ t('exploration.command_hint') }}</p>
     <div class="flex items-center justify-between gap-3">
-      <p class="text-[11px] text-[var(--text-faint)]">{{ t('exploration.answer_hint') }}</p>
-      <button
-        class="px-4 py-2 rounded-[var(--radius-md)] bg-[var(--accent-purple)] text-[var(--bg-base)] font-medium text-[length:var(--text-sm)] hover:bg-[var(--accent-purple)]/85 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        :disabled="busy || !text.trim()"
-        @click="submit"
-      >
+      <p class="t-caption-2 text-[var(--label-3)]">{{ t('exploration.answer_hint') }}</p>
+      <button class="btn btn--prominent" :disabled="busy || !text.trim()" @click="submit">
         {{ busy ? t('exploration.thinking') : t('exploration.send') }}
       </button>
     </div>

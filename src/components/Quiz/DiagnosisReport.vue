@@ -1,45 +1,45 @@
 <template>
   <div v-if="report" class="space-y-4">
     <!-- Summary -->
-    <div class="bg-[var(--bg-elevated)] rounded-lg p-4">
+    <div class="bg-[var(--fill-2)] rounded-[var(--radius-lg)] p-4">
       <div v-if="props.noteTitle" class="flex items-center gap-2 mb-2">
-        <span class="text-xs text-[var(--text-muted)]">{{ t('quiz.source_note') }}:</span>
-        <span class="text-xs text-[var(--text-primary)] font-medium">{{ props.noteTitle }}</span>
+        <span class="t-caption-1 text-[var(--label-2)]">{{ t('quiz.source_note') }}:</span>
+        <span class="t-caption-1 text-[var(--label)] font-medium">{{ props.noteTitle }}</span>
       </div>
-      <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-2">
+      <h3 class="t-caption-1 font-semibold text-[var(--label-2)] mb-2">
         {{ t('quiz.diagnosis_report') }}
       </h3>
-      <MarkdownContent class="text-sm text-[var(--text-primary)] leading-relaxed" :content="report.summary" />
+      <MarkdownContent class="t-footnote text-[var(--label)] leading-relaxed" :content="report.summary" />
     </div>
 
     <!-- Overall level -->
     <div class="flex items-center gap-2 px-1">
-      <span class="text-xs text-[var(--text-muted)]">{{ t('quiz.overall_level') }}:</span>
-      <span class="px-2 py-0.5 text-xs font-semibold rounded" :class="levelClass">
+      <span class="t-caption-1 text-[var(--label-2)]">{{ t('quiz.overall_level') }}:</span>
+      <span class="badge" :class="levelClass">
         {{ report.overall_level }}
       </span>
     </div>
 
     <!-- Blind spot cards -->
     <div v-if="report.blind_spots.length" class="space-y-2">
-      <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+      <h3 class="t-caption-1 font-semibold text-[var(--label-2)]">
         {{ t('quiz.blind_spots') }}
       </h3>
       <DiagnosisReportCard v-for="(spot, i) in report.blind_spots" :key="i" :spot="spot" />
     </div>
 
     <!-- Next steps -->
-    <div v-if="report.next_steps.length" class="bg-[var(--bg-base)] rounded-lg p-3">
-      <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-2">
+    <div v-if="report.next_steps.length" class="bg-[var(--fill-2)] rounded-[var(--radius-lg)] p-3">
+      <h3 class="t-caption-1 font-semibold text-[var(--label-2)] mb-2">
         {{ t('quiz.next_steps') }}
       </h3>
       <ul class="space-y-1.5">
         <li
           v-for="(step, i) in report.next_steps"
           :key="i"
-          class="flex items-start gap-2 text-sm text-[var(--text-secondary)]"
+          class="flex items-start gap-2 t-footnote text-[var(--label)]"
         >
-          <span class="text-[var(--accent-purple)] mt-0.5 text-xs">{{ i + 1 }}.</span>
+          <span class="text-[var(--accent-text)] mt-0.5 t-caption-1 tabular-nums">{{ i + 1 }}.</span>
           <MarkdownContent :content="step" />
         </li>
       </ul>
@@ -65,15 +65,15 @@ const props = defineProps<{
 const levelClass = computed(() => {
   switch (props.report.overall_level) {
     case 'beginner':
-      return 'bg-[var(--color-error)]/20 text-[var(--color-error)]';
+      return 'badge--error';
     case 'intermediate':
-      return 'bg-[var(--accent-peach)]/20 text-[var(--accent-peach)]';
+      return 'badge--warning';
     case 'advanced':
-      return 'bg-[var(--accent-blue)]/20 text-[var(--accent-blue)]';
+      return 'badge--info';
     case 'expert':
-      return 'bg-[var(--accent-green)]/20 text-[var(--accent-green)]';
+      return 'badge--success';
     default:
-      return 'bg-[var(--bg-active)] text-[var(--text-muted)]';
+      return '';
   }
 });
 </script>

@@ -10,7 +10,7 @@
         class="spinner-arc"
       />
     </svg>
-    <p v-if="label" class="text-[length:var(--text-sm)] text-[var(--text-muted)] mt-2">{{ label }}</p>
+    <p v-if="label" class="t-footnote text-[var(--label-2)] mt-2">{{ label }}</p>
   </div>
 </template>
 
@@ -32,11 +32,11 @@ const props = withDefaults(
 
 const containerClasses = computed(() => [
   'flex flex-col items-center justify-center',
-  props.overlay ? 'absolute inset-0 bg-[var(--bg-base)]/70 z-40' : '',
+  props.overlay ? 'absolute inset-0 bg-[var(--fill-2)]/70 z-40' : '',
 ]);
 
 const spinnerClasses = computed(() => [
-  'animate-spin text-[var(--accent-purple)]',
+  'animate-spin text-[var(--accent)]',
   {
     sm: 'w-4 h-4',
     md: 'w-6 h-6',

@@ -26,7 +26,8 @@
     "words": "{count} 語",
     "find_in_note": "ノート内検索...",
     "outline": "目次",
-    "no_content": "左側からノートを選択して読み始め、またはフォルダを開いて Markdown ファイルを参照してください。"
+    "no_content": "左側からノートを選択して読み始め、またはフォルダを開いて Markdown ファイルを参照してください。",
+    "load_failed": "このノートを開けませんでした。"
   },
   "panel": {
     "quiz": "クイズ",
@@ -84,6 +85,7 @@
     "diagnosis": "診断",
     "end_diagnosis": "診断終了",
     "end_diagnosis_and_view_report": "診断を終了してレポートを表示",
+    "skip_diagnosis": "診断をスキップ",
     "diagnosis_report": "診断レポート",
     "blind_spots": "知識の盲点",
     "overall_level": "全体レベル",
@@ -97,7 +99,9 @@
     "not_sure_hint": "この答えについて自信がありません。",
     "reply_placeholder": "返信を入力...",
     "review": "復習",
-    "saved": "保存済み"
+    "saved": "保存済み",
+    "mark_correct": "この答えは正解でした",
+    "undo_mark_correct": "取り消し：正解としてマーク"
   },
   "settings_page": {
     "title": "設定",
@@ -189,7 +193,7 @@
     "glassmorphism": "グラスモーフィズム",
     "opacity": "不透明度",
     "blur": "ぼかし半径",
-    "glass_hint": "5〜12% の着色と 40〜60px のぼかしが本物のガラスに近づきます。15% を超えると色付きの板になります。",
+    "glass_hint": "ウィンドウ枠が壁紙のぼかしを取り込みます。読書とクイズの面は常に不透明です。",
     "scope": "適用範囲",
     "scope_global": "全体",
     "scope_content": "コンテンツ領域",
@@ -198,7 +202,11 @@
     "presets": "プリセットテーマ",
     "presets_coming_soon": "プリセットテーマは近日公開",
     "theme_custom": "カスタム配色",
-    "reset_defaults": "デフォルトに戻す"
+    "reset_defaults": "デフォルトに戻す",
+    "follow_system": "システムのライト／ダーク外観に従います",
+    "accent_hint": "コントロール、選択状態、リンクに使用されます。壁紙とガラスはウィンドウの枠にのみ適用され、本文の背後には表示されません。",
+    "custom_accent": "カスタムカラー",
+    "wallpaper_hint": "壁紙はガラスのウィンドウ枠の背後に表示され、本文は常に不透明な面に表示されます。"
   },
   "error_book": {
     "title": "間違い帳",

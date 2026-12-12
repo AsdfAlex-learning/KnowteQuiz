@@ -2,21 +2,21 @@
   <ExplorationChat v-if="explorationStore.session" />
   <div v-else class="h-full flex flex-col">
     <!-- Header -->
-    <header class="px-6 py-5 border-b border-[var(--border-subtle)] flex items-start justify-between gap-4">
+    <header class="px-6 py-5 border-b border-[var(--separator)] flex items-start justify-between gap-4">
       <div class="min-w-0">
-        <h1 class="text-[length:var(--text-lg)] font-semibold text-[var(--text-primary)]">
+        <h1 class="t-title-2 font-semibold text-[var(--label)]">
           {{ t('exploration.title') }}
         </h1>
-        <p class="mt-1 text-[length:var(--text-sm)] text-[var(--text-muted)] max-w-xl leading-relaxed">
+        <p class="mt-1 t-footnote text-[var(--label-2)] max-w-xl leading-relaxed">
           {{ t('exploration.intro') }}
         </p>
       </div>
       <span
-        class="shrink-0 px-2.5 py-1 rounded-full text-[length:var(--text-xs)] font-medium"
+        class="badge shrink-0"
         :class="
           explorationStore.canStart
-            ? 'bg-[var(--accent-purple)]/15 text-[var(--accent-purple)]'
-            : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
+            ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+            : 'bg-[var(--bg-cell)] text-[var(--label-2)]'
         "
       >
         {{
@@ -32,25 +32,22 @@
       <div class="w-full max-w-md space-y-6">
         <div
           v-if="explorationStore.resumeCandidates.length"
-          class="rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3 space-y-2"
+          class="rounded-[var(--radius-md)] border border-[var(--separator)] bg-[var(--bg-cell)] p-3 space-y-2"
         >
           <div class="flex items-start justify-between gap-2">
             <div>
-              <p class="text-[length:var(--text-sm)] font-medium text-[var(--text-primary)]">
+              <p class="t-footnote font-medium text-[var(--label)]">
                 {{
                   t('exploration.resume_title', {
                     count: explorationStore.resumeCandidates.length,
                   })
                 }}
               </p>
-              <p class="text-[11px] text-[var(--text-muted)]">
+              <p class="t-caption-2 text-[var(--label-2)]">
                 {{ t('exploration.resume_hint') }}
               </p>
             </div>
-            <button
-              class="shrink-0 text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-              @click="explorationStore.dismissResume()"
-            >
+            <button class="btn btn--plain btn--sm shrink-0" @click="explorationStore.dismissResume()">
               {{ t('exploration.resume_dismiss') }}
             </button>
           </div>
@@ -60,18 +57,15 @@
             class="flex items-center justify-between gap-2"
           >
             <div class="min-w-0">
-              <p class="truncate text-[length:var(--text-xs)] text-[var(--text-primary)]">
+              <p class="truncate t-caption-1 text-[var(--label)]">
                 {{ row.title }}
               </p>
-              <p class="text-[10px] text-[var(--text-faint)]">
+              <p class="t-caption-2 text-[var(--label-3)]">
                 {{ formatUpdated(row.updated_at) }} ·
                 {{ t('exploration.session_sources', { count: row.source_paths.length }) }}
               </p>
             </div>
-            <button
-              class="shrink-0 px-2 py-1 rounded-[var(--radius-sm)] text-[11px] bg-[var(--accent-purple)] text-[var(--bg-base)]"
-              @click="explorationStore.openSession(row.id)"
-            >
+            <button class="btn btn--tinted btn--sm shrink-0" @click="explorationStore.openSession(row.id)">
               {{ t('exploration.resume_open') }}
             </button>
           </div>
@@ -80,16 +74,16 @@
         <ol class="space-y-4">
           <li v-for="(step, index) in steps" :key="index" class="flex items-start gap-3">
             <span
-              class="shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[length:var(--text-xs)] font-semibold mt-0.5"
+              class="shrink-0 w-6 h-6 rounded-full flex items-center justify-center t-caption-1 font-semibold mt-0.5"
               :class="
                 index === 0 && explorationStore.canStart
-                  ? 'bg-[var(--accent-purple)] text-[var(--bg-base)]'
-                  : 'bg-[var(--bg-elevated)] text-[var(--text-muted)]'
+                  ? 'bg-[var(--accent-fill)] text-[var(--accent-on)]'
+                  : 'bg-[var(--bg-cell)] text-[var(--label-2)]'
               "
             >
               {{ index + 1 }}
             </span>
-            <p class="text-[length:var(--text-sm)] text-[var(--text-secondary)] leading-relaxed">
+            <p class="t-footnote text-[var(--label-2)] leading-relaxed">
               {{ step }}
             </p>
           </li>
@@ -97,12 +91,10 @@
 
         <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <label class="text-[length:var(--text-sm)] font-medium text-[var(--text-primary)]">
+            <label class="t-footnote font-medium text-[var(--label)]">
               {{ t('exploration.baseline') }}
             </label>
-            <span class="text-[length:var(--text-xs)] font-mono text-[var(--text-muted)]">
-              {{ baseline }} · {{ baselineLabel }}
-            </span>
+            <span class="t-caption-1 font-mono text-[var(--label-2)]"> {{ baseline }} · {{ baselineLabel }} </span>
           </div>
           <input
             type="range"
@@ -114,35 +106,24 @@
             @input="onBaselineInput"
             @change="persistBaseline"
           />
-          <div class="flex justify-between text-[10px] text-[var(--text-faint)]">
+          <div class="flex justify-between t-caption-2 text-[var(--label-3)]">
             <span>{{ t('exploration.baseline_zero') }}</span>
             <span>{{ t('exploration.baseline_advanced') }}</span>
           </div>
-          <p class="text-[11px] text-[var(--text-faint)]">
+          <p class="t-caption-2 text-[var(--label-3)]">
             {{ t('exploration.baseline_hint') }}
           </p>
         </div>
 
         <div class="pt-2 flex flex-col gap-3">
           <div class="flex items-center gap-3">
-            <button
-              class="px-4 py-2 rounded-[var(--radius-md)] bg-[var(--accent-purple)] text-[var(--bg-base)] font-medium text-[length:var(--text-sm)] hover:bg-[var(--accent-purple)]/85 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              :disabled="!explorationStore.canStart"
-              @click="start"
-            >
+            <button class="btn btn--prominent" :disabled="!explorationStore.canStart" @click="start">
               {{ explorationStore.creating ? t('exploration.starting') : t('exploration.start') }}
             </button>
-            <button
-              v-if="!explorerStore.rootPath"
-              class="px-4 py-2 rounded-[var(--radius-md)] border border-[var(--border-default)] text-[length:var(--text-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition-colors"
-              @click="explorerStore.chooseFolder()"
-            >
+            <button v-if="!explorerStore.rootPath" class="btn btn--secondary" @click="explorerStore.chooseFolder()">
               {{ t('exploration.open_folder') }}
             </button>
-            <button
-              class="px-4 py-2 rounded-[var(--radius-md)] border border-[var(--border-default)] text-[length:var(--text-sm)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition-colors"
-              @click="fileInput?.click()"
-            >
+            <button class="btn btn--secondary" @click="fileInput?.click()">
               {{ t('exploration.import_history') }}
             </button>
             <input
@@ -153,33 +134,31 @@
               @change="handleImport"
             />
           </div>
-          <p v-if="explorationStore.error" class="text-[length:var(--text-xs)] text-[var(--color-error)]">
+          <p v-if="explorationStore.error" class="t-caption-1 text-[var(--color-error)]">
             {{ explorationStore.error }}
           </p>
         </div>
 
         <details v-if="explorationStore.sessions.length" class="pt-1">
-          <summary
-            class="cursor-pointer text-[length:var(--text-xs)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-          >
+          <summary class="cursor-pointer t-caption-1 text-[var(--label-2)] hover:text-[var(--label)]">
             {{ t('exploration.history_title') }} ({{ explorationStore.sessions.length }})
           </summary>
           <div class="mt-2 space-y-1.5">
             <div
               v-for="row in explorationStore.sessions.slice(0, 10)"
               :key="row.id"
-              class="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] px-2 py-1.5"
+              class="flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--separator)] px-2 py-1.5"
             >
               <button class="min-w-0 text-left" @click="explorationStore.openSession(row.id)">
-                <p class="truncate text-[length:var(--text-xs)] text-[var(--text-primary)]">
+                <p class="truncate t-caption-1 text-[var(--label)]">
                   {{ row.title }}
                 </p>
-                <p class="text-[10px] text-[var(--text-faint)]">
+                <p class="t-caption-2 text-[var(--label-3)]">
                   {{ statusLabel(row.status) }} · {{ formatUpdated(row.updated_at) }}
                 </p>
               </button>
               <button
-                class="shrink-0 text-[11px] text-[var(--color-error)] hover:opacity-80"
+                class="btn btn--plain btn--sm shrink-0 text-[var(--color-error)]"
                 @click="handleDeleteSession(row.id)"
               >
                 {{ t('exploration.history_delete') }}

@@ -1,15 +1,15 @@
 <template>
   <div class="h-full flex flex-col">
     <!-- Toolbar -->
-    <div class="px-3 py-2 border-b border-[var(--border-default)] flex items-center gap-2">
-      <span class="text-[11px] font-medium text-[var(--text-muted)] uppercase tracking-wider">
+    <div class="px-3 py-2 border-b border-[var(--separator)] flex items-center gap-2">
+      <span class="t-caption-1 font-semibold text-[var(--label-2)]">
         {{ t('llm_runs.title') }}
       </span>
-      <span class="text-[11px] text-[var(--text-faint)]">
+      <span class="t-caption-2 text-[var(--label-3)]">
         {{ t('llm_runs.items_count', { count: runs.length }) }}
       </span>
       <button
-        class="ml-auto px-2 py-0.5 text-[10px] rounded text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-secondary)] transition-colors disabled:opacity-40"
+        class="btn btn--plain btn--sm ml-auto"
         :disabled="loading"
         :title="t('llm_runs.refresh')"
         @click="loadRuns"
@@ -18,40 +18,40 @@
       </button>
     </div>
 
-    <div v-if="error" class="px-3 py-2 text-xs text-[var(--color-error)] border-b border-[var(--border-default)]">
+    <div v-if="error" class="px-3 py-2 t-caption-1 text-[var(--color-error)] border-b border-[var(--separator)]">
       {{ error }}
     </div>
 
     <!-- List -->
     <div class="flex-1 overflow-y-auto">
-      <div v-if="loading && runs.length === 0" class="p-6 text-center text-xs text-[var(--text-faint)]">
+      <div v-if="loading && runs.length === 0" class="p-6 text-center t-caption-1 text-[var(--label-3)]">
         {{ t('common.loading') }}
       </div>
       <div v-else-if="runs.length === 0" class="p-6 text-center">
-        <p class="text-sm text-[var(--text-muted)]">{{ t('llm_runs.empty') }}</p>
-        <p class="mt-1 text-xs text-[var(--text-faint)]">{{ t('llm_runs.empty_hint') }}</p>
+        <p class="t-footnote text-[var(--label-2)]">{{ t('llm_runs.empty') }}</p>
+        <p class="mt-1 t-caption-1 text-[var(--label-3)]">{{ t('llm_runs.empty_hint') }}</p>
       </div>
       <div v-else>
         <div
           v-for="run in runs"
           :key="run.id"
-          class="border-b border-[var(--border-subtle)] cursor-pointer hover:bg-[var(--bg-elevated)]/50 transition-colors"
+          class="border-b border-[var(--separator)] cursor-pointer hover:bg-[var(--fill-2)] transition-colors"
           @click="toggleExpand(run.id)"
         >
           <!-- Row -->
           <div class="px-3 py-2 flex items-center gap-2">
-            <span class="shrink-0 px-1.5 py-0.5 text-[10px] rounded" :class="kindBadgeClass(run.kind)">
+            <span class="badge shrink-0" :class="kindBadgeClass(run.kind)">
               {{ kindLabel(run.kind) }}
             </span>
-            <span class="text-[11px] text-[var(--text-faint)] font-mono">
+            <span class="t-caption-2 text-[var(--label-3)] font-mono">
               {{ formatTime(run.ts_start) }}
             </span>
-            <span class="ml-auto flex items-center gap-2 text-[11px] font-mono">
-              <span class="text-[var(--text-muted)]">{{ formatDuration(run.duration_ms) }}</span>
-              <span v-if="run.usage" class="text-[var(--text-faint)]" :title="usageTitle(run)">
+            <span class="ml-auto flex items-center gap-2 t-caption-2 font-mono">
+              <span class="text-[var(--label-2)]">{{ formatDuration(run.duration_ms) }}</span>
+              <span v-if="run.usage" class="text-[var(--label-3)]" :title="usageTitle(run)">
                 {{ run.usage.total_tokens ?? '—' }}t
               </span>
-              <span v-else class="text-[var(--text-faint)]" :title="t('llm_runs.usage_unavailable')">—</span>
+              <span v-else class="text-[var(--label-3)]" :title="t('llm_runs.usage_unavailable')">—</span>
               <span
                 class="w-1.5 h-1.5 rounded-full"
                 :class="run.error ? 'bg-[var(--color-error)]' : 'bg-[var(--color-success)]'"
@@ -61,61 +61,55 @@
 
           <!-- Expanded detail -->
           <div v-if="expandedId === run.id" class="px-3 pb-3 space-y-2">
-            <div v-if="expandedError" class="text-[11px] text-[var(--color-error)]">
+            <div v-if="expandedError" class="t-caption-2 text-[var(--color-error)]">
               {{ expandedError }}
             </div>
-            <div v-else-if="contentLoading" class="text-[11px] text-[var(--text-faint)]">
+            <div v-else-if="contentLoading" class="t-caption-2 text-[var(--label-3)]">
               {{ t('common.loading') }}
             </div>
             <template v-else-if="expandedRecord">
               <!-- Request params -->
-              <div class="rounded bg-[var(--bg-base)] p-2">
+              <div class="rounded-[var(--radius-md)] bg-[var(--fill-2)] p-2">
                 <div class="flex items-center justify-between mb-1">
-                  <span class="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-faint)]">
+                  <span class="t-caption-2 font-semibold text-[var(--label-3)]">
                     {{ t('llm_runs.request_params') }}
                   </span>
-                  <span class="text-[10px] text-[var(--text-faint)] font-mono">
+                  <span class="t-caption-2 text-[var(--label-3)] font-mono">
                     {{ expandedRecord.endpoint_host }}
                   </span>
                 </div>
-                <pre class="text-[11px] font-mono text-[var(--text-secondary)] whitespace-pre-wrap break-all">{{
+                <pre class="t-caption-2 font-mono text-[var(--label-2)] whitespace-pre-wrap break-all">{{
                   paramsText
                 }}</pre>
               </div>
 
               <!-- Prompt -->
-              <div class="rounded bg-[var(--bg-base)] p-2">
+              <div class="rounded-[var(--radius-md)] bg-[var(--fill-2)] p-2">
                 <div class="flex items-center justify-between mb-1">
-                  <span class="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-faint)]">
+                  <span class="t-caption-2 font-semibold text-[var(--label-3)]">
                     {{ t('llm_runs.prompt') }}
                   </span>
-                  <button
-                    class="px-1.5 py-0.5 text-[10px] rounded text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] transition-colors"
-                    @click.stop="copy(promptText, 'prompt')"
-                  >
+                  <button class="btn btn--plain btn--sm" @click.stop="copy(promptText, 'prompt')">
                     {{ copied === 'prompt' ? t('llm_runs.copied') : t('llm_runs.copy') }}
                   </button>
                 </div>
                 <pre
-                  class="text-[11px] font-mono text-[var(--text-secondary)] whitespace-pre-wrap break-all max-h-48 overflow-y-auto"
+                  class="t-caption-2 font-mono text-[var(--label-2)] whitespace-pre-wrap break-all max-h-48 overflow-y-auto"
                   >{{ promptText || t('llm_runs.not_recorded') }}</pre>
               </div>
 
               <!-- Raw response -->
-              <div class="rounded bg-[var(--bg-base)] p-2">
+              <div class="rounded-[var(--radius-md)] bg-[var(--fill-2)] p-2">
                 <div class="flex items-center justify-between mb-1">
-                  <span class="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-faint)]">
+                  <span class="t-caption-2 font-semibold text-[var(--label-3)]">
                     {{ t('llm_runs.response') }}
                   </span>
-                  <button
-                    class="px-1.5 py-0.5 text-[10px] rounded text-[var(--text-muted)] hover:bg-[var(--bg-elevated)] transition-colors"
-                    @click.stop="copy(responseText, 'response')"
-                  >
+                  <button class="btn btn--plain btn--sm" @click.stop="copy(responseText, 'response')">
                     {{ copied === 'response' ? t('llm_runs.copied') : t('llm_runs.copy') }}
                   </button>
                 </div>
                 <pre
-                  class="text-[11px] font-mono text-[var(--text-secondary)] whitespace-pre-wrap break-all max-h-48 overflow-y-auto"
+                  class="t-caption-2 font-mono text-[var(--label-2)] whitespace-pre-wrap break-all max-h-48 overflow-y-auto"
                   >{{ responseText || t('llm_runs.not_recorded') }}</pre>
               </div>
             </template>
@@ -213,15 +207,15 @@ async function copy(text: string, which: 'prompt' | 'response') {
 function kindBadgeClass(kind: LlmRunKind): string {
   switch (kind) {
     case 'quiz':
-      return 'bg-[var(--accent-purple)]/20 text-[var(--accent-purple)]';
+      return 'badge--info';
     case 'quiz_fixup':
-      return 'bg-[var(--accent-yellow)]/20 text-[var(--accent-yellow)]';
+      return 'badge--warning';
     case 'diagnosis_initial':
     case 'diagnosis_followup':
     case 'diagnosis_report':
-      return 'bg-[var(--accent-blue)]/20 text-[var(--accent-blue)]';
+      return 'badge--success';
     default:
-      return 'bg-[var(--bg-active)] text-[var(--text-muted)]';
+      return '';
   }
 }
 

@@ -1,8 +1,8 @@
 <template>
   <div class="flex flex-col h-full bg-[var(--bg-sidebar)]" data-glass-fill>
     <!-- Header -->
-    <div class="flex items-center justify-between px-3 py-2 border-b border-[var(--border-subtle)]">
-      <h2 class="text-[length:var(--text-xs)] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+    <div class="flex items-center justify-between px-3 pt-3 pb-1">
+      <h2 class="text-[length:var(--text-caption-1)] font-semibold text-[var(--label-2)]">
         {{ t('sidebar.explorer') }}
       </h2>
       <div class="flex items-center gap-1">
@@ -57,26 +57,26 @@
     <!-- Error state -->
     <div
       v-if="explorerStore.error"
-      class="px-3 py-2 text-[length:var(--text-xs)] text-[var(--color-error)] bg-[var(--color-error)]/10"
+      class="mx-2 mb-1 px-3 py-2 rounded-[var(--radius-md)] text-[length:var(--text-xs)] text-[var(--color-error)] bg-[var(--tint-error)]"
     >
       {{ explorerStore.error }}
     </div>
 
     <!-- File tree -->
-    <div class="flex-1 overflow-y-auto px-1 py-1" data-testid="file-tree">
+    <div class="flex-1 overflow-y-auto px-2 py-1" data-testid="file-tree">
       <template v-if="explorerStore.tree.length > 0">
         <FileTreeItem v-for="node in explorerStore.tree" :key="node.path" :node="node" :depth="0" />
       </template>
       <div
         v-else-if="explorerStore.rootPath"
-        class="px-3 py-8 text-center text-[length:var(--text-xs)] text-[var(--text-faint)]"
+        class="px-3 py-8 text-center text-[length:var(--text-xs)] text-[var(--label-3)]"
       >
         {{ t('sidebar.no_files') }}
       </div>
     </div>
 
     <!-- Mode toggle -->
-    <div class="border-t border-[var(--border-subtle)] p-2">
+    <div class="border-t border-[var(--separator)] p-2">
       <button class="mode-toggle" :title="modeTitle" @click="layoutStore.toggleViewMode()">
         <svg
           v-if="isExploration"
@@ -130,14 +130,14 @@ const modeTitle = computed(() =>
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
+  border-radius: 6px;
+  color: var(--label-2);
   transition: all var(--transition-fast);
 }
 
 .icon-btn:hover:not(:disabled) {
-  background: var(--bg-hover);
-  color: var(--text-primary);
+  background: var(--fill-2);
+  color: var(--label);
 }
 
 .icon-btn:disabled {
@@ -150,17 +150,18 @@ const modeTitle = computed(() =>
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 8px;
+  min-height: 28px;
+  padding: 0 10px;
   border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
+  font-size: var(--text-footnote);
+  color: var(--label-2);
   transition:
     background var(--transition-fast),
     color var(--transition-fast);
 }
 
 .mode-toggle:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
+  background: var(--fill-2);
+  color: var(--label);
 }
 </style>

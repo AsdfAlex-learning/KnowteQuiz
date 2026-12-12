@@ -56,16 +56,8 @@ pub(super) async fn read_note_handler(
     State(state): State<Arc<AppState>>,
     Query(query): Query<ReadNoteQuery>,
 ) -> Result<Json<NoteContent>, AppError> {
-    let canonical = fs_service::resolve_note_path(&state.data_dir, &query.path).await?;
-    if !fs_service::is_markdown_path(&canonical) {
-        return Err(AppError::InvalidInput(format!(
-            "Not a Markdown file: {}",
-            query.path
-        )));
-    }
-    let content = fs_service::read_file_content(&canonical.to_string_lossy()).await?;
-    let result = note_service::extract_metadata(&content, &query.path);
-    Ok(Json(result))
+    let note = note_service::read_markdown_note(&state.data_dir, &query.path).await?;
+    Ok(Json(note))
 }
 
 pub(super) async fn read_note_asset_handler(

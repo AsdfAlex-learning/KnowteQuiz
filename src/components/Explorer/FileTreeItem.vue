@@ -14,7 +14,7 @@
       >
         <!-- Chevron -->
         <svg
-          class="w-3.5 h-3.5 flex-shrink-0 transition-transform duration-150"
+          class="w-3 h-3 flex-shrink-0 text-[var(--label-3)] transition-transform duration-150"
           :class="isExpanded ? 'rotate-90' : ''"
           viewBox="0 0 16 16"
           fill="currentColor"
@@ -23,7 +23,7 @@
         </svg>
 
         <!-- Folder icon -->
-        <svg class="w-4 h-4 flex-shrink-0 text-[var(--accent-yellow)]" viewBox="0 0 16 16" fill="currentColor">
+        <svg class="w-4 h-4 flex-shrink-0 text-[var(--label-2)]" viewBox="0 0 16 16" fill="currentColor">
           <path
             d="M1 3.5A1.5 1.5 0 012.5 2h3.172a1.5 1.5 0 011.06.44l.708.707a.5.5 0 00.353.146H13.5A1.5 1.5 0 0115 4.793v7.707a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 011 12.5v-9z"
           />
@@ -79,7 +79,7 @@
       <!-- File icon -->
       <svg
         class="w-4 h-4 flex-shrink-0"
-        :class="isDocument ? 'text-[var(--text-faint)]' : 'text-[var(--text-muted)]'"
+        :class="isActive ? 'text-[var(--accent-on)]' : isDocument ? 'text-[var(--label-3)]' : 'text-[var(--label-2)]'"
         viewBox="0 0 16 16"
         fill="none"
         stroke="currentColor"
@@ -92,7 +92,7 @@
       <span class="truncate">{{ displayName }}</span>
       <span
         v-if="isDocument"
-        class="ml-auto shrink-0 px-1 rounded text-[9px] uppercase font-semibold text-[var(--text-faint)]"
+        class="ml-auto shrink-0 px-1.5 rounded-[4px] text-[9px] uppercase font-semibold text-[var(--label-3)] bg-[var(--fill-2)]"
       >
         {{ documentExt }}
       </span>
@@ -161,11 +161,11 @@ function handleClick() {
   text-align: left;
   align-items: center;
   gap: 6px;
-  height: 26px;
+  height: 28px;
   padding-right: 8px;
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-  border-radius: var(--radius-sm);
+  font-size: var(--text-footnote);
+  color: var(--label);
+  border-radius: 6px;
   cursor: pointer;
   transition:
     background var(--transition-fast),
@@ -174,27 +174,27 @@ function handleClick() {
 
 .tree-item:hover {
   background: var(--bg-hover);
-  color: var(--text-primary);
+  color: var(--label);
 }
 
 .tree-item--active {
-  background: color-mix(in srgb, var(--accent-purple) 12%, transparent);
-  color: var(--accent-purple);
+  background: var(--accent-fill);
+  color: var(--accent-on);
 }
 
 .tree-item--active:hover {
-  background: color-mix(in srgb, var(--accent-purple) 20%, transparent);
-  color: var(--accent-purple);
+  background: var(--accent-fill);
+  color: var(--accent-on);
 }
 
 /* Documents are conversion candidates, not readable notes — keep them quiet
    so the tree still reads as a list of notes. */
 .tree-item--document {
-  color: var(--text-faint);
+  color: var(--label-3);
 }
 
 .tree-item--document:hover {
-  color: var(--text-muted);
+  color: var(--label-2);
 }
 
 /* Conversion candidates cannot be selected for exploration until converted. */
@@ -205,7 +205,7 @@ function handleClick() {
 
 .tree-item--disabled:hover {
   background: transparent;
-  color: var(--text-faint);
+  color: var(--label-3);
 }
 
 .explore-check {
@@ -215,16 +215,16 @@ function handleClick() {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--border-default);
-  border-radius: 3px;
-  color: var(--bg-base);
+  border: 1px solid var(--separator);
+  border-radius: 4px;
+  color: var(--accent-on);
   transition:
     background var(--transition-fast),
     border-color var(--transition-fast);
 }
 
 .explore-check--on {
-  background: var(--accent-purple);
-  border-color: var(--accent-purple);
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
 }
 </style>

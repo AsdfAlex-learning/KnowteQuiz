@@ -297,6 +297,81 @@ describe('quiz store answer evaluation', () => {
     expect(store.diagnosisReport).toEqual(report);
   });
 
+  it('ignores a second report request while the first is still running', async () => {
+    let resolveReport!: (value: DiagnosisReport) => void;
+    vi.mocked(generateDiagnosisReport).mockReturnValue(
+      new Promise((resolve) => {
+        resolveReport = resolve;
+      })
+    );
+    const store = useQuizStore();
+    store.sessionId = 'session-1';
+    store.quizState = 'diagnosing';
+
+    const first = store.finishDiagnosis();
+    await store.finishDiagnosis();
+    resolveReport(report);
+    await first;
+
+    expect(generateDiagnosisReport).toHaveBeenCalledTimes(1);
+    expect(store.diagnosisReport).toEqual(report);
+    expect(store.reporting).toBe(false);
+  });
+
+  it('does not request a report while a follow-up is still streaming', async () => {
+    vi.mocked(diagnoseFollowUp).mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    const store = useQuizStore();
+    store.sessionId = 'session-1';
+    store.quizState = 'diagnosing';
+
+    const pending = store.continueDiagnosis('I confused two definitions.');
+    await store.finishDiagnosis();
+
+    expect(generateDiagnosisReport).not.toHaveBeenCalled();
+
+    await pending;
+    expect(store.diagnosisStreaming).toBe(false);
+  });
+
+  it('ignores a follow-up while the report is being generated', async () => {
+    let resolveReport!: (value: DiagnosisReport) => void;
+    vi.mocked(generateDiagnosisReport).mockReturnValue(
+      new Promise((resolve) => {
+        resolveReport = resolve;
+      })
+    );
+    const store = useQuizStore();
+    store.sessionId = 'session-1';
+    store.quizState = 'diagnosing';
+
+    const pending = store.finishDiagnosis();
+    await store.continueDiagnosis('I found the definition.');
+
+    expect(diagnoseFollowUp).not.toHaveBeenCalled();
+    expect(store.diagnosisMessages).toEqual([]);
+
+    resolveReport(report);
+    await pending;
+  });
+
+  it('ignores a follow-up while another follow-up is still streaming', async () => {
+    vi.mocked(diagnoseFollowUp).mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    const store = useQuizStore();
+    store.sessionId = 'session-1';
+    store.quizState = 'diagnosing';
+
+    const pending = store.continueDiagnosis('First reply');
+    await store.continueDiagnosis('Second reply');
+    await pending;
+
+    expect(diagnoseFollowUp).toHaveBeenCalledTimes(1);
+    expect(store.diagnosisMessages).toEqual([{ role: 'user', content: 'First reply', blind_spots: [] }]);
+  });
+
   it('stores user replies and follow-up questions during diagnosis', async () => {
     vi.mocked(diagnoseFollowUp).mockImplementation(async (_sessionId, userReply, _onPhase, onFollowUp) => {
       onFollowUp({
@@ -470,5 +545,149 @@ describe('quiz store generation phase', () => {
     expect(store.generatingPhase).toBeNull();
     expect(store.quizState).toBe('idle');
     expect(store.error).toContain('LLM API error');
+  });
+});
+
+describe('quiz store self-grade overrides', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+  });
+
+  function shortAnswerQuiz() {
+    const store = useQuizStore();
+    store.addQuestion(
+      makeQuestion({
+        question_type: 'short',
+        question: 'What turns light into sugar?',
+        options: [],
+        answer: 'Photosynthesis',
+      })
+    );
+    return store;
+  }
+
+  it('treats a self-graded short answer as correct', () => {
+    const store = shortAnswerQuiz();
+    store.submitAnswer('q1', 'the process plants use to make sugar');
+
+    expect(store.score).toBe(0);
+    expect(store.isQuestionCorrect(store.questions[0])).toBe(false);
+
+    store.setOverride('q1', true);
+
+    expect(store.isOverridden('q1')).toBe(true);
+    expect(store.isQuestionCorrect(store.questions[0])).toBe(true);
+    expect(store.score).toBe(100);
+  });
+
+  it('drops the override when the learner takes it back', () => {
+    const store = shortAnswerQuiz();
+    store.submitAnswer('q1', 'the process plants use to make sugar');
+
+    store.setOverride('q1', true);
+    store.setOverride('q1', false);
+
+    expect(store.isOverridden('q1')).toBe(false);
+    expect(store.score).toBe(0);
+  });
+
+  it('keeps self-graded questions out of a wrong-answer retry', () => {
+    const store = useQuizStore();
+    store.addQuestion(
+      makeQuestion({
+        id: 'q1',
+        question_type: 'short',
+        question: 'What turns light into sugar?',
+        options: [],
+        answer: 'Photosynthesis',
+      })
+    );
+    store.addQuestion(
+      makeQuestion({
+        id: 'q2',
+        question_type: 'short',
+        question: 'What splits a cell nucleus?',
+        options: [],
+        answer: 'Mitosis',
+      })
+    );
+    store.submitAnswer('q1', 'the process plants use to make sugar');
+    store.submitAnswer('q2', 'cells dividing');
+    store.setOverride('q1', true);
+
+    store.retryWrongAnswers();
+
+    expect(store.questions.map((q) => q.id)).toEqual(['q2']);
+    expect(store.quizState).toBe('answering');
+  });
+
+  it('clears overrides on reset', () => {
+    const store = shortAnswerQuiz();
+    store.submitAnswer('q1', 'the process plants use to make sugar');
+    store.setOverride('q1', true);
+
+    store.reset();
+
+    expect(store.isOverridden('q1')).toBe(false);
+  });
+});
+
+describe('quiz store diagnosis cancellation', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+  });
+
+  it('returns to the answered question and ignores late events', async () => {
+    type Captured = {
+      onInitial: (data: { role: 'ai'; content: string; blind_spots: never[]; follow_up: string }) => void;
+      onReport: (report: DiagnosisReport) => void;
+    };
+    let captured: Captured | null = null;
+    vi.mocked(submitAnswerAdvanced).mockImplementation(
+      async (_question, _correctAnswer, _answer, _reasoning, _notePath, _onPhase, onInitial, _onFollowUp, onReport) => {
+        captured = { onInitial, onReport };
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        return 'session-1';
+      }
+    );
+    const store = useQuizStore();
+
+    const pending = store.startDiagnosis('Question?', 'B', 'A', 'Because A', '/notes/rust.md');
+    store.cancelDiagnosis();
+    const stale = captured as Captured | null;
+    stale?.onInitial({ role: 'ai', content: 'Late round', blind_spots: [], follow_up: 'Late?' });
+    stale?.onReport(report);
+    await pending;
+
+    expect(store.quizState).toBe('answering');
+    expect(store.diagnosisMessages).toEqual([]);
+    expect(store.diagnosisReport).toBeNull();
+    expect(store.sessionId).toBeNull();
+    expect(store.error).toBeNull();
+  });
+
+  it('clears a diagnosis error when abandoning a diagnosis', () => {
+    const store = useQuizStore();
+    store.quizState = 'diagnosing';
+    store.error = 'Diagnosis failed';
+
+    store.cancelDiagnosis();
+
+    expect(store.error).toBeNull();
+    expect(store.quizState).toBe('answering');
+  });
+
+  it('releases the busy flags when abandoning a diagnosis', () => {
+    const store = useQuizStore();
+    store.quizState = 'diagnosing';
+    store.diagnosisStreaming = true;
+    store.reporting = true;
+
+    store.cancelDiagnosis();
+
+    expect(store.diagnosisStreaming).toBe(false);
+    expect(store.reporting).toBe(false);
   });
 });

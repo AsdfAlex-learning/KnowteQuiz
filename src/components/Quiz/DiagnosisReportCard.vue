@@ -1,23 +1,23 @@
 <template>
-  <div class="border border-[var(--border-default)] rounded-lg p-3 space-y-2.5 card-hover">
+  <div class="bg-[var(--bg-cell)] border border-[var(--separator)] rounded-[var(--radius-lg)] p-3 space-y-2.5">
     <div class="flex items-center gap-2">
-      <span class="px-2 py-0.5 text-[10px] font-semibold rounded" :class="severityClass">
+      <span class="badge" :class="severityClass">
         {{ spot.severity }}
       </span>
-      <span class="text-xs font-medium text-[var(--accent-purple)]">{{ spot.tag }}</span>
+      <span class="t-caption-1 font-medium text-[var(--accent-text)]">{{ spot.tag }}</span>
     </div>
 
-    <MarkdownContent class="text-xs text-[var(--text-secondary)] leading-relaxed" :content="spot.description" />
+    <MarkdownContent class="t-caption-1 text-[var(--label)] leading-relaxed" :content="spot.description" />
 
-    <div v-if="spot.note_reference" class="bg-[var(--bg-base)] rounded-md px-2.5 py-1.5">
-      <p class="text-[11px] text-[var(--text-faint)] italic">
+    <div v-if="spot.note_reference" class="bg-[var(--fill-2)] rounded-[var(--radius-sm)] px-2.5 py-1.5">
+      <p class="t-caption-1 text-[var(--label-3)] italic">
         {{ spot.note_reference }}
       </p>
     </div>
 
     <div v-if="spot.suggestion" class="flex items-start gap-1.5">
-      <span class="text-[var(--accent-green)] text-xs mt-0.5">&rarr;</span>
-      <MarkdownContent class="text-xs text-[var(--accent-green)] leading-relaxed" :content="spot.suggestion" />
+      <span class="text-[var(--color-success)] t-caption-1 mt-0.5">&rarr;</span>
+      <MarkdownContent class="t-caption-1 text-[var(--color-success)] leading-relaxed" :content="spot.suggestion" />
     </div>
   </div>
 </template>
@@ -34,13 +34,13 @@ const props = defineProps<{
 const severityClass = computed(() => {
   switch (props.spot.severity) {
     case 'high':
-      return 'bg-[var(--color-error)]/20 text-[var(--color-error)]';
+      return 'badge--error';
     case 'medium':
-      return 'bg-[var(--accent-peach)]/20 text-[var(--accent-peach)]';
+      return 'badge--warning';
     case 'low':
-      return 'bg-[var(--color-warning)]/20 text-[var(--color-warning)]';
+      return 'badge--info';
     default:
-      return 'bg-[var(--bg-active)] text-[var(--text-muted)]';
+      return '';
   }
 });
 </script>

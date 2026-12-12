@@ -1,41 +1,37 @@
 <template>
   <div class="space-y-4">
-    <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+    <h3 class="t-caption-1 font-semibold text-[var(--label-2)] px-1">
       {{ t('settings_page.quiz_defaults') }}
     </h3>
 
     <div class="space-y-3">
       <label class="block">
-        <span class="text-xs text-[var(--text-muted)] mb-1 block">{{ t('settings_page.language_hint') }}</span>
+        <span class="t-caption-1 text-[var(--label-2)] mb-1 block">{{ t('settings_page.language_hint') }}</span>
         <select
           :value="modelValue.prompt_template"
-          class="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md px-3 py-1.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--border-focus)] transition-colors"
+          class="field w-full"
           @change="update('prompt_template', ($event.target as HTMLSelectElement).value)"
         >
           <option v-for="tmpl in templates" :key="tmpl.name" :value="tmpl.name" :title="tmpl.description">
             {{ tmpl.label }}
           </option>
         </select>
-        <span v-if="selectedTemplate" class="text-[10px] text-[var(--text-muted)] mt-1 block">{{
+        <span v-if="selectedTemplate" class="t-caption-2 text-[var(--label-3)] mt-1 block">{{
           selectedTemplate.description
         }}</span>
-        <p v-if="templatesError" class="text-xs text-[var(--color-warning)] mt-1">
+        <p v-if="templatesError" class="t-caption-1 text-[var(--color-warning)] mt-1">
           {{ t('settings_page.templates_load_error') }}: {{ templatesError }}
         </p>
       </label>
 
       <div>
-        <span class="text-xs text-[var(--text-muted)] mb-1.5 block">{{ t('settings_page.question_types') }}</span>
+        <span class="t-caption-1 text-[var(--label-2)] mb-1.5 block">{{ t('settings_page.question_types') }}</span>
         <div class="flex flex-wrap gap-2">
           <button
             v-for="qt in questionTypes"
             :key="qt.value"
-            class="px-2.5 py-1 text-xs rounded-md border transition-colors"
-            :class="
-              modelValue.default_types.includes(qt.value)
-                ? 'bg-[var(--accent-purple)]/20 border-[var(--border-focus)] text-[var(--accent-purple)]'
-                : 'bg-[var(--bg-base)] border-[var(--border-default)] text-[var(--text-muted)] hover:border-[var(--text-faint)]'
-            "
+            class="chip"
+            :aria-pressed="modelValue.default_types.includes(qt.value)"
             @click="toggleType(qt.value)"
           >
             {{ qt.label }}
@@ -44,11 +40,11 @@
       </div>
 
       <label class="block">
-        <span class="text-xs text-[var(--text-muted)] mb-1 block">{{ t('settings_page.default_mode') }}</span>
+        <span class="t-caption-1 text-[var(--label-2)] mb-1 block">{{ t('settings_page.default_mode') }}</span>
         <select
           :value="modelValue.default_mode"
           aria-label="Default quiz mode"
-          class="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md px-3 py-1.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--border-focus)] transition-colors"
+          class="field w-full"
           @change="update('default_mode', ($event.target as HTMLSelectElement).value)"
         >
           <option value="basic">{{ t('settings_page.basic') }}</option>
@@ -57,9 +53,9 @@
       </label>
 
       <label class="block">
-        <span class="text-xs text-[var(--text-muted)] mb-1 flex justify-between">
+        <span class="t-caption-1 text-[var(--label-2)] mb-1 flex justify-between">
           {{ t('settings_page.question_count') }}
-          <span class="text-[var(--text-primary)]">{{ modelValue.default_count }}</span>
+          <span class="text-[var(--label)] tabular-nums">{{ modelValue.default_count }}</span>
         </span>
         <input
           :value="modelValue.default_count"
@@ -67,16 +63,16 @@
           min="1"
           max="20"
           step="1"
-          class="w-full accent-[var(--accent-purple)]"
+          class="w-full"
           @input="update('default_count', Number(($event.target as HTMLInputElement).value))"
         />
       </label>
 
       <label class="block">
-        <span class="text-xs text-[var(--text-muted)] mb-1 block">{{ t('settings_page.difficulty') }}</span>
+        <span class="t-caption-1 text-[var(--label-2)] mb-1 block">{{ t('settings_page.difficulty') }}</span>
         <select
           :value="modelValue.default_difficulty"
-          class="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md px-3 py-1.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--border-focus)] transition-colors"
+          class="field w-full"
           @change="update('default_difficulty', ($event.target as HTMLSelectElement).value as QuizDifficulty)"
         >
           <option value="easy">{{ t('settings_page.easy') }}</option>

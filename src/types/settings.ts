@@ -103,8 +103,9 @@ export interface GlassmorphismConfig {
 }
 
 export interface ThemeConfig {
-  /** VS Code-style preset id; empty or `custom` keeps the manual colours. */
+  /** Accent preset id (`blue`, `green`, …); `custom` or empty uses `accent_color`. */
   preset?: string;
+  /** Wallpaper backdrop; empty follows the system background. */
   background_color: string;
   accent_color: string;
   background_image: string | null;

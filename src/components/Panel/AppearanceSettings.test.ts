@@ -20,37 +20,36 @@ describe('AppearanceSettings', () => {
     vi.clearAllMocks();
   });
 
-  it('applies a VS Code preset palette', async () => {
+  it('applies an Apple accent preset', async () => {
     const wrapper = mount(AppearanceSettings, { props: { modelValue: theme() } });
 
-    const monokai = wrapper.findAll('button').find((button) => button.text().includes('Monokai'));
-    await monokai?.trigger('click');
+    const green = wrapper.findAll('button').find((button) => button.text().includes('Green'));
+    await green?.trigger('click');
 
     const value = wrapper.emitted('update:modelValue')?.[0][0] as ThemeConfig;
-    expect(value.preset).toBe('vscode-monokai');
-    expect(value.background_color).toBe('#272822');
-    expect(value.accent_color).toBe('#a6e22e');
+    expect(value.preset).toBe('green');
+    expect(value.accent_color).toBe('#34c759');
   });
 
-  it('marks the theme custom when a colour is edited', async () => {
+  it('marks the accent custom when a colour is edited', async () => {
     const wrapper = mount(AppearanceSettings, { props: { modelValue: theme() } });
 
-    await wrapper.find('#bg-color-input').setValue('#123456');
+    await wrapper.find('#accent-color-input').setValue('#123456');
 
     const value = wrapper.emitted('update:modelValue')?.[0][0] as ThemeConfig;
     expect(value.preset).toBe('custom');
-    expect(value.background_color).toBe('#123456');
+    expect(value.accent_color).toBe('#123456');
   });
 
-  it('resets to VS Code Dark+', async () => {
+  it('resets to the Apple defaults', async () => {
     const wrapper = mount(AppearanceSettings, { props: { modelValue: theme() } });
 
     const reset = wrapper.findAll('button').find((button) => button.text().includes('Reset'));
     await reset?.trigger('click');
 
     const value = wrapper.emitted('update:modelValue')?.[0][0] as ThemeConfig;
-    expect(value.preset).toBe('vscode-dark-plus');
-    expect(value.background_color).toBe('#1e1e1e');
-    expect(value.accent_color).toBe('#007acc');
+    expect(value.preset).toBe('blue');
+    expect(value.background_color).toBe('');
+    expect(value.accent_color).toBe('#007aff');
   });
 });

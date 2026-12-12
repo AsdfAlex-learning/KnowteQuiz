@@ -1,63 +1,59 @@
 <template>
   <div class="space-y-4">
-    <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+    <h3 class="t-caption-1 font-semibold text-[var(--label-2)] px-1">
       {{ t('settings_page.llm_config') }}
     </h3>
 
     <div class="space-y-3">
       <label class="block">
-        <span class="text-xs text-[var(--text-muted)] mb-1 block">
+        <span class="t-caption-1 text-[var(--label-2)] mb-1 block">
           {{ t('settings_page.provider') }}
         </span>
-        <select
-          :value="selectedProviderId"
-          class="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md px-3 py-1.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--border-focus)] transition-colors"
-          @change="handleProviderChange"
-        >
+        <select :value="selectedProviderId" class="field w-full" @change="handleProviderChange">
           <option value="custom">{{ t('settings_page.provider_custom') }}</option>
           <option v-for="preset in LLM_PROVIDER_PRESETS" :key="preset.id" :value="preset.id">
             {{ preset.label }}
           </option>
         </select>
-        <p class="mt-1 text-[11px] text-[var(--text-faint)]">
+        <p class="mt-1 t-caption-2 text-[var(--label-3)]">
           {{ t('settings_page.provider_hint') }}
         </p>
       </label>
 
       <label class="block">
-        <span class="text-xs text-[var(--text-muted)] mb-1 block">{{ t('settings_page.api_url') }}</span>
+        <span class="t-caption-1 text-[var(--label-2)] mb-1 block">{{ t('settings_page.api_url') }}</span>
         <input
           :value="llm.base_url"
-          class="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md px-3 py-1.5 text-sm text-[var(--text-primary)] placeholder-[var(--text-faint)] focus:outline-none focus:border-[var(--border-focus)] transition-colors font-mono"
+          class="field w-full font-mono"
           placeholder="https://api.example.com/v1"
           @input="update('base_url', ($event.target as HTMLInputElement).value)"
         />
       </label>
 
       <label class="block">
-        <span class="text-xs text-[var(--text-muted)] mb-1 block">{{ t('settings_page.api_key') }}</span>
+        <span class="t-caption-1 text-[var(--label-2)] mb-1 block">{{ t('settings_page.api_key') }}</span>
         <input
           :value="llm.api_key"
           type="password"
-          class="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md px-3 py-1.5 text-sm text-[var(--text-primary)] placeholder-[var(--text-faint)] focus:outline-none focus:border-[var(--border-focus)] transition-colors"
+          class="field w-full"
           placeholder="sk-..."
           @input="update('api_key', ($event.target as HTMLInputElement).value)"
         />
-        <p v-if="selectedPreset && !selectedPreset.requiresApiKey" class="mt-1 text-[11px] text-[var(--text-faint)]">
+        <p v-if="selectedPreset && !selectedPreset.requiresApiKey" class="mt-1 t-caption-2 text-[var(--label-3)]">
           {{ t('settings_page.api_key_optional') }}
         </p>
-        <p v-if="llm.has_api_key && !llm.api_key" class="mt-1 text-[11px] text-[var(--text-faint)]">
+        <p v-if="llm.has_api_key && !llm.api_key" class="mt-1 t-caption-2 text-[var(--label-3)]">
           {{ t('settings_page.api_key_saved_hint') }}
         </p>
       </label>
 
       <div class="block">
-        <span class="text-xs text-[var(--text-muted)] mb-1 block">{{ t('settings_page.model') }}</span>
+        <span class="t-caption-1 text-[var(--label-2)] mb-1 block">{{ t('settings_page.model') }}</span>
         <div class="flex items-center gap-2">
           <input
             :value="llm.model"
             list="llm-model-options"
-            class="flex-1 min-w-0 bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md px-3 py-1.5 text-sm text-[var(--text-primary)] placeholder-[var(--text-faint)] focus:outline-none focus:border-[var(--border-focus)] transition-colors font-mono"
+            class="field flex-1 min-w-0 font-mono"
             placeholder="model-name"
             @input="update('model', ($event.target as HTMLInputElement).value)"
           />
@@ -65,7 +61,7 @@
             <option v-for="model in models" :key="model" :value="model" />
           </datalist>
           <button
-            class="shrink-0 px-3 py-1.5 rounded-md text-xs font-medium bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-default)] hover:bg-[var(--bg-active)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            class="btn btn--secondary btn--sm shrink-0"
             :disabled="fetching || !llm.base_url.trim()"
             @click="fetchModels"
           >
@@ -74,8 +70,8 @@
         </div>
         <p
           v-if="modelsMessage"
-          class="mt-1 text-[11px]"
-          :class="modelsError ? 'text-[var(--color-error)]' : 'text-[var(--text-faint)]'"
+          class="mt-1 t-caption-2"
+          :class="modelsError ? 'text-[var(--color-error)]' : 'text-[var(--label-3)]'"
         >
           {{ modelsMessage }}
         </p>
@@ -83,27 +79,27 @@
 
       <div class="grid grid-cols-2 gap-3">
         <label class="block">
-          <span class="text-xs text-[var(--text-muted)] mb-1 block">{{ t('settings_page.temperature') }}</span>
+          <span class="t-caption-1 text-[var(--label-2)] mb-1 block">{{ t('settings_page.temperature') }}</span>
           <input
             :value="llm.temperature"
             type="number"
             step="0.1"
             min="0"
             max="2"
-            class="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md px-3 py-1.5 text-sm text-[var(--text-primary)] placeholder-[var(--text-faint)] focus:outline-none focus:border-[var(--border-focus)] transition-colors"
+            class="field w-full"
             placeholder="0.7"
             @input="update('temperature', Number(($event.target as HTMLInputElement).value))"
           />
         </label>
 
         <label class="block">
-          <span class="text-xs text-[var(--text-muted)] mb-1 block">{{ t('settings_page.max_tokens') }}</span>
+          <span class="t-caption-1 text-[var(--label-2)] mb-1 block">{{ t('settings_page.max_tokens') }}</span>
           <input
             :value="llm.max_tokens"
             type="number"
             min="1"
             max="128000"
-            class="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md px-3 py-1.5 text-sm text-[var(--text-primary)] placeholder-[var(--text-faint)] focus:outline-none focus:border-[var(--border-focus)] transition-colors"
+            class="field w-full"
             placeholder="4096"
             @input="update('max_tokens', Number(($event.target as HTMLInputElement).value))"
           />

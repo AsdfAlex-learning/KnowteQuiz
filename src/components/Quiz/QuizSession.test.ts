@@ -176,4 +176,84 @@ describe('QuizSession', () => {
       })
     );
   });
+
+  it('cancels an in-flight generation from the generating state', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const quizStore = useQuizStore();
+    quizStore.quizState = 'generating';
+    quizStore.generatingPhase = 'requesting_model';
+
+    const wrapper = mount(QuizSession, {
+      props: { mode: 'basic' },
+      global: { plugins: [pinia] },
+    });
+
+    await wrapper.get('[data-testid="cancel-generate"]').trigger('click');
+
+    expect(quizStore.quizState).toBe('idle');
+    expect(quizStore.generatingPhase).toBeNull();
+  });
+
+  it('skips a diagnosis that has no session yet', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const quizStore = useQuizStore();
+    quizStore.questions = [makeQuestion({ question: 'Which claim is true?', answer: 'B' })];
+    quizStore.quizState = 'diagnosing';
+    quizStore.sessionId = null;
+    quizStore.diagnosisMessages = [];
+    quizStore.finishDiagnosis = vi.fn();
+
+    const wrapper = mount(QuizSession, {
+      props: { mode: 'advanced' },
+      global: { plugins: [pinia] },
+    });
+
+    expect(wrapper.text()).toContain('quiz.skip_diagnosis');
+    await wrapper.get('[data-testid="end-diagnosis"]').trigger('click');
+
+    expect(quizStore.finishDiagnosis).not.toHaveBeenCalled();
+    expect(quizStore.quizState).toBe('answering');
+    expect(quizStore.error).toBeNull();
+  });
+
+  it('requests a report when ending a diagnosis that has a session', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const quizStore = useQuizStore();
+    quizStore.questions = [makeQuestion({ question: 'Which claim is true?', answer: 'B' })];
+    quizStore.quizState = 'diagnosing';
+    quizStore.sessionId = 'session-1';
+    quizStore.diagnosisMessages = [{ role: 'ai', content: 'Which definition applies?', blind_spots: [] }];
+    quizStore.finishDiagnosis = vi.fn();
+
+    const wrapper = mount(QuizSession, {
+      props: { mode: 'advanced' },
+      global: { plugins: [pinia] },
+    });
+
+    expect(wrapper.text()).toContain('quiz.end_diagnosis_and_view_report');
+    await wrapper.get('[data-testid="end-diagnosis"]').trigger('click');
+
+    expect(quizStore.finishDiagnosis).toHaveBeenCalled();
+  });
+
+  it('disables ending the diagnosis while a backend turn is running', () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const quizStore = useQuizStore();
+    quizStore.questions = [makeQuestion({ question: 'Which claim is true?', answer: 'B' })];
+    quizStore.quizState = 'diagnosing';
+    quizStore.sessionId = 'session-1';
+    quizStore.diagnosisMessages = [{ role: 'ai', content: 'Which definition applies?', blind_spots: [] }];
+    quizStore.diagnosisStreaming = true;
+
+    const wrapper = mount(QuizSession, {
+      props: { mode: 'advanced' },
+      global: { plugins: [pinia] },
+    });
+
+    expect(wrapper.get('[data-testid="end-diagnosis"]').attributes('disabled')).toBeDefined();
+  });
 });

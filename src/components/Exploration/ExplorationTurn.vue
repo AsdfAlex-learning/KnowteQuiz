@@ -1,18 +1,15 @@
 <template>
   <div class="space-y-2.5">
     <div class="space-y-1">
-      <p class="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-faint)]">
+      <p class="t-caption-2 font-semibold text-[var(--label-3)]">
         {{ conceptTitle }}
       </p>
-      <MarkdownContent
-        class="text-[length:var(--text-sm)] text-[var(--text-primary)] leading-relaxed"
-        :content="group.question.prompt_md"
-      />
+      <MarkdownContent class="t-footnote text-[var(--label)] leading-relaxed" :content="group.question.prompt_md" />
     </div>
 
     <div v-if="group.answer" class="flex justify-end">
       <p
-        class="max-w-[85%] rounded-[var(--radius-md)] bg-[var(--accent-purple)]/12 px-3 py-2 text-[length:var(--text-sm)] text-[var(--text-primary)] whitespace-pre-wrap"
+        class="max-w-[85%] rounded-[var(--radius-lg)] bg-[var(--accent-soft)] px-3 py-2 t-footnote text-[var(--label)] whitespace-pre-wrap"
       >
         {{ group.answer }}
       </p>
@@ -20,21 +17,18 @@
 
     <div
       v-if="group.result"
-      class="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 space-y-1.5"
+      class="rounded-[var(--radius-md)] border border-[var(--separator)] bg-[var(--bg-cell)] px-3 py-2 space-y-1.5"
     >
-      <span
-        class="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider"
-        :class="verdictClass"
-      >
+      <span class="badge" :class="verdictClass">
         {{ verdictLabel }}
       </span>
-      <p v-if="group.result.hint" class="text-[length:var(--text-xs)] text-[var(--color-warning)]">
+      <p v-if="group.result.hint" class="t-caption-1 text-[var(--color-warning)]">
         <span class="font-medium">{{ t('exploration.hint_label') }}:</span>
         {{ group.result.hint }}
       </p>
       <MarkdownContent
         v-if="group.result.feedback_md"
-        class="text-[length:var(--text-sm)] text-[var(--text-secondary)] leading-relaxed"
+        class="t-footnote text-[var(--label-2)] leading-relaxed"
         :content="group.result.feedback_md"
       />
     </div>
@@ -70,13 +64,13 @@ const verdictLabel = computed(() => {
 const verdictClass = computed(() => {
   switch (props.group.result?.verdict) {
     case 'correct':
-      return 'bg-[var(--color-success)]/15 text-[var(--color-success)]';
+      return 'badge--success';
     case 'partial':
-      return 'bg-[var(--color-warning)]/15 text-[var(--color-warning)]';
+      return 'badge--warning';
     case 'wrong':
-      return 'bg-[var(--color-error)]/15 text-[var(--color-error)]';
+      return 'badge--error';
     default:
-      return 'bg-[var(--bg-active)] text-[var(--text-muted)]';
+      return 'bg-[var(--bg-active)] text-[var(--label-2)]';
   }
 });
 </script>

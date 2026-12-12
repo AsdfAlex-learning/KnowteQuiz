@@ -1,6 +1,6 @@
 <template>
-  <div class="h-full flex flex-col bg-[var(--bg-base)]" data-glass-fill>
-    <PanelTabs v-model="activeTab" @open-settings="showSettings = true" />
+  <div class="h-full flex flex-col" data-glass-fill>
+    <PanelTabs v-model="activeTab" />
     <div class="flex-1 overflow-y-auto">
       <div v-if="activeTab === 'quiz'" class="h-full flex flex-col">
         <QuizGenerator v-if="!quizStore.hasSession && !quizStore.isGenerating" />
@@ -9,7 +9,6 @@
       <ErrorBook v-else-if="activeTab === 'mistakes'" />
       <LlmRunsPanel v-else-if="activeTab === 'llm'" />
     </div>
-    <SettingsModal v-model="showSettings" />
   </div>
 </template>
 
@@ -21,10 +20,8 @@ import QuizGenerator from '@/components/Quiz/QuizGenerator.vue';
 import QuizSession from '@/components/Quiz/QuizSession.vue';
 import ErrorBook from './ErrorBook.vue';
 import LlmRunsPanel from './LlmRunsPanel.vue';
-import SettingsModal from './SettingsModal.vue';
 import { useQuizStore } from '@/stores/quiz';
 
 const activeTab = ref<PanelTab>('quiz');
-const showSettings = ref(false);
 const quizStore = useQuizStore();
 </script>

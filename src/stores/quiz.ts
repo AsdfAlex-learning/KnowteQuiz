@@ -22,9 +22,17 @@ export const useQuizStore = defineStore('quiz', () => {
   const diagnosisReport = ref<DiagnosisReport | null>(null);
   const advancedReasoning = ref<Map<string, string>>(new Map());
   const diagnosisContexts = ref<Map<string, DiagnosisContext>>(new Map());
+  // Questions the learner graded as correct themselves, overriding the
+  // automatic (exact-match) verdict for free-text answers.
+  const overrides = ref<Set<string>>(new Set());
   const error = ref<string | null>(null);
   const generatingPhase = ref<string | null>(null);
   const diagnosisPhase = ref<string | null>(null);
+  // True while a diagnosis round (initial or follow-up) is streaming, and while
+  // the final report is being generated. The backend allows one turn at a time,
+  // so both must block any second request.
+  const diagnosisStreaming = ref(false);
+  const reporting = ref(false);
   // Frozen at generation time so switching notes cannot re-home a running
   // quiz, its diagnosis, or the mistakes saved from it.
   const activeNotePath = ref<string | null>(null);
@@ -57,13 +65,30 @@ export const useQuizStore = defineStore('quiz', () => {
     if (questions.value.length === 0) return 0;
     let correct = 0;
     for (const q of questions.value) {
-      const userAns = answers.value.get(q.id);
-      if (isQuizAnswerCorrect(q, userAns)) {
+      if (isQuestionCorrect(q)) {
         correct++;
       }
     }
     return Math.round((correct / questions.value.length) * 100);
   });
+
+  function isQuestionCorrect(q: QuizQuestion): boolean {
+    return overrides.value.has(q.id) || isQuizAnswerCorrect(q, answers.value.get(q.id));
+  }
+
+  function setOverride(questionId: string, value: boolean) {
+    const next = new Set(overrides.value);
+    if (value) {
+      next.add(questionId);
+    } else {
+      next.delete(questionId);
+    }
+    overrides.value = next;
+  }
+
+  function isOverridden(questionId: string): boolean {
+    return overrides.value.has(questionId);
+  }
 
   function setMode(newMode: QuizMode) {
     mode.value = newMode;
@@ -83,9 +108,12 @@ export const useQuizStore = defineStore('quiz', () => {
     diagnosisReport.value = null;
     advancedReasoning.value = new Map();
     diagnosisContexts.value = new Map();
+    overrides.value = new Set();
     error.value = null;
     generatingPhase.value = null;
     diagnosisPhase.value = null;
+    diagnosisStreaming.value = false;
+    reporting.value = false;
     activeNotePath.value = null;
     activeNoteTitle.value = null;
   }
@@ -93,10 +121,7 @@ export const useQuizStore = defineStore('quiz', () => {
   function retryWrongAnswers() {
     const frozenPath = activeNotePath.value;
     const frozenTitle = activeNoteTitle.value;
-    const wrongQuestions = questions.value.filter((q) => {
-      const userAnswer = answers.value.get(q.id);
-      return !isQuizAnswerCorrect(q, userAnswer);
-    });
+    const wrongQuestions = questions.value.filter((q) => !isQuestionCorrect(q));
     if (wrongQuestions.length === 0) return;
     reset();
     activeNotePath.value = frozenPath;
@@ -180,6 +205,19 @@ export const useQuizStore = defineStore('quiz', () => {
     quizState.value = 'answering';
   }
 
+  /// Abandon a running diagnosis and return to the answered question. Aborting
+  /// the stream keeps late events from re-opening the diagnosis after the
+  /// learner has already left it.
+  function cancelDiagnosis() {
+    activeAbort?.abort();
+    activeAbort = null;
+    streamRequests.next();
+    error.value = null;
+    diagnosisStreaming.value = false;
+    reporting.value = false;
+    clearDiagnosis();
+  }
+
   async function startQuiz(params: QuizStreamParams, noteTitle?: string | null) {
     reset();
     activeNotePath.value = params.path;
@@ -242,6 +280,7 @@ export const useQuizStore = defineStore('quiz', () => {
   ) {
     const { requestId, signal } = beginStream();
     const frozenNotePath = activeNotePath.value ?? notePath;
+    diagnosisStreaming.value = true;
     quizState.value = 'diagnosing';
     error.value = null;
     sessionId.value = null;
@@ -294,12 +333,15 @@ export const useQuizStore = defineStore('quiz', () => {
     } catch (e) {
       if (!streamRequests.isLatest(requestId)) return;
       failDiagnosis(String(e));
+    } finally {
+      if (streamRequests.isLatest(requestId)) diagnosisStreaming.value = false;
     }
   }
 
   async function continueDiagnosis(userReply: string) {
-    if (!sessionId.value) return;
+    if (!sessionId.value || diagnosisStreaming.value || reporting.value) return;
     const { requestId, signal } = beginStream();
+    diagnosisStreaming.value = true;
     error.value = null;
     // Show the learner's reply immediately; waiting for the follow-up callback
     // loses it from the transcript/export when the request fails.
@@ -334,17 +376,22 @@ export const useQuizStore = defineStore('quiz', () => {
     } catch (e) {
       if (!streamRequests.isLatest(requestId)) return;
       error.value = String(e);
+    } finally {
+      if (streamRequests.isLatest(requestId)) diagnosisStreaming.value = false;
     }
   }
 
   async function finishDiagnosis() {
-    if (!sessionId.value) return;
+    if (!sessionId.value || diagnosisStreaming.value || reporting.value) return;
+    reporting.value = true;
     error.value = null;
     try {
       const report = await generateDiagnosisReport(sessionId.value);
       setDiagnosisReport(report);
     } catch (e) {
       error.value = String(e);
+    } finally {
+      reporting.value = false;
     }
   }
 
@@ -361,8 +408,11 @@ export const useQuizStore = defineStore('quiz', () => {
     diagnosisPhase,
     advancedReasoning,
     diagnosisContexts,
+    overrides,
     error,
     generatingPhase,
+    diagnosisStreaming,
+    reporting,
     activeNotePath,
     activeNoteTitle,
     currentQuestion,
@@ -388,7 +438,11 @@ export const useQuizStore = defineStore('quiz', () => {
     recordAdvancedContext,
     advancedReasoningFor,
     diagnosisContextFor,
+    isQuestionCorrect,
+    setOverride,
+    isOverridden,
     clearDiagnosis,
+    cancelDiagnosis,
     startQuiz,
     startDiagnosis,
     continueDiagnosis,

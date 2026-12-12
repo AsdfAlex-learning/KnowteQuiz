@@ -11,10 +11,10 @@
       <div
         ref="dialogRef"
         tabindex="-1"
-        class="w-full max-w-lg max-h-[75vh] flex flex-col rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--bg-base)] shadow-[var(--shadow-lg)]"
+        class="w-full max-w-lg max-h-[75vh] flex flex-col rounded-[var(--radius-sheet)] bg-[var(--bg-cell)] shadow-[var(--shadow-lg)] overflow-hidden"
       >
-        <header class="px-4 py-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
-          <h2 class="text-[length:var(--text-sm)] font-semibold text-[var(--text-primary)]">
+        <header class="px-4 py-3 border-b border-[var(--separator)] flex items-center justify-between gap-3">
+          <h2 class="text-[length:var(--text-footnote)] font-semibold text-[var(--label)]">
             {{ t('folder_picker.title') }}
           </h2>
           <button
@@ -29,7 +29,7 @@
           </button>
         </header>
 
-        <div class="px-3 py-2 border-b border-[var(--border-subtle)] flex items-center gap-2">
+        <div class="px-3 py-2 border-b border-[var(--separator)] flex items-center gap-2">
           <button
             class="chip shrink-0"
             :disabled="!listing?.parent"
@@ -38,7 +38,7 @@
           >
             ↑ {{ t('folder_picker.up') }}
           </button>
-          <p class="min-w-0 truncate text-[11px] font-mono text-[var(--text-muted)]">
+          <p class="min-w-0 truncate text-[11px] font-mono text-[var(--label-2)]">
             {{ listing?.path ?? '' }}
           </p>
         </div>
@@ -57,7 +57,7 @@
             :title="directory.path"
             @click="load(directory.path)"
           >
-            <svg class="w-4 h-4 shrink-0 text-[var(--accent-yellow)]" viewBox="0 0 16 16" fill="currentColor">
+            <svg class="w-4 h-4 shrink-0 text-[var(--accent-text)]" viewBox="0 0 16 16" fill="currentColor">
               <path
                 d="M1 3.5A1.5 1.5 0 012.5 2h3.172a1.5 1.5 0 011.06.44l.708.707a.5.5 0 00.353.146H13.5A1.5 1.5 0 0115 4.793v7.707a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 011 12.5v-9z"
               />
@@ -65,12 +65,12 @@
             <span class="truncate">{{ directory.name }}</span>
           </button>
 
-          <p v-if="loading" class="px-2 py-6 text-center text-[length:var(--text-xs)] text-[var(--text-muted)]">
+          <p v-if="loading" class="px-2 py-6 text-center text-[length:var(--text-xs)] text-[var(--label-2)]">
             {{ t('folder_picker.loading') }}
           </p>
           <p
             v-else-if="listing && listing.directories.length === 0"
-            class="px-2 py-6 text-center text-[length:var(--text-xs)] text-[var(--text-faint)]"
+            class="px-2 py-6 text-center text-[length:var(--text-xs)] text-[var(--label-3)]"
           >
             {{ t('folder_picker.empty') }}
           </p>
@@ -79,9 +79,9 @@
           </p>
         </div>
 
-        <footer class="px-4 py-3 border-t border-[var(--border-subtle)] flex items-center justify-end gap-2">
-          <button class="secondary-btn" @click="cancel">{{ t('folder_picker.cancel') }}</button>
-          <button class="primary-btn" :disabled="!listing || loading" @click="select">
+        <footer class="px-4 py-3 border-t border-[var(--separator)] flex items-center justify-end gap-2">
+          <button class="btn btn--secondary" @click="cancel">{{ t('folder_picker.cancel') }}</button>
+          <button class="btn btn--prominent" :disabled="!listing || loading" @click="select">
             {{ t('folder_picker.select') }}
           </button>
         </footer>
@@ -179,31 +179,12 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-sm);
-  color: var(--text-muted);
+  color: var(--label-2);
 }
 
 .icon-btn:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-
-.chip {
-  padding: 2px 8px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-default);
-  background: var(--bg-elevated);
-  color: var(--text-secondary);
-  font-size: var(--text-xs);
-}
-
-.chip:hover:not(:disabled) {
-  background: var(--bg-active);
-  color: var(--text-primary);
-}
-
-.chip:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+  background: var(--fill-2);
+  color: var(--label);
 }
 
 .dir-row {
@@ -211,46 +192,15 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 6px 8px;
+  min-height: 30px;
+  padding: 0 8px;
   border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
+  color: var(--label);
+  font-size: var(--text-footnote);
   text-align: left;
 }
 
 .dir-row:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-
-.secondary-btn {
-  padding: 6px 14px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  color: var(--text-secondary);
-  font-size: var(--text-sm);
-}
-
-.secondary-btn:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-
-.primary-btn {
-  padding: 6px 14px;
-  border-radius: var(--radius-md);
-  background: var(--accent-purple);
-  color: var(--bg-base);
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
-
-.primary-btn:hover:not(:disabled) {
-  background: var(--accent-lavender);
-}
-
-.primary-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+  background: var(--fill-2);
 }
 </style>

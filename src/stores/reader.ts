@@ -11,6 +11,10 @@ export const useReaderStore = defineStore('reader', () => {
   const pendingDocument = ref<string | null>(null);
   const loading = ref(false);
   const error = ref<string | null>(null);
+  /** Failure of the last `loadNote`, kept apart from transient save errors. */
+  const loadError = ref<string | null>(null);
+  /** Path whose read failed, so the reader can offer a retry for it. */
+  const failedPath = ref<string | null>(null);
   const scrollTop = ref(0);
   let activeLoadId = 0;
 
@@ -37,10 +41,14 @@ export const useReaderStore = defineStore('reader', () => {
       }
       currentNote.value = note;
       pendingDocument.value = null;
+      loadError.value = null;
+      failedPath.value = null;
       return true;
     } catch (e) {
       if (loadId !== activeLoadId) return false;
       error.value = String(e);
+      loadError.value = String(e);
+      failedPath.value = path;
       currentNote.value = null;
       scrollTop.value = 0;
       return false;
@@ -70,6 +78,8 @@ export const useReaderStore = defineStore('reader', () => {
     pendingDocument.value = null;
     scrollTop.value = 0;
     loading.value = false;
+    loadError.value = null;
+    failedPath.value = null;
   }
 
   /// Select a document (PDF/DOCX/PPTX/HTML) instead of a note. The reader shows
@@ -81,6 +91,8 @@ export const useReaderStore = defineStore('reader', () => {
     scrollTop.value = 0;
     loading.value = false;
     error.value = null;
+    loadError.value = null;
+    failedPath.value = null;
   }
 
   return {
@@ -89,6 +101,8 @@ export const useReaderStore = defineStore('reader', () => {
     loading,
     isLoading,
     error,
+    loadError,
+    failedPath,
     wordCount,
     scrollTop,
     loadNote,

@@ -26,7 +26,8 @@
     "words": "{count} 단어",
     "find_in_note": "노트에서 찾기...",
     "outline": "목차",
-    "no_content": "왼쪽에서 노트를 선택하여 읽기를 시작하거나, 폭다를 열어 Markdown 파일을 탐색하세요."
+    "no_content": "왼쪽에서 노트를 선택하여 읽기를 시작하거나, 폭다를 열어 Markdown 파일을 탐색하세요.",
+    "load_failed": "이 노트를 열 수 없습니다."
   },
   "panel": {
     "quiz": "퀴즈",
@@ -84,6 +85,7 @@
     "diagnosis": "진단",
     "end_diagnosis": "진단 종료",
     "end_diagnosis_and_view_report": "진단 종료 및 보고서 보기",
+    "skip_diagnosis": "진단 건너뛰기",
     "diagnosis_report": "진단 보고서",
     "blind_spots": "지식盲区",
     "overall_level": "전체 수준",
@@ -97,7 +99,9 @@
     "not_sure_hint": "이 답에 대해 확신이 없습니다.",
     "reply_placeholder": "답변을 입력하세요...",
     "review": "복습",
-    "saved": "저장됨"
+    "saved": "저장됨",
+    "mark_correct": "이 답은 맞았습니다",
+    "undo_mark_correct": "취소: 정답으로 표시"
   },
   "settings_page": {
     "title": "설정",
@@ -189,7 +193,7 @@
     "glassmorphism": "글래스모피즘",
     "opacity": "불투명도",
     "blur": "흐림 반경",
-    "glass_hint": "5–12% 착색과 40–60px 블러가 실제 유리처럼 보입니다. 15%를 넘으면 색칠된 판이 됩니다.",
+    "glass_hint": "창 크롬이 배경화면의 흐림을 반영합니다. 읽기와 퀴즈 화면은 항상 불투명합니다.",
     "scope": "적용 범위",
     "scope_global": "전역",
     "scope_content": "콘텐츠 영역",
@@ -198,7 +202,11 @@
     "presets": "프리셋 테마",
     "presets_coming_soon": "프리셋 테마 준비 중",
     "theme_custom": "사용자 지정 색상",
-    "reset_defaults": "기본값으로 재설정"
+    "reset_defaults": "기본값으로 재설정",
+    "follow_system": "시스템 라이트/다크 화면 모드를 따릅니다",
+    "accent_hint": "컨트롤, 선택 상태, 링크에 사용됩니다. 배경화면과 유리는 창 크롬에만 적용되며 본문 뒤에는 표시되지 않습니다.",
+    "custom_accent": "사용자 지정 색상",
+    "wallpaper_hint": "배경화면은 유리 창 크롬 뒤에 표시되고 본문은 항상 불투명한 표면에 유지됩니다."
   },
   "error_book": {
     "title": "오답노트",

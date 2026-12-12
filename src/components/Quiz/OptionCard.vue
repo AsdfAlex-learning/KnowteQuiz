@@ -1,18 +1,18 @@
 <template>
   <button
-    class="w-full text-left px-3 py-2.5 rounded-lg border transition-all btn-press"
+    class="w-full text-left px-3 py-2.5 rounded-[var(--radius-lg)] border bg-[var(--bg-cell)] transition-all"
     :class="optionClasses"
     :disabled="disabled"
     @click="!disabled && $emit('select')"
   >
     <div class="flex items-start gap-2.5">
       <span
-        class="shrink-0 w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold mt-0.5"
+        class="shrink-0 w-6 h-6 rounded-[6px] flex items-center justify-center text-[length:var(--text-caption-1)] font-semibold mt-0.5"
         :class="letterClasses"
       >
         {{ letter }}
       </span>
-      <MarkdownContent class="text-sm leading-relaxed min-w-0" :class="textClasses" :content="text" />
+      <MarkdownContent class="t-footnote leading-relaxed min-w-0" :class="textClasses" :content="text" />
     </div>
   </button>
 </template>
@@ -37,41 +37,41 @@ defineEmits<{
 const optionClasses = computed(() => {
   switch (props.state) {
     case 'correct':
-      return 'border-[var(--accent-green)] bg-[var(--accent-green)]/10';
+      return 'border-[var(--color-success)] bg-[var(--tint-success)]';
     case 'incorrect':
-      return 'border-[var(--color-error)] bg-[var(--color-error)]/10';
+      return 'border-[var(--color-error)] bg-[var(--tint-error)]';
     case 'selected':
-      return 'border-[var(--border-focus)] bg-[var(--accent-purple)]/10';
+      return 'border-[var(--accent)] bg-[var(--accent-soft)]';
     default:
       return props.disabled
         ? 'border-[var(--border-subtle)] opacity-60'
-        : 'border-[var(--border-default)] hover:border-[var(--text-faint)] hover:bg-[var(--bg-elevated)]/50';
+        : 'border-[var(--separator)] hover:border-[var(--label-3)]';
   }
 });
 
 const letterClasses = computed(() => {
   switch (props.state) {
     case 'correct':
-      return 'bg-[var(--accent-green)] text-[var(--bg-base)]';
+      return 'bg-[var(--color-success)] text-white';
     case 'incorrect':
-      return 'bg-[var(--color-error)] text-[var(--bg-base)]';
+      return 'bg-[var(--color-error)] text-white';
     case 'selected':
-      return 'bg-[var(--accent-purple)] text-[var(--bg-base)]';
+      return 'bg-[var(--accent-fill)] text-[var(--accent-on)]';
     default:
-      return 'bg-[var(--bg-elevated)] text-[var(--text-muted)]';
+      return 'bg-[var(--fill-2)] text-[var(--label-2)]';
   }
 });
 
 const textClasses = computed(() => {
   switch (props.state) {
     case 'correct':
-      return 'text-[var(--accent-green)]';
+      return 'text-[var(--color-success)]';
     case 'incorrect':
       return 'text-[var(--color-error)]';
     case 'selected':
-      return 'text-[var(--accent-purple)]';
+      return 'text-[var(--label)]';
     default:
-      return 'text-[var(--text-secondary)]';
+      return 'text-[var(--label)]';
   }
 });
 </script>

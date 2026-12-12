@@ -3,76 +3,57 @@ import { useSettingsStore } from '@/stores/settings';
 import type { ThemeConfig } from '@/types/settings';
 import { isTauri, convertFileSrc } from '@/services/tauri';
 import { clampBlur } from '@/utils/glass';
-import { findThemePreset, paletteCssVars } from '@/utils/themes';
+import { accentVariablesFor, findThemePreset, normalizeHex } from '@/utils/themes';
 import { rerenderMermaidIn } from '@/utils/mermaidRenderer';
 
-const CSS_VAR_BG_BASE = '--bg-base';
-const CSS_VAR_ACCENT_PURPLE = '--accent-purple';
-const CSS_VAR_BORDER_FOCUS = '--border-focus';
+const ACCENT_VARIABLES = ['--accent', '--accent-fill', '--accent-text', '--accent-on', '--accent-soft'] as const;
 
-const DEFAULT_BG_BASE = '#1e1e1e';
-const DEFAULT_ACCENT_PURPLE = '#007acc';
+function prefersDark(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
 
+/**
+ * Applies the appearance to the document:
+ * - `data-accent` selects one of the Apple system-colour presets in CSS.
+ *   Custom or legacy accents are written as inline variables instead.
+ * - Liquid Glass is a functional layer: it engages when the user enables the
+ *   material or uses a wallpaper (otherwise the wallpaper would be hidden).
+ * The scheme itself always follows the system; there is no app-level switch.
+ */
 function applyThemeToRoot(theme: ThemeConfig) {
   const root = document.documentElement;
+  const dark = prefersDark();
+
   const preset = findThemePreset(theme.preset);
+  const customAccent = preset ? null : normalizeHex(theme.accent_color);
 
   if (preset) {
-    for (const [name, value] of Object.entries(paletteCssVars(preset.palette))) {
+    root.dataset.accent = preset.id;
+    for (const name of ACCENT_VARIABLES) root.style.removeProperty(name);
+  } else if (customAccent) {
+    root.dataset.accent = 'custom';
+    for (const [name, value] of Object.entries(accentVariablesFor(customAccent, dark))) {
       root.style.setProperty(name, value);
     }
-    root.style.colorScheme = preset.kind;
-    // Glass is colourless: it only borrows a neutral tint from the scene.
-    root.style.setProperty('--glass-rgb', preset.kind === 'light' ? '15, 23, 42' : '255, 255, 255');
-    root.style.setProperty(
-      '--glass-border',
-      preset.kind === 'light' ? 'rgba(15, 23, 42, 0.10)' : 'rgba(255, 255, 255, 0.15)'
-    );
-    root.style.setProperty(
-      '--glass-shadow',
-      preset.kind === 'light'
-        ? '0 12px 32px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 -1px 0 rgba(15, 23, 42, 0.08)'
-        : '0 16px 40px rgba(3, 7, 18, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(2, 6, 16, 0.35)'
-    );
   } else {
-    // Custom: preserve the look of settings written before presets existed.
-    root.style.colorScheme = 'dark';
-    root.style.setProperty('--glass-rgb', '255, 255, 255');
-    root.style.setProperty('--glass-border', 'rgba(255, 255, 255, 0.15)');
-    root.style.setProperty(
-      '--glass-shadow',
-      '0 16px 40px rgba(3, 7, 18, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(2, 6, 16, 0.35)'
-    );
+    root.dataset.accent = 'blue';
+    for (const name of ACCENT_VARIABLES) root.style.removeProperty(name);
   }
 
-  // The two user-picked colours win over the preset, so a manual tweak on top
-  // of a preset behaves as expected.
-  root.style.setProperty(CSS_VAR_BG_BASE, theme.background_color || preset?.palette.bgBase || DEFAULT_BG_BASE);
-
-  const accent = theme.accent_color || preset?.palette.accent || DEFAULT_ACCENT_PURPLE;
-  root.style.setProperty(CSS_VAR_ACCENT_PURPLE, accent);
-  root.style.setProperty(CSS_VAR_BORDER_FOCUS, accent);
-
-  // Handle glassmorphism data attribute
-  if (theme.glassmorphism?.enabled) {
-    document.body.setAttribute('data-glassmorphism', theme.glassmorphism.scope === 'content' ? 'content' : 'global');
+  const glass = theme.glassmorphism;
+  const hasWallpaper = Boolean(theme.background_image || theme.background_video);
+  if (glass?.enabled || hasWallpaper) {
+    document.body.setAttribute('data-glassmorphism', 'global');
   } else {
     document.body.removeAttribute('data-glassmorphism');
   }
-
-  // Set glassmorphism opacity CSS variable
-  if (theme.glassmorphism?.enabled && theme.glassmorphism?.opacity !== undefined) {
-    root.style.setProperty('--glass-opacity', String(theme.glassmorphism.opacity / 100));
-  } else {
-    root.style.removeProperty('--glass-opacity');
-  }
-
-  // Set glassmorphism blur radius CSS variable (clamped to the supported range)
-  if (theme.glassmorphism?.enabled) {
-    root.style.setProperty('--glass-blur', `${clampBlur(theme.glassmorphism.blur)}px`);
-  } else {
-    root.style.removeProperty('--glass-blur');
-  }
+  const opacity = Number(glass?.opacity);
+  root.style.setProperty(
+    '--glass-opacity',
+    String(Number.isFinite(opacity) ? Math.min(1, Math.max(0, opacity / 100)) : 0.4)
+  );
+  root.style.setProperty('--glass-blur', `${clampBlur(glass?.blur)}px`);
 }
 
 export function getAssetUrl(assetPath: string | null): string {
@@ -96,8 +77,17 @@ export function useTheme() {
     void rerenderMermaidIn();
   }
 
+  let schemeQuery: MediaQueryList | null = null;
+  function onSchemeChange() {
+    applyTheme();
+  }
+
   onMounted(() => {
     applyTheme();
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      schemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+      schemeQuery.addEventListener('change', onSchemeChange);
+    }
   });
 
   // Watch only the fields applyThemeToRoot consumes. video_time updates every
@@ -105,9 +95,10 @@ export function useTheme() {
   const unwatch = watch(
     [
       () => settingsStore.settings.theme_config?.preset,
-      () => settingsStore.settings.theme_config?.background_color,
       () => settingsStore.settings.theme_config?.accent_color,
       () => settingsStore.settings.theme_config?.glassmorphism,
+      () => settingsStore.settings.theme_config?.background_image,
+      () => settingsStore.settings.theme_config?.background_video,
     ],
     () => {
       applyTheme();
@@ -117,6 +108,7 @@ export function useTheme() {
 
   onUnmounted(() => {
     unwatch();
+    schemeQuery?.removeEventListener('change', onSchemeChange);
   });
 
   return {

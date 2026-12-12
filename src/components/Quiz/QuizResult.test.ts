@@ -71,7 +71,7 @@ describe('QuizResult', () => {
       },
     });
 
-    await wrapper.get('button.text-\\[11px\\]').trigger('click');
+    await wrapper.get('[data-testid="save-mistake"]').trigger('click');
 
     expect(mistakeStore.saveEntry).toHaveBeenCalledWith(
       'q1',
@@ -138,7 +138,7 @@ describe('QuizResult', () => {
       },
     });
 
-    await wrapper.get('button.text-\\[11px\\]').trigger('click');
+    await wrapper.get('[data-testid="save-mistake"]').trigger('click');
 
     expect(mistakeStore.saveEntry).toHaveBeenCalledWith(
       'q1',
@@ -146,5 +146,60 @@ describe('QuizResult', () => {
         id: expect.stringMatching(/^mistake-\d+-[a-z0-9]+$/),
       })
     );
+  });
+
+  it('lets the learner self-grade a free-text answer and take it back', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const quizStore = useQuizStore();
+    quizStore.questions = [
+      makeQuestion({
+        question_type: 'short',
+        question: 'What turns light into sugar?',
+        options: [],
+        answer: 'Photosynthesis',
+        explanation: 'Plants convert light into chemical energy.',
+      }),
+    ];
+    quizStore.answers = new Map([['q1', 'the process plants use to make sugar']]);
+
+    const wrapper = mount(QuizResult, {
+      props: { mode: 'basic', reasoning: '', diagnosisReport: null },
+      global: { plugins: [pinia] },
+    });
+
+    expect(wrapper.get('[data-testid="quiz-score"]').text()).toContain('0 / 1');
+    expect(wrapper.find('[data-testid="save-mistake"]').exists()).toBe(true);
+
+    await wrapper.get('[data-testid="mark-correct"]').trigger('click');
+
+    expect(wrapper.get('[data-testid="quiz-score"]').text()).toContain('1 / 1');
+    expect(wrapper.find('[data-testid="save-mistake"]').exists()).toBe(false);
+
+    await wrapper.get('[data-testid="mark-correct"]').trigger('click');
+
+    expect(wrapper.get('[data-testid="quiz-score"]').text()).toContain('0 / 1');
+    expect(wrapper.find('[data-testid="save-mistake"]').exists()).toBe(true);
+  });
+
+  it('does not offer self-grading for choice questions', () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const quizStore = useQuizStore();
+    quizStore.questions = [
+      makeQuestion({
+        question: 'Which ownership claim is true?',
+        options: ['A. Values always copy', 'B. Moves transfer ownership'],
+        answer: 'B',
+      }),
+    ];
+    quizStore.answers = new Map([['q1', 'A']]);
+
+    const wrapper = mount(QuizResult, {
+      props: { mode: 'basic', reasoning: '', diagnosisReport: null },
+      global: { plugins: [pinia] },
+    });
+
+    expect(wrapper.find('[data-testid="mark-correct"]').exists()).toBe(false);
   });
 });

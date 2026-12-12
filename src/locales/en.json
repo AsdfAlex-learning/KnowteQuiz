@@ -26,7 +26,8 @@
     "words": "{count} words",
     "find_in_note": "Find in note...",
     "outline": "Outline",
-    "no_content": "Select a note from the explorer to start reading, or open a folder to browse your markdown files."
+    "no_content": "Select a note from the explorer to start reading, or open a folder to browse your markdown files.",
+    "load_failed": "This note could not be opened."
   },
   "panel": {
     "quiz": "Quiz",
@@ -84,6 +85,7 @@
     "diagnosis": "Diagnosis",
     "end_diagnosis": "End Diagnosis",
     "end_diagnosis_and_view_report": "End Diagnosis & View Report",
+    "skip_diagnosis": "Skip Diagnosis",
     "diagnosis_report": "Diagnosis Report",
     "blind_spots": "Blind Spots",
     "overall_level": "Overall Level",
@@ -97,7 +99,9 @@
     "not_sure_hint": "I am not sure about this answer.",
     "reply_placeholder": "Type your reply...",
     "review": "Review",
-    "saved": "Saved"
+    "saved": "Saved",
+    "mark_correct": "I answered this correctly",
+    "undo_mark_correct": "Undo: mark as correct"
   },
   "settings_page": {
     "title": "Settings",
@@ -189,7 +193,7 @@
     "glassmorphism": "Glassmorphism",
     "opacity": "Opacity",
     "blur": "Blur Radius",
-    "glass_hint": "5–12% tint with 40–60 px blur reads as real glass; above 15% it becomes a tinted block.",
+    "glass_hint": "Window chrome picks up wallpaper blur; the reading and quiz surfaces always stay opaque.",
     "scope": "Scope",
     "scope_global": "Global",
     "scope_content": "Content Area",
@@ -198,7 +202,11 @@
     "presets": "Preset Themes",
     "presets_coming_soon": "Preset themes coming soon",
     "theme_custom": "Custom colours",
-    "reset_defaults": "Reset to Defaults"
+    "reset_defaults": "Reset to Defaults",
+    "follow_system": "Follows the system light and dark appearance",
+    "accent_hint": "Used for controls, selections and links. Wallpaper and glass stay in the window chrome, never behind note text.",
+    "custom_accent": "Custom Color",
+    "wallpaper_hint": "Wallpaper sits behind the glass window chrome; note text always stays on an opaque surface."
   },
   "error_book": {
     "title": "Error Book",

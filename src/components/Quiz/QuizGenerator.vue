@@ -1,23 +1,19 @@
 <template>
   <div class="p-4 space-y-5">
     <div class="flex items-center justify-between">
-      <h2 class="text-sm font-semibold text-[var(--text-primary)]">{{ t('panel.quiz') }}</h2>
+      <h2 class="t-subhead font-semibold text-[var(--label)]">{{ t('panel.quiz') }}</h2>
       <ModeToggle v-model="mode" />
     </div>
 
     <!-- Question types -->
     <div>
-      <span class="text-xs text-[var(--text-muted)] mb-1.5 block">{{ t('settings_page.question_types') }}</span>
-      <div class="flex flex-wrap gap-2">
+      <span class="t-caption-1 text-[var(--label-2)] mb-1.5 block">{{ t('settings_page.question_types') }}</span>
+      <div class="flex flex-wrap gap-1.5">
         <button
           v-for="qt in questionTypes"
           :key="qt.value"
-          class="px-2.5 py-1 text-xs rounded-md border transition-colors"
-          :class="
-            selectedTypes.includes(qt.value)
-              ? 'bg-[var(--accent-purple)]/20 border-[var(--border-focus)] text-[var(--accent-purple)]'
-              : 'bg-[var(--bg-base)] border-[var(--border-default)] text-[var(--text-muted)] hover:border-[var(--text-faint)]'
-          "
+          class="chip"
+          :aria-pressed="selectedTypes.includes(qt.value)"
           @click="toggleType(qt.value)"
         >
           {{ qt.label }}
@@ -27,27 +23,17 @@
 
     <!-- Count slider -->
     <label class="block">
-      <span class="text-xs text-[var(--text-muted)] mb-1 flex justify-between">
+      <span class="t-caption-1 text-[var(--label-2)] mb-1.5 flex justify-between">
         {{ t('settings_page.question_count') }}
-        <span class="text-[var(--text-primary)]">{{ count }}</span>
+        <span class="text-[var(--label)] tabular-nums">{{ count }}</span>
       </span>
-      <input
-        v-model.number="count"
-        type="range"
-        min="1"
-        max="20"
-        step="1"
-        class="w-full accent-[var(--accent-purple)]"
-      />
+      <input v-model.number="count" type="range" min="1" max="20" step="1" class="w-full" />
     </label>
 
     <!-- Difficulty -->
     <label class="block">
-      <span class="text-xs text-[var(--text-muted)] mb-1 block">{{ t('settings_page.difficulty') }}</span>
-      <select
-        v-model="difficulty"
-        class="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md px-3 py-1.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--border-focus)] transition-colors"
-      >
+      <span class="t-caption-1 text-[var(--label-2)] mb-1 block">{{ t('settings_page.difficulty') }}</span>
+      <select v-model="difficulty" class="field">
         <option value="easy">{{ t('settings_page.easy') }}</option>
         <option value="medium">{{ t('settings_page.medium') }}</option>
         <option value="hard">{{ t('settings_page.hard') }}</option>
@@ -56,11 +42,8 @@
 
     <!-- Language -->
     <label class="block">
-      <span class="text-xs text-[var(--text-muted)] mb-1 block">{{ t('settings_page.language') }}</span>
-      <select
-        v-model="lang"
-        class="w-full bg-[var(--bg-base)] border border-[var(--border-default)] rounded-md px-3 py-1.5 text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--border-focus)] transition-colors"
-      >
+      <span class="t-caption-1 text-[var(--label-2)] mb-1 block">{{ t('settings_page.language') }}</span>
+      <select v-model="lang" class="field">
         <option value="en">{{ t('languages.en') }}</option>
         <option value="zh">{{ t('languages.zh') }}</option>
         <option value="ja">{{ t('languages.ja') }}</option>
@@ -70,12 +53,7 @@
 
     <!-- Generate button -->
     <button
-      class="w-full py-2.5 rounded-md text-sm font-semibold transition-colors btn-press"
-      :class="
-        quizStore.isGenerating
-          ? 'bg-[var(--bg-active)] text-[var(--text-muted)] cursor-wait'
-          : 'bg-[var(--accent-purple)] text-[var(--bg-base)] hover:bg-[var(--accent-lavender)]'
-      "
+      class="btn btn--prominent btn--block"
       :disabled="quizStore.isGenerating || !notePath || !llmConfigured"
       data-testid="generate-quiz"
       @click="handleGenerate"
@@ -83,15 +61,15 @@
       {{ generatingLabel }}
     </button>
 
-    <p v-if="!notePath" class="text-[11px] text-[var(--text-faint)] text-center">{{ t('reader.no_file') }}</p>
+    <p v-if="!notePath" class="t-caption-1 text-[var(--label-3)] text-center">{{ t('reader.no_file') }}</p>
 
-    <p v-else-if="llmMissing" class="text-[11px] text-[var(--color-warning)] text-center">
+    <p v-else-if="llmMissing" class="t-caption-1 text-[var(--color-warning)] text-center">
       {{ t('quiz.llm_not_configured') }}
     </p>
 
-    <div v-if="quizStore.error" class="rounded-md border border-[var(--color-error)]/40 bg-[var(--color-error)]/10 p-3">
-      <p class="text-xs font-medium text-[var(--color-error)]">{{ t('common.error') }}</p>
-      <p class="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">
+    <div v-if="quizStore.error" class="rounded-[var(--radius-md)] bg-[var(--tint-error)] p-3">
+      <p class="t-caption-1 font-semibold text-[var(--color-error)]">{{ t('common.error') }}</p>
+      <p class="mt-1 t-caption-1 leading-relaxed text-[var(--label-2)]">
         {{ quizStore.error }}
       </p>
     </div>

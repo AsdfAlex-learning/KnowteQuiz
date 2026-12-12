@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { nextTick } from 'vue';
+import { defineComponent, nextTick } from 'vue';
+import { mount } from '@vue/test-utils';
 import { useTheme } from './useTheme';
 import { useSettingsStore } from '@/stores/settings';
 import { defaultSettings } from '@/utils/defaults';
@@ -9,33 +10,74 @@ describe('useTheme', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     document.body.removeAttribute('data-glassmorphism');
+    document.documentElement.removeAttribute('data-accent');
+    document.documentElement.removeAttribute('style');
   });
 
-  function prepare() {
+  function mountTheme() {
     const settingsStore = useSettingsStore();
     settingsStore.settings.theme_config = defaultSettings().theme_config;
-    useTheme();
+    mount(
+      defineComponent({
+        setup() {
+          useTheme();
+          return () => null;
+        },
+      })
+    );
     return settingsStore;
   }
 
-  it('re-applies the theme when appearance fields change', async () => {
-    const settingsStore = prepare();
+  it('selects the persisted Apple accent preset', async () => {
+    const settingsStore = mountTheme();
     await nextTick();
 
-    settingsStore.settings.theme_config.background_color = '#101014';
+    expect(document.documentElement.dataset.accent).toBe('blue');
+
+    settingsStore.settings.theme_config.preset = 'green';
     await nextTick();
 
-    expect(document.documentElement.style.getPropertyValue('--bg-base')).toBe('#101014');
+    expect(document.documentElement.dataset.accent).toBe('green');
+  });
+
+  it('writes inline variables for custom accents and adapts to the system scheme', async () => {
+    const darkQuery = {
+      matches: false,
+      media: '(prefers-color-scheme: dark)',
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    };
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => darkQuery)
+    );
+
+    const settingsStore = mountTheme();
+    settingsStore.settings.theme_config.preset = 'custom';
+    settingsStore.settings.theme_config.accent_color = '#ff1493';
+    await nextTick();
+
+    const style = document.documentElement.style;
+    expect(document.documentElement.dataset.accent).toBe('custom');
+    expect(style.getPropertyValue('--accent')).toBe('#ff1493');
+    const lightText = style.getPropertyValue('--accent-text');
+
+    darkQuery.matches = true;
+    const changeListener = darkQuery.addEventListener.mock.calls[0]?.[1] as () => void;
+    changeListener();
+    await nextTick();
+
+    expect(style.getPropertyValue('--accent-text')).not.toBe(lightText);
+    vi.unstubAllGlobals();
   });
 
   it('does not re-apply the theme when video playback state updates', async () => {
-    const setProperty = vi.spyOn(document.documentElement.style, 'setProperty');
-    const settingsStore = prepare();
+    const settingsStore = mountTheme();
     settingsStore.settings.theme_config.background_video = '/media/lecture.mp4';
-    settingsStore.settings.theme_config.video_playing = true;
     await nextTick();
-    setProperty.mockClear();
 
+    const setProperty = vi.spyOn(document.documentElement.style, 'setProperty');
+    settingsStore.settings.theme_config.video_playing = true;
     settingsStore.settings.theme_config.video_time = 1.5;
     await nextTick();
     settingsStore.settings.theme_config.video_time = 2.5;
@@ -46,20 +88,27 @@ describe('useTheme', () => {
     expect(setProperty).not.toHaveBeenCalled();
   });
 
-  it('sets colourless glass tokens for dark and light presets', async () => {
-    const settingsStore = prepare();
-    await nextTick();
-    const style = document.documentElement.style;
-
-    expect(style.getPropertyValue('--glass-rgb')).toBe('255, 255, 255');
-    expect(style.getPropertyValue('--glass-border')).toBe('rgba(255, 255, 255, 0.15)');
-    expect(style.getPropertyValue('--glass-shadow')).toContain('rgba(3, 7, 18');
-
-    settingsStore.settings.theme_config.preset = 'vscode-light-plus';
+  it('engages glass chrome for wallpapers and glassmorphism settings', async () => {
+    const settingsStore = mountTheme();
     await nextTick();
 
-    expect(style.getPropertyValue('--glass-rgb')).toBe('15, 23, 42');
-    expect(style.getPropertyValue('--glass-border')).toBe('rgba(15, 23, 42, 0.10)');
-    expect(style.getPropertyValue('--glass-shadow')).toContain('rgba(15, 23, 42');
+    expect(document.body.hasAttribute('data-glassmorphism')).toBe(false);
+    expect(document.documentElement.style.getPropertyValue('--glass-opacity')).toBe('0.4');
+    expect(document.documentElement.style.getPropertyValue('--glass-blur')).toBe('40px');
+
+    settingsStore.settings.theme_config.background_image = '/media/wallpaper.jpg';
+    await nextTick();
+    expect(document.body.getAttribute('data-glassmorphism')).toBe('global');
+
+    settingsStore.settings.theme_config.background_image = null;
+    settingsStore.settings.theme_config.glassmorphism.enabled = true;
+    await nextTick();
+    expect(document.body.getAttribute('data-glassmorphism')).toBe('global');
+
+    settingsStore.settings.theme_config.glassmorphism.opacity = 65;
+    settingsStore.settings.theme_config.glassmorphism.blur = 80;
+    await nextTick();
+    expect(document.documentElement.style.getPropertyValue('--glass-opacity')).toBe('0.65');
+    expect(document.documentElement.style.getPropertyValue('--glass-blur')).toBe('60px');
   });
 });
