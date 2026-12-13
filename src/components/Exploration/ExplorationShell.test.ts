@@ -118,8 +118,18 @@ describe('ExplorationShell', () => {
     explorationStore.selectAll(['a.md', 'b.md']);
     await wrapper.vm.$nextTick();
 
-    expect(wrapper.text()).toContain('2 note(s) selected');
+    expect(wrapper.text()).toContain('2 notes selected');
     expect(wrapper.text()).not.toContain('No notes selected');
+  });
+
+  it('uses the singular form when exactly one note is selected', async () => {
+    const explorationStore = useExplorationStore();
+    const wrapper = mount(ExplorationShell);
+
+    explorationStore.selectAll(['a.md']);
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.text()).toContain('1 note selected');
   });
 
   it('enables the start button only when notes are selected', async () => {

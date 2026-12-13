@@ -41,8 +41,17 @@ export function translateKey(
   locale: string = activeLocale.value
 ): string {
   const langMessages = messages[locale] || messages[DEFAULT_LOCALE];
-  let text = getNestedValue(langMessages, key);
+  // A `<key>_one` variant is how a locale spells the singular; locales without
+  // plural forms simply omit it and keep using the base key.
+  const singularKey = params?.count === 1 ? `${key}_one` : null;
 
+  let text = singularKey ? getNestedValue(langMessages, singularKey) : undefined;
+  if (text === undefined && singularKey) {
+    text = getNestedValue(messages[DEFAULT_LOCALE], singularKey);
+  }
+  if (text === undefined) {
+    text = getNestedValue(langMessages, key);
+  }
   if (text === undefined) {
     text = getNestedValue(messages[DEFAULT_LOCALE], key);
   }
