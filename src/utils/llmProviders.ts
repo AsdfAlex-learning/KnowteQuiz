@@ -95,7 +95,7 @@ export const LLM_PROVIDER_PRESETS: LlmProviderPreset[] = [
   },
   {
     id: 'ollama',
-    label: 'Ollama (local)',
+    label: 'Ollama',
     baseUrl: 'http://localhost:11434/v1',
     defaultModel: 'qwen2.5:7b',
     requiresApiKey: false,
@@ -103,7 +103,7 @@ export const LLM_PROVIDER_PRESETS: LlmProviderPreset[] = [
   },
   {
     id: 'lmstudio',
-    label: 'LM Studio (local)',
+    label: 'LM Studio',
     baseUrl: 'http://localhost:1234/v1',
     defaultModel: '',
     requiresApiKey: false,

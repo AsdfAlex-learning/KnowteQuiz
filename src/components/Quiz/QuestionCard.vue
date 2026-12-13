@@ -15,7 +15,7 @@
 
     <!-- Question type badge -->
     <span class="badge" :class="typeBadgeClass">
-      {{ question.question_type }}
+      {{ translateEnum('enums.question_type', question.question_type) }}
     </span>
 
     <!-- Question text -->
@@ -46,6 +46,7 @@ import OptionCard from './OptionCard.vue';
 import MarkdownContent from '@/components/common/MarkdownContent.vue';
 import type { OptionState } from './OptionCard.vue';
 import { correctChoiceLetters } from '@/utils/answer';
+import { translateEnum } from '@/utils/i18n';
 
 const props = defineProps<{
   question: QuizQuestion;

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import QuestionCard from './QuestionCard.vue';
 import OptionCard from './OptionCard.vue';
 import { makeQuestion } from '@/test/fixtures';
+import { activeLocale } from '@/utils/locale';
 
 describe('QuestionCard', () => {
   it('highlights the correct option when the model answer is option text', () => {
@@ -62,5 +63,27 @@ describe('QuestionCard markdown rendering', () => {
     expect(heading.html()).toContain('<strong>Important</strong>');
     expect(heading.html()).toContain('&lt;img');
     expect(heading.find('img').exists()).toBe(false);
+  });
+});
+
+describe('QuestionCard type badge', () => {
+  it('shows the translated question type instead of the raw enum value', () => {
+    const previous = activeLocale.value;
+    activeLocale.value = 'zh-CN';
+
+    const wrapper = mount(QuestionCard, {
+      props: {
+        question: makeQuestion({ question_type: 'multiple' }),
+        currentIndex: 0,
+        total: 1,
+        selectedOptions: [],
+        submitted: false,
+      },
+    });
+
+    expect(wrapper.text()).toContain('多选');
+    expect(wrapper.text()).not.toContain('multiple');
+
+    activeLocale.value = previous;
   });
 });

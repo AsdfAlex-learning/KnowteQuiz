@@ -51,6 +51,7 @@
     "copied": "Copied",
     "not_recorded": "Not recorded",
     "usage_unavailable": "Token usage not reported by this endpoint",
+    "usage_title": "prompt {prompt} / completion {completion} / total {total} ({source})",
     "kind_quiz": "Quiz",
     "kind_quiz_fixup": "Quiz fixup",
     "kind_diagnosis_initial": "Diagnosis",
@@ -116,6 +117,7 @@
     "llm_config": "LLM Configuration",
     "provider": "Provider",
     "provider_custom": "Custom / OpenAI-compatible",
+    "provider_local": "local",
     "provider_hint": "Pick a provider to fill the API URL, or choose Custom to enter it yourself.",
     "api_key_optional": "Optional for local endpoints.",
     "api_key_saved_hint": "A key is saved. Leave blank to keep it, or enter a new key to replace it.",
@@ -181,6 +183,14 @@
   "appearance": {
     "background_color": "Background Color",
     "accent_color": "Accent Color",
+    "accent_blue": "Blue",
+    "accent_purple": "Purple",
+    "accent_pink": "Pink",
+    "accent_red": "Red",
+    "accent_orange": "Orange",
+    "accent_yellow": "Yellow",
+    "accent_green": "Green",
+    "accent_graphite": "Graphite",
     "background_image": "Background Image",
     "choose_image": "Choose Image",
     "clear_image": "Clear",
@@ -247,7 +257,7 @@
     "llm_connected": "LLM connected",
     "llm_ready": "LLM ready",
     "llm_not_configured": "LLM not configured",
-    "streak_days": " day streak"
+    "streak_days": "{count} day streak"
   },
   "common": {
     "confirm": "OK",
@@ -386,5 +396,16 @@
     "cancel": "Cancel",
     "empty": "No subfolders",
     "loading": "Loading…"
+  },
+  "enums": {
+    "mode": {
+      "basic": "Basic",
+      "advanced": "Advanced"
+    },
+    "question_type": {
+      "single": "Single choice",
+      "multiple": "Multiple choice",
+      "short": "Short answer"
+    }
   }
 }

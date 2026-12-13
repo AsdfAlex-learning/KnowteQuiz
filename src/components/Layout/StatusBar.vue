@@ -18,7 +18,7 @@
         <svg width="10" height="12" viewBox="0 0 10 12" fill="var(--orange)" aria-hidden="true">
           <path d="M5 0C5 2.5 2 3.5 2 6.5A3 3 0 005 9.5 3 3 0 008 6.5C8 5 7 4 6.5 3c0 1-1 1.5-1 2.5C5.5 4 5 2 5 0z" />
         </svg>
-        {{ streakDays }}{{ t('status.streak_days') }}
+        {{ t('status.streak_days', { count: streakDays }) }}
       </span>
     </div>
 

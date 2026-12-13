@@ -11,7 +11,7 @@
         :content="mistake.question"
       />
       <span class="badge shrink-0 mt-0.5" :class="mistake.mode === 'advanced' ? 'badge--info' : 'badge--success'">
-        {{ mistake.mode }}
+        {{ translateEnum('enums.mode', mistake.mode) }}
       </span>
     </div>
     <p class="t-caption-2 text-[var(--label-3)] mt-1">
@@ -34,6 +34,7 @@
 import { computed } from 'vue';
 import { useI18n } from '@/composables/useI18n';
 import { isDueOnOrBefore } from '@/utils/date';
+import { translateEnum } from '@/utils/i18n';
 import MarkdownContent from '@/components/common/MarkdownContent.vue';
 import type { MistakeEntry } from '@/types/mistake';
 

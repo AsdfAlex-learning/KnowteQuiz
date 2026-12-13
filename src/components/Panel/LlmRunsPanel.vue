@@ -242,7 +242,12 @@ function formatDuration(ms: number): string {
 function usageTitle(run: LlmRunSummary): string {
   const u = run.usage;
   if (!u) return '';
-  return `prompt ${u.prompt_tokens ?? '—'} / completion ${u.completion_tokens ?? '—'} / total ${u.total_tokens ?? '—'} (${run.usage_source})`;
+  return t('llm_runs.usage_title', {
+    prompt: u.prompt_tokens ?? '—',
+    completion: u.completion_tokens ?? '—',
+    total: u.total_tokens ?? '—',
+    source: run.usage_source,
+  });
 }
 
 onMounted(loadRuns);

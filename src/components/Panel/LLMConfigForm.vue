@@ -12,7 +12,7 @@
         <select :value="selectedProviderId" class="field w-full" @change="handleProviderChange">
           <option value="custom">{{ t('settings_page.provider_custom') }}</option>
           <option v-for="preset in LLM_PROVIDER_PRESETS" :key="preset.id" :value="preset.id">
-            {{ preset.label }}
+            {{ preset.label }}{{ preset.local ? ` (${t('settings_page.provider_local')})` : '' }}
           </option>
         </select>
         <p class="mt-1 t-caption-2 text-[var(--label-3)]">

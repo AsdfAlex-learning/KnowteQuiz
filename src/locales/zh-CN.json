@@ -51,6 +51,7 @@
     "copied": "已复制",
     "not_recorded": "未记录",
     "usage_unavailable": "该端点未返回 token 用量",
+    "usage_title": "输入 {prompt} / 输出 {completion} / 合计 {total}（{source}）",
     "kind_quiz": "出题",
     "kind_quiz_fixup": "出题修复",
     "kind_diagnosis_initial": "诊断",
@@ -116,6 +117,7 @@
     "llm_config": "LLM 配置",
     "provider": "提供商",
     "provider_custom": "自定义 / OpenAI 兼容",
+    "provider_local": "本地",
     "provider_hint": "选择服务商会自动填入 API 地址；也可以选「自定义」手动填写。",
     "api_key_optional": "本地服务可留空。",
     "api_key_saved_hint": "已保存密钥。留空保存会保留原密钥；输入新密钥可替换。",
@@ -181,6 +183,14 @@
   "appearance": {
     "background_color": "背景颜色",
     "accent_color": "强调色",
+    "accent_blue": "蓝",
+    "accent_purple": "紫",
+    "accent_pink": "粉",
+    "accent_red": "红",
+    "accent_orange": "橙",
+    "accent_yellow": "黄",
+    "accent_green": "绿",
+    "accent_graphite": "石墨",
     "background_image": "背景图片",
     "choose_image": "选择图片",
     "clear_image": "清除",
@@ -247,7 +257,7 @@
     "llm_connected": "LLM 已连接",
     "llm_ready": "LLM 就绪",
     "llm_not_configured": "LLM 未配置",
-    "streak_days": " 天连续"
+    "streak_days": "连续 {count} 天"
   },
   "common": {
     "confirm": "确定",
@@ -386,5 +396,16 @@
     "cancel": "取消",
     "empty": "没有子文件夹",
     "loading": "加载中…"
+  },
+  "enums": {
+    "mode": {
+      "basic": "基础",
+      "advanced": "高级"
+    },
+    "question_type": {
+      "single": "单选",
+      "multiple": "多选",
+      "short": "简答"
+    }
   }
 }

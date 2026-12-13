@@ -10,3 +10,16 @@ export function translate(key: string, fallback: string): string {
   const text = translateKey(key);
   return text === key ? fallback : text;
 }
+
+/**
+ * Translate a value that comes from data, such as an enum written by our own
+ * backend (`<prefix>.<value>`).
+ *
+ * Falls back to the raw value, so a value that predates its translation still
+ * reads sensibly instead of leaking a key.
+ */
+export function translateEnum(prefix: string, value: string, fallback: string = value): string {
+  const key = `${prefix}.${value}`;
+  const text = translateKey(key);
+  return text === key ? fallback : text;
+}

@@ -23,7 +23,9 @@
             class="w-5 h-5 rounded-full shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.15)]"
             :style="{ backgroundColor: preset.accent }"
           />
-          <span class="t-caption-2 text-[var(--label)] truncate w-full text-center">{{ preset.label }}</span>
+          <span class="t-caption-2 text-[var(--label)] truncate w-full text-center">{{
+            translateEnum('appearance.accent', preset.id, preset.label)
+          }}</span>
         </button>
       </div>
       <div class="flex items-center justify-between px-1">
@@ -274,6 +276,7 @@ import { ref, computed } from 'vue';
 import { useI18n } from '@/composables/useI18n';
 import { requestStop, requestResume, resetVideoState } from '@/composables/useVideoBackground';
 import { clampBlur } from '@/utils/glass';
+import { translateEnum } from '@/utils/i18n';
 import { ACCENT_PRESETS, type AccentPreset } from '@/utils/themes';
 import { saveMediaFile } from '@/services/settings';
 import type { ThemeConfig } from '@/types/settings';

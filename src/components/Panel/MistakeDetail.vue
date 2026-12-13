@@ -7,7 +7,7 @@
     <div class="space-y-3">
       <div>
         <span class="badge mb-2" :class="mistake.mode === 'advanced' ? 'badge--info' : 'badge--success'">
-          {{ mistake.mode }}
+          {{ translateEnum('enums.mode', mistake.mode) }}
         </span>
         <MarkdownContent
           class="t-footnote font-medium text-[var(--label)] leading-relaxed"
@@ -167,6 +167,7 @@
 import { computed } from 'vue';
 import { useI18n } from '@/composables/useI18n';
 import { parseLocalDateOnly } from '@/utils/date';
+import { translateEnum } from '@/utils/i18n';
 import MarkdownContent from '@/components/common/MarkdownContent.vue';
 import type { MistakeEntry } from '@/types/mistake';
 import type { DiagnosisReport } from '@/types/diagnosis';
