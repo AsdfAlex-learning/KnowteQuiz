@@ -26,6 +26,7 @@ export default defineConfig({
     {
       command: 'node e2e/support/stub-llm.mjs',
       url: `http://127.0.0.1:${STUB_LLM_PORT}/health`,
+      env: { STUB_LLM_PORT: String(STUB_LLM_PORT) },
       reuseExistingServer: false,
       timeout: 30_000,
     },

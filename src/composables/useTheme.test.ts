@@ -1,5 +1,5 @@
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
 import { useTheme } from './useTheme';
@@ -12,6 +12,10 @@ describe('useTheme', () => {
     document.body.removeAttribute('data-glassmorphism');
     document.documentElement.removeAttribute('data-accent');
     document.documentElement.removeAttribute('style');
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   function mountTheme() {
@@ -68,7 +72,6 @@ describe('useTheme', () => {
     await nextTick();
 
     expect(style.getPropertyValue('--accent-text')).not.toBe(lightText);
-    vi.unstubAllGlobals();
   });
 
   it('does not re-apply the theme when video playback state updates', async () => {

@@ -44,6 +44,7 @@ vi.mock('@/services/quiz', () => ({
   submitAnswerAdvanced: vi.fn(),
   diagnoseFollowUp: vi.fn(),
   generateDiagnosisReport: vi.fn(),
+  cleanupSessions: vi.fn(),
 }));
 
 describe('QuizGenerator', () => {

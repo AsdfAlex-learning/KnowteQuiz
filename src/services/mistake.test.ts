@@ -101,13 +101,26 @@ describe('mistake service', () => {
       note_path: '/notes/rust.md',
       search_text: 'owner',
       blind_spot_tag: 'ownership transfer',
+      due_only: true,
       offset: 20,
       limit: 10,
     });
 
     expect(fetchMock).toHaveBeenCalledWith(
-      '/api/mistakes?mode=advanced&note_path=%2Fnotes%2Frust.md&search_text=owner&blind_spot_tag=ownership+transfer&offset=20&limit=10'
+      '/api/mistakes?mode=advanced&note_path=%2Fnotes%2Frust.md&search_text=owner&blind_spot_tag=ownership+transfer&due_only=true&offset=20&limit=10'
     );
+  });
+
+  it('keeps due_only=false in the query so an explicit false is not dropped', async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      text: async () => JSON.stringify([]),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await loadMistakes({ due_only: false });
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/mistakes?due_only=false');
   });
 
   it('includes response text when loading mistakes fails', async () => {
