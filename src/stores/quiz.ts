@@ -6,6 +6,7 @@ import type { QuizStreamParams } from '../types/quiz';
 import type { DiagnosisContext } from '../types/mistake';
 import { isQuizAnswerCorrect } from '../utils/answer';
 import { useRequestId } from '../composables/useRequestId';
+import { translate } from '../utils/i18n';
 
 export type QuizMode = 'basic' | 'advanced';
 export type QuizState = 'idle' | 'generating' | 'answering' | 'diagnosing' | 'report' | 'result';
@@ -248,7 +249,7 @@ export const useQuizStore = defineStore('quiz', () => {
         (total) => {
           if (!streamRequests.isLatest(requestId)) return;
           if (total <= 0 || questions.value.length === 0) {
-            failGeneration('No questions generated');
+            failGeneration(translate('quiz.no_questions', 'No questions generated'));
             return;
           }
           generatingPhase.value = null;
@@ -262,7 +263,7 @@ export const useQuizStore = defineStore('quiz', () => {
       // A stream that closes without `done`, `error` or an abort leaves the UI
       // spinning forever. Treat that as a retryable failure.
       if (streamRequests.isLatest(requestId) && quizState.value === 'generating') {
-        failGeneration('Generation stream ended unexpectedly');
+        failGeneration(translate('quiz.generation_ended', 'Generation stream ended unexpectedly'));
       }
     } catch (e) {
       // An aborted stream was superseded on purpose, not a generation failure.
@@ -324,7 +325,7 @@ export const useQuizStore = defineStore('quiz', () => {
       // No initial/error event means the connection closed before the backend
       // produced anything; otherwise the input would be stuck on "diagnosing".
       if (quizState.value === 'diagnosing' && diagnosisMessages.value.length === 0 && !error.value) {
-        failDiagnosis('Diagnosis stream ended unexpectedly');
+        failDiagnosis(translate('quiz.diagnosis_ended', 'Diagnosis stream ended unexpectedly'));
         return;
       }
       if (!error.value) {

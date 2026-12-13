@@ -207,7 +207,10 @@ export const useExplorationStore = defineStore('exploration', () => {
         },
       });
       if (streamRequest.isLatest(requestId) && session.value) {
-        session.value = await getExplorationSession(sessionId);
+        const refreshed = await getExplorationSession(sessionId);
+        // Closing the session during that await invalidates this stream, so the
+        // refresh must not resurrect the session the user just left.
+        if (streamRequest.isLatest(requestId)) session.value = refreshed;
       }
     } catch (e) {
       if (streamRequest.isLatest(requestId)) error.value = String(e);
@@ -393,7 +396,8 @@ export const useExplorationStore = defineStore('exploration', () => {
         }
       );
       if (streamRequest.isLatest(requestId)) {
-        session.value = await getExplorationSession(current.id);
+        const refreshed = await getExplorationSession(current.id);
+        if (streamRequest.isLatest(requestId)) session.value = refreshed;
       }
     } catch (e) {
       if (streamRequest.isLatest(requestId)) error.value = String(e);
@@ -504,6 +508,9 @@ export const useExplorationStore = defineStore('exploration', () => {
     skipAsides.value = false;
     autoResumed.value = false;
     resumeCandidates.value = [];
+    // Export results belong to the session being left; the next one starts clean.
+    lastExport.value = null;
+    lastVaultPath.value = null;
     session.value = null;
   }
 
@@ -512,8 +519,6 @@ export const useExplorationStore = defineStore('exploration', () => {
     selectedPaths.value = [];
     sessions.value = [];
     error.value = null;
-    lastExport.value = null;
-    lastVaultPath.value = null;
   }
 
   return {

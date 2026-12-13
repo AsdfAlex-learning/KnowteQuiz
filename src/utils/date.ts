@@ -18,10 +18,15 @@ export function parseLocalDateOnly(value: string): Date | null {
   return date;
 }
 
-/** True when a review date is today or already past in the local timezone. */
+/**
+ * True when a review date is today or already past.
+ *
+ * Review dates are written by the Rust backend in UTC and its `due_only` filter
+ * compares them against the UTC calendar day, so this has to use the same day.
+ * A local-day comparison disagrees with the server list for hours around
+ * midnight in every timezone that is not UTC.
+ */
 export function isDueOnOrBefore(value: string, today = new Date()): boolean {
-  const next = parseLocalDateOnly(value);
-  if (!next) return false;
-  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  return next.getTime() <= startOfToday.getTime();
+  if (!parseLocalDateOnly(value)) return false;
+  return value.trim() <= today.toISOString().slice(0, 10);
 }

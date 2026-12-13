@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { exportMistakes, loadMistakes, markMistakeReviewed, saveMistake, listPromptTemplates } from './mistake';
 import type { MistakeEntry } from '../types/mistake';
+import { translate } from '../utils/i18n';
 
 function mockMistake(id = 'm1'): MistakeEntry {
   return {
@@ -265,7 +266,9 @@ describe('export mistakes service', () => {
       }))
     );
 
-    await expect(exportMistakes('json')).rejects.toThrow('No mistakes to export');
+    await expect(exportMistakes('json')).rejects.toThrow(
+      translate('mistakes.nothing_to_export', 'No mistakes to export')
+    );
     expect(createObjectURL).not.toHaveBeenCalled();
   });
 

@@ -5,6 +5,7 @@ import { diagnoseFollowUp, generateDiagnosisReport, generateQuiz, submitAnswerAd
 import type { DiagnosisReport } from '../types/diagnosis';
 import type { QuizQuestion } from '../types/quiz';
 import { makeQuestion } from '../test/fixtures';
+import { translate } from '../utils/i18n';
 
 vi.mock('../services/quiz', () => ({
   generateQuiz: vi.fn(),
@@ -106,7 +107,7 @@ describe('quiz store answer evaluation', () => {
 
     expect(store.quizState).toBe('idle');
     expect(store.hasQuestions).toBe(false);
-    expect(store.error).toContain('No questions generated');
+    expect(store.error).toContain(translate('quiz.no_questions', 'No questions generated'));
   });
 
   it('returns to a retryable state when generation stream closes without a terminal event', async () => {
@@ -122,7 +123,7 @@ describe('quiz store answer evaluation', () => {
     });
 
     expect(store.quizState).toBe('idle');
-    expect(store.error).toContain('Generation stream ended unexpectedly');
+    expect(store.error).toContain(translate('quiz.generation_ended', 'Generation stream ended unexpectedly'));
   });
 
   it('ignores stale stream events after reset', async () => {
@@ -268,7 +269,7 @@ describe('quiz store answer evaluation', () => {
 
     expect(store.quizState).toBe('answering');
     expect(store.sessionId).toBeNull();
-    expect(store.error).toContain('Diagnosis stream ended unexpectedly');
+    expect(store.error).toContain(translate('quiz.diagnosis_ended', 'Diagnosis stream ended unexpectedly'));
   });
 
   it('generates a diagnosis report from the current session', async () => {

@@ -101,7 +101,9 @@
     "review": "Review",
     "saved": "Saved",
     "mark_correct": "I answered this correctly",
-    "undo_mark_correct": "Undo: mark as correct"
+    "undo_mark_correct": "Undo: mark as correct",
+    "generation_ended": "Generation stream ended unexpectedly",
+    "diagnosis_ended": "Diagnosis stream ended unexpectedly"
   },
   "settings_page": {
     "title": "Settings",
@@ -169,7 +171,9 @@
     "settings_load_failed": "Settings could not be loaded. Changes are paused to protect your data.",
     "reload_settings": "Reload settings",
     "general_tab": "General",
-    "appearance_tab": "Appearance"
+    "appearance_tab": "Appearance",
+    "not_loaded": "Settings are not loaded; refusing to overwrite them",
+    "data_dir_desktop_only": "Opening the data directory is only supported in the desktop app"
   },
   "appearance": {
     "background_color": "Background Color",
@@ -249,6 +253,7 @@
     "retry": "Retry",
     "loading": "Loading...",
     "error": "Error",
+    "render_failed": "The interface failed to render",
     "success": "Success",
     "missing": "Missing",
     "mermaid_render_failed": "Diagram failed to render — showing its source"
@@ -262,7 +267,10 @@
     "due_count": "{count} mistakes due for review",
     "due_count_page": "{count} due on this page",
     "next_review": "Next review",
-    "ref": "Ref:"
+    "ref": "Ref:",
+    "not_saved": "Mistake was not saved",
+    "not_reviewed": "Mistake was not marked reviewed",
+    "nothing_to_export": "No mistakes to export"
   },
   "languages": {
     "en": "English",

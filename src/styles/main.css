@@ -398,10 +398,13 @@ a:not(:disabled) {
 }
 
 /* ---------- Liquid Glass material ----------
- * Only the functional layer may use it: window toolbar, sidebar,
- * inspector and floating sheets. Long-form content stays opaque. */
+ * The `global` scope keeps the material on the functional layer: window toolbar,
+ * sidebar, inspector and floating sheets. Long-form content stays opaque.
+ * The `content` scope flips it: the reader surface carries the material and the
+ * chrome stays opaque. */
 .glass,
-[data-glassmorphism] [data-glass-panel]:not([data-glass-panel='content']) {
+[data-glassmorphism='global'] [data-glass-panel]:not([data-glass-panel='content']),
+[data-glassmorphism='content'] [data-glass-panel='content'] {
   background-color: rgba(var(--glass-rgb), calc(0.35 + var(--glass-opacity, 0.4) * 0.5));
   -webkit-backdrop-filter: blur(var(--glass-blur, 40px)) saturate(180%);
   backdrop-filter: blur(var(--glass-blur, 40px)) saturate(180%);
@@ -413,24 +416,34 @@ a:not(:disabled) {
 
 /* Full-bleed containers nested in a frosted panel must not paint their own
  * opaque background, or they hide the material. */
-[data-glassmorphism] [data-glass-fill] {
+[data-glassmorphism='global'] [data-glass-fill] {
   background-color: transparent;
 }
 
-/* Content surfaces never become glass, even when the window chrome does. */
-[data-glassmorphism] [data-glass-panel='content'] {
+/* Content surfaces never become glass in the global scope. */
+[data-glassmorphism='global'] [data-glass-panel='content'] {
   background-color: var(--bg);
+}
+
+/* In the content scope the chrome gives up the material instead. */
+[data-glassmorphism='content'] [data-glass-panel]:not([data-glass-panel='content']) {
+  background-color: var(--bg-sidebar);
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .glass,
-  [data-glassmorphism] [data-glass-panel]:not([data-glass-panel='content']) {
-    background-color: var(--bg-sidebar);
+  [data-glassmorphism] [data-glass-panel] {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: inset 0 0 0 0.5px var(--separator);
   }
-  [data-glassmorphism] [data-glass-fill] {
+  [data-glassmorphism] [data-glass-panel]:not([data-glass-panel='content']) {
+    background-color: var(--bg-sidebar);
+  }
+  [data-glassmorphism] [data-glass-panel='content'] {
+    background-color: var(--bg);
+  }
+  [data-glassmorphism='global'] [data-glass-fill] {
     background-color: transparent;
   }
 }

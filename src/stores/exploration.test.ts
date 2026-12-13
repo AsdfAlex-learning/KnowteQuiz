@@ -620,4 +620,64 @@ describe('exploration store', () => {
 
     expect(explorationService.startExplorationStream).toHaveBeenCalledWith('s1', expect.any(Object));
   });
+
+  it('does not revive a session closed while the initialization refresh is in flight', async () => {
+    const refresh = deferredSession();
+    vi.mocked(explorationService.startExplorationStream).mockResolvedValue(undefined);
+    vi.mocked(explorationService.getExplorationSession).mockReturnValue(refresh.promise);
+    const store = useExplorationStore();
+    store.session = session();
+
+    const pending = store.retryInitialization();
+    await vi.waitFor(() => expect(explorationService.getExplorationSession).toHaveBeenCalled());
+    store.closeSession();
+    refresh.resolve(session({ status: 'active', graph: graph() }));
+    await pending;
+
+    expect(store.session).toBeNull();
+    expect(store.streaming).toBe(false);
+  });
+
+  it('does not revive a session closed while the domain confirmation refresh is in flight', async () => {
+    const refresh = deferredSession();
+    vi.mocked(explorationService.confirmExplorationDomains).mockResolvedValue(undefined);
+    vi.mocked(explorationService.getExplorationSession).mockReturnValue(refresh.promise);
+    const store = useExplorationStore();
+    store.session = session({ status: 'awaiting_domain_confirm', graph: graph() });
+
+    const pending = store.confirmDomains(graph().domains);
+    await vi.waitFor(() => expect(explorationService.getExplorationSession).toHaveBeenCalled());
+    store.closeSession();
+    refresh.resolve(session({ status: 'active', graph: graph() }));
+    await pending;
+
+    expect(store.session).toBeNull();
+    expect(store.streaming).toBe(false);
+  });
+
+  it('drops the export results of a session when it is closed', async () => {
+    vi.mocked(explorationService.exportExplorationSession).mockResolvedValue({
+      path: '/data/exports/x.md',
+      file_name: 'x.md',
+      markdown: '# history',
+    });
+    vi.mocked(explorationService.saveExplorationToVault).mockResolvedValue('/vault/x.md');
+    const store = useExplorationStore();
+    store.session = session({ status: 'completed', graph: graph() });
+    await store.exportSession();
+    await store.saveToVault('x.md');
+
+    store.closeSession();
+
+    expect(store.lastExport).toBeNull();
+    expect(store.lastVaultPath).toBeNull();
+  });
 });
+
+function deferredSession() {
+  let resolve!: (value: ExplorationSession) => void;
+  const promise = new Promise<ExplorationSession>((resolvePromise) => {
+    resolve = resolvePromise;
+  });
+  return { promise, resolve };
+}

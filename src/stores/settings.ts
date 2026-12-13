@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import type {
   ConnectionTestResult,
   DataBackupResult,
@@ -24,6 +24,8 @@ import { isTauri } from '../services/tauri';
 import { updateStreak } from '../utils/streak';
 import { defaultSettings } from '../utils/defaults';
 import { webMediaUrlFromPath } from '../utils/media';
+import { translate } from '../utils/i18n';
+import { activeLocale, DEFAULT_LOCALE } from '../utils/locale';
 
 export const useSettingsStore = defineStore('settings', () => {
   const settings = ref<Settings>(defaultSettings());
@@ -39,6 +41,16 @@ export const useSettingsStore = defineStore('settings', () => {
   const lastRestoreResult = ref<DataRestoreResult | null>(null);
   const dataStatus = ref<DataStatus | null>(null);
   const dataStatusError = ref<string | null>(null);
+
+  // Services translate through this mirrored locale instead of importing the
+  // store, which would cycle back into the services this store calls.
+  watch(
+    () => settings.value.ui_language,
+    (value) => {
+      activeLocale.value = value || DEFAULT_LOCALE;
+    },
+    { immediate: true, flush: 'sync' }
+  );
 
   async function loadSettings() {
     loading.value = true;
@@ -104,7 +116,7 @@ export const useSettingsStore = defineStore('settings', () => {
 
   async function persistSettings() {
     if (!loaded.value) {
-      const message = 'Settings are not loaded; refusing to overwrite them';
+      const message = translate('settings_page.not_loaded', 'Settings are not loaded; refusing to overwrite them');
       error.value = message;
       throw new Error(message);
     }
@@ -129,7 +141,7 @@ export const useSettingsStore = defineStore('settings', () => {
 
   function queueUpdate(mutator: (s: Settings) => void): Promise<void> {
     if (!loaded.value) {
-      const message = 'Settings are not loaded; refusing to overwrite them';
+      const message = translate('settings_page.not_loaded', 'Settings are not loaded; refusing to overwrite them');
       error.value = message;
       return Promise.reject(new Error(message));
     }

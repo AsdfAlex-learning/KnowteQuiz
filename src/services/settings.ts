@@ -9,6 +9,7 @@ import type {
 import { invoke, isTauri } from './tauri';
 import { apiCall, jsonPost, parseJsonResponse, throwHttpError } from './http';
 import { webMediaUrlForName } from '../utils/media';
+import { translate } from '../utils/i18n';
 
 export function getSettings(): Promise<Settings> {
   return apiCall({ command: 'get_settings', path: '/api/settings' });
@@ -45,7 +46,9 @@ export async function openDataDir(): Promise<string> {
   if (isTauri()) {
     return invoke<string>('open_data_dir');
   }
-  throw new Error('Opening the data directory is only supported in the desktop app');
+  throw new Error(
+    translate('settings_page.data_dir_desktop_only', 'Opening the data directory is only supported in the desktop app')
+  );
 }
 
 export interface MediaSaved {

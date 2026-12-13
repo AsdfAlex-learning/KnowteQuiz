@@ -8,6 +8,7 @@ import {
 } from '../services/mistake';
 import { sm2Update } from '../utils/sm2';
 import { isDueOnOrBefore } from '../utils/date';
+import { translate } from '../utils/i18n';
 import type { MistakeEntry, MistakeMode } from '../types/mistake';
 
 const PAGE_SIZE = 20;
@@ -21,11 +22,17 @@ export const useMistakeStore = defineStore('mistakes', () => {
   const blindSpotTag = ref<string | undefined>(undefined);
   const dueFilter = ref<boolean | undefined>(undefined);
   const hasMore = ref(false);
+  // Server-side cursor for the next page. Deriving it from `items.length` would
+  // skip or repeat rows when a save or review removes one mid-pagination.
+  const nextOffset = ref(0);
   const savingIds = ref(new Set<string>());
   const savedIds = ref(new Set<string>());
   const errors = ref(new Map<string, string>());
   const reviewingIds = ref(new Set<string>());
   const reviewErrors = ref(new Map<string, string>());
+  // Entries a review pushed out of the active list stay resolvable so an open
+  // detail view keeps working after its row leaves `items`.
+  const reviewedOut = ref(new Map<string, MistakeEntry>());
   let listRequestId = 0;
 
   function isSaving(key: string): boolean {
@@ -62,7 +69,7 @@ export const useMistakeStore = defineStore('mistakes', () => {
     try {
       const saved = await saveMistake(entry);
       if (!saved?.id) {
-        errors.value.set(key, 'Mistake was not saved');
+        errors.value.set(key, translate('mistakes.not_saved', 'Mistake was not saved'));
         return false;
       }
       savedIds.value.add(key);
@@ -110,8 +117,12 @@ export const useMistakeStore = defineStore('mistakes', () => {
         limit: PAGE_SIZE,
       });
       if (!isLatestListRequest(requestId)) return;
+      if (offset === 0) {
+        reviewedOut.value = new Map();
+      }
       items.value = offset === 0 ? page : [...items.value, ...page];
       hasMore.value = page.length === PAGE_SIZE;
+      nextOffset.value = offset + page.length;
     } catch (e) {
       if (!isLatestListRequest(requestId)) return;
       listError.value = e instanceof Error ? e.message : String(e);
@@ -122,7 +133,7 @@ export const useMistakeStore = defineStore('mistakes', () => {
 
   async function loadNextPage(): Promise<void> {
     if (loading.value || !hasMore.value) return;
-    await loadPage(items.value.length);
+    await loadPage(nextOffset.value);
   }
 
   async function setModeFilter(mode: MistakeMode | undefined): Promise<void> {
@@ -153,27 +164,34 @@ export const useMistakeStore = defineStore('mistakes', () => {
     try {
       const reviewed = await markMistakeReviewed(mistakeId, quality);
       if (!reviewed) {
-        reviewErrors.value.set(mistakeId, 'Mistake was not marked reviewed');
+        reviewErrors.value.set(mistakeId, translate('mistakes.not_reviewed', 'Mistake was not marked reviewed'));
         return false;
       }
 
-      const reviewedAt = new Date().toISOString();
-      items.value = items.value
-        .map((item) => {
-          if (item.id !== mistakeId) return item;
-          const sm2 = sm2Update(item.ease_factor, item.interval_days, quality);
-          return {
-            ...item,
-            review_count: item.review_count + 1,
-            last_reviewed_at: reviewedAt,
-            ease_factor: sm2.easeFactor,
-            interval_days: sm2.intervalDays,
-            next_review_date: sm2.nextReviewDate,
-          };
-        })
+      const base = items.value.find((item) => item.id === mistakeId) ?? reviewedOut.value.get(mistakeId);
+      if (!base) return true;
+
+      const sm2 = sm2Update(base.ease_factor, base.interval_days, quality);
+      const updated: MistakeEntry = {
+        ...base,
+        review_count: base.review_count + 1,
+        last_reviewed_at: new Date().toISOString(),
+        ease_factor: sm2.easeFactor,
+        interval_days: sm2.intervalDays,
+        next_review_date: sm2.nextReviewDate,
+      };
+
+      const next = new Map(reviewedOut.value);
+      if (matchesActiveFilters(updated)) {
+        next.delete(mistakeId);
+        items.value = items.value.map((item) => (item.id === mistakeId ? updated : item));
+      } else {
         // A reviewed entry moves its next review date out, so it can leave the
         // active (due) list without waiting for the next reload.
-        .filter((item) => item.id !== mistakeId || matchesActiveFilters(item));
+        next.set(mistakeId, updated);
+        items.value = items.value.filter((item) => item.id !== mistakeId);
+      }
+      reviewedOut.value = next;
       return true;
     } catch (e) {
       reviewErrors.value.set(mistakeId, e instanceof Error ? e.message : String(e));
@@ -181,6 +199,10 @@ export const useMistakeStore = defineStore('mistakes', () => {
     } finally {
       reviewingIds.value.delete(mistakeId);
     }
+  }
+
+  function entryById(mistakeId: string): MistakeEntry | undefined {
+    return items.value.find((item) => item.id === mistakeId) ?? reviewedOut.value.get(mistakeId);
   }
 
   const exportError = ref<string | null>(null);
@@ -255,6 +277,7 @@ export const useMistakeStore = defineStore('mistakes', () => {
     errorFor,
     isReviewing,
     reviewErrorFor,
+    entryById,
     clearSaveState,
     saveEntry,
     loadPage,

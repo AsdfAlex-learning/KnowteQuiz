@@ -44,7 +44,7 @@ function applyThemeToRoot(theme: ThemeConfig) {
   const glass = theme.glassmorphism;
   const hasWallpaper = Boolean(theme.background_image || theme.background_video);
   if (glass?.enabled || hasWallpaper) {
-    document.body.setAttribute('data-glassmorphism', 'global');
+    document.body.setAttribute('data-glassmorphism', glass?.scope === 'content' ? 'content' : 'global');
   } else {
     document.body.removeAttribute('data-glassmorphism');
   }

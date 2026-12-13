@@ -4,6 +4,7 @@ import { useSettingsStore } from './settings';
 import * as settingsService from '../services/settings';
 import * as quizService from '../services/quiz';
 import { defaultSettings } from '../utils/defaults';
+import { translate } from '../utils/i18n';
 
 vi.mock('../services/settings', async () => {
   const { settingsServiceMock } = await import('../test/mocks');
@@ -75,7 +76,7 @@ describe('settings store', () => {
       store.queueUpdate((s) => {
         s.workspace.scroll_positions = { '/notes/a.md': 10 };
       })
-    ).rejects.toThrow('not loaded');
+    ).rejects.toThrow(translate('settings_page.not_loaded', 'Settings are not loaded; refusing to overwrite them'));
     expect(settingsService.saveSettings).not.toHaveBeenCalled();
 
     vi.mocked(settingsService.getSettings).mockResolvedValue(defaultSettings());

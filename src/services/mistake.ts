@@ -1,6 +1,7 @@
 import type { MistakeEntry, MistakeFilter } from '../types/mistake';
 import { isTauri } from './tauri';
 import { apiCall, jsonPost } from './http';
+import { translate } from '../utils/i18n';
 
 export function saveMistake(entry: MistakeEntry): Promise<MistakeEntry> {
   return apiCall({ command: 'save_mistake', args: { entry }, path: '/api/mistakes', init: jsonPost(entry) });
@@ -87,7 +88,7 @@ export async function exportMistakes(format: 'json' | 'markdown'): Promise<void>
   const mistakes = await loadMistakes({});
 
   if (mistakes.length === 0) {
-    throw new Error('No mistakes to export');
+    throw new Error(translate('mistakes.nothing_to_export', 'No mistakes to export'));
   }
 
   const defaultName = `knowtequiz-mistakes-${dateStamp()}`;

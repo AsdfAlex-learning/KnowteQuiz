@@ -7,6 +7,7 @@ import { useSettingsStore } from './settings';
 import * as noteService from '../services/note';
 import * as settingsService from '../services/settings';
 import { defaultSettings } from '../utils/defaults';
+import type { NoteContent } from '../types/note';
 
 vi.mock('../services/note', async () => {
   const { noteServiceMock } = await import('../test/mocks');
@@ -162,4 +163,46 @@ describe('navigation store', () => {
     expect(explorerStore.rootPath).toBe('/picked');
     expect(explorerStore.tree).toEqual([{ name: 'picked.md', path: '/picked/picked.md', is_dir: false, children: [] }]);
   });
+
+  it('keeps opening true while a superseded open note is still resolved', async () => {
+    const settings = defaultSettings();
+    settings.workspace.root_path = '/notes';
+    vi.mocked(settingsService.getSettings).mockResolvedValue(settings);
+    vi.mocked(settingsService.saveSettings).mockResolvedValue(true);
+    const stale = deferredNote();
+    const fresh = deferredNote();
+    vi.mocked(noteService.readNote).mockReturnValueOnce(stale.promise).mockReturnValueOnce(fresh.promise);
+    await useSettingsStore().loadSettings();
+    const navigationStore = useNavigationStore();
+    const explorerStore = useExplorerStore();
+    explorerStore.rootPath = '/notes';
+
+    const staleOpen = navigationStore.openNote('/notes/stale.md');
+    const freshOpen = navigationStore.openNote('/notes/fresh.md');
+
+    stale.resolve(noteContent('/notes/stale.md', 'Stale'));
+    await staleOpen;
+
+    expect(navigationStore.opening).toBe(true);
+    expect(navigationStore.error).toBeNull();
+    expect(explorerStore.selectedPath).toBeNull();
+
+    fresh.resolve(noteContent('/notes/fresh.md', 'Fresh'));
+    await freshOpen;
+
+    expect(navigationStore.opening).toBe(false);
+    expect(explorerStore.selectedPath).toBe('/notes/fresh.md');
+  });
 });
+
+function noteContent(path: string, title: string): NoteContent {
+  return { path, title, content: `# ${title}`, metadata: {} };
+}
+
+function deferredNote() {
+  let resolve!: (value: NoteContent) => void;
+  const promise = new Promise<NoteContent>((resolvePromise) => {
+    resolve = resolvePromise;
+  });
+  return { promise, resolve };
+}

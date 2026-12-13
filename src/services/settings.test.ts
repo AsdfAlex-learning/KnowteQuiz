@@ -10,6 +10,7 @@ import {
   saveSettings,
   testConnection,
 } from './settings';
+import { translate } from '../utils/i18n';
 
 describe('settings service', () => {
   afterEach(() => {
@@ -231,6 +232,11 @@ describe('open data directory service', () => {
   });
 
   it('rejects in web mode since opening folders requires the desktop app', async () => {
-    await expect(openDataDir()).rejects.toThrow('Opening the data directory is only supported in the desktop app');
+    await expect(openDataDir()).rejects.toThrow(
+      translate(
+        'settings_page.data_dir_desktop_only',
+        'Opening the data directory is only supported in the desktop app'
+      )
+    );
   });
 });

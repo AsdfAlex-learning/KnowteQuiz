@@ -1,28 +1,6 @@
 import { computed, type ComputedRef } from 'vue';
 import { useSettingsStore } from '@/stores/settings';
-import zhCN from '@/locales/zh-CN.json';
-import en from '@/locales/en.json';
-import ja from '@/locales/ja.json';
-import ko from '@/locales/ko.json';
-
-const messages: Record<string, Record<string, unknown>> = {
-  'zh-CN': zhCN,
-  en,
-  ja,
-  ko,
-};
-
-function getNestedValue(obj: Record<string, unknown>, path: string): string | undefined {
-  const keys = path.split('.');
-  let current: unknown = obj;
-  for (const key of keys) {
-    if (current === null || current === undefined || typeof current !== 'object') {
-      return undefined;
-    }
-    current = (current as Record<string, unknown>)[key];
-  }
-  return typeof current === 'string' ? current : undefined;
-}
+import { activeLocale, translateKey } from '@/utils/locale';
 
 export type TranslationKey = string;
 
@@ -34,7 +12,7 @@ export function useI18n(): {
 } {
   const settingsStore = useSettingsStore();
 
-  const locale = computed(() => settingsStore.settings.ui_language || 'zh-CN');
+  const locale = computed(() => activeLocale.value);
 
   const availableLocales = [
     { value: 'zh-CN', label: '简体中文' },
@@ -44,28 +22,7 @@ export function useI18n(): {
   ];
 
   function t(key: TranslationKey, params?: Record<string, string | number>): string {
-    const lang = locale.value;
-    const langMessages = messages[lang] || messages['zh-CN'];
-    let text = getNestedValue(langMessages as Record<string, unknown>, key);
-
-    // Fallback to zh-CN
-    if (text === undefined) {
-      text = getNestedValue(messages['zh-CN'] as Record<string, unknown>, key);
-    }
-
-    // Fallback to key itself
-    if (text === undefined) {
-      return key;
-    }
-
-    // Replace {param} placeholders
-    if (params) {
-      for (const [paramKey, paramValue] of Object.entries(params)) {
-        text = text.replace(new RegExp(`\\{${paramKey}\\}`, 'g'), String(paramValue));
-      }
-    }
-
-    return text;
+    return translateKey(key, params);
   }
 
   function setLocale(newLocale: string) {

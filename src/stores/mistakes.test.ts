@@ -384,6 +384,57 @@ describe('mistake store save state', () => {
     expect(store.items.map((item) => item.id)).toEqual(['m1', 'm2']);
     expect(store.items[0].review_count).toBe(1);
   });
+
+  it('keeps a reviewed mistake resolvable after it leaves the due list', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-26T12:30:00.000Z'));
+    vi.mocked(mistakeService.markMistakeReviewed).mockResolvedValue(true);
+    const store = useMistakeStore();
+    store.dueFilter = true;
+    const reviewed = mistake('m1');
+    reviewed.next_review_date = '2026-06-01';
+    store.items = [reviewed];
+
+    await store.markReviewed('m1', 3);
+
+    expect(store.items).toHaveLength(0);
+    expect(store.entryById('m1')?.review_count).toBe(1);
+  });
+
+  it('updates a mistake that already left the list when it is reviewed again', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-26T12:30:00.000Z'));
+    vi.mocked(mistakeService.markMistakeReviewed).mockResolvedValue(true);
+    const store = useMistakeStore();
+    store.dueFilter = true;
+    const reviewed = mistake('m1');
+    reviewed.next_review_date = '2026-06-01';
+    store.items = [reviewed];
+
+    await store.markReviewed('m1', 3);
+    await store.markReviewed('m1', 3);
+
+    expect(store.entryById('m1')?.review_count).toBe(2);
+  });
+
+  it('keeps the next page offset when a review removes a row mid-pagination', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-26T12:30:00.000Z'));
+    vi.mocked(mistakeService.markMistakeReviewed).mockResolvedValue(true);
+    vi.mocked(mistakeService.loadMistakes)
+      .mockResolvedValueOnce(Array.from({ length: 20 }, (_, i) => mistake(`m${i + 1}`)))
+      .mockResolvedValueOnce([mistake('m21')]);
+    const store = useMistakeStore();
+
+    await store.loadPage();
+    store.dueFilter = true;
+    const reviewed = store.items[0];
+    reviewed.next_review_date = '2026-06-01';
+    await store.markReviewed(reviewed.id, 3);
+    await store.loadNextPage();
+
+    expect(mistakeService.loadMistakes).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 20, limit: 20 }));
+  });
 });
 
 function deferredMistakes() {

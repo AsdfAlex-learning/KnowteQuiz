@@ -111,4 +111,17 @@ describe('useTheme', () => {
     expect(document.documentElement.style.getPropertyValue('--glass-opacity')).toBe('0.65');
     expect(document.documentElement.style.getPropertyValue('--glass-blur')).toBe('60px');
   });
+
+  it('reflects the glassmorphism scope in the body attribute', async () => {
+    const settingsStore = mountTheme();
+    settingsStore.settings.theme_config.glassmorphism.enabled = true;
+    await nextTick();
+
+    expect(document.body.getAttribute('data-glassmorphism')).toBe('global');
+
+    settingsStore.settings.theme_config.glassmorphism.scope = 'content';
+    await nextTick();
+
+    expect(document.body.getAttribute('data-glassmorphism')).toBe('content');
+  });
 });

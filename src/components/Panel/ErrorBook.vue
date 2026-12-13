@@ -149,11 +149,12 @@ const dueCount = computed(() => {
   return mistakeStore.items.filter((m) => (m.next_review_date ? isDueOnOrBefore(m.next_review_date) : false)).length;
 });
 
-const selectedMistake = computed(() => mistakeStore.items.find((m) => m.id === selectedId.value) ?? null);
+const selectedMistake = computed(() => (selectedId.value ? (mistakeStore.entryById(selectedId.value) ?? null) : null));
 
 async function handleFilter(value: FilterValue) {
   selectedId.value = null;
   if (value === 'due') {
+    await mistakeStore.setModeFilter(undefined);
     await mistakeStore.setDueFilter(true);
   } else {
     await mistakeStore.setDueFilter(undefined);

@@ -101,7 +101,9 @@
     "review": "復習",
     "saved": "保存済み",
     "mark_correct": "この答えは正解でした",
-    "undo_mark_correct": "取り消し：正解としてマーク"
+    "undo_mark_correct": "取り消し：正解としてマーク",
+    "generation_ended": "問題生成のストリームが予期せず終了しました",
+    "diagnosis_ended": "診断のストリームが予期せず終了しました"
   },
   "settings_page": {
     "title": "設定",
@@ -169,7 +171,9 @@
     "settings_load_failed": "設定を読み込めませんでした。データ保護のため書き込みを停止しています。",
     "reload_settings": "設定を再読み込み",
     "general_tab": "一般",
-    "appearance_tab": "外観"
+    "appearance_tab": "外観",
+    "not_loaded": "設定が読み込まれていないため、上書き保存を拒否しました",
+    "data_dir_desktop_only": "データフォルダを開けるのはデスクトップ版のみです"
   },
   "appearance": {
     "background_color": "背景色",
@@ -249,6 +253,7 @@
     "retry": "再試行",
     "loading": "読み込み中...",
     "error": "エラー",
+    "render_failed": "画面の描画中にエラーが発生しました",
     "success": "成功",
     "missing": "欠落",
     "mermaid_render_failed": "図の描画に失敗しました（ソースを表示）"
@@ -262,7 +267,10 @@
     "due_count": "{count} 問の復習予定",
     "due_count_page": "このページに {count} 件の復習期限",
     "next_review": "次回復習",
-    "ref": "参照:"
+    "ref": "参照:",
+    "not_saved": "誤答を保存できませんでした",
+    "not_reviewed": "誤答を復習済みにできませんでした",
+    "nothing_to_export": "エクスポートする誤答がありません"
   },
   "languages": {
     "en": "英語",
