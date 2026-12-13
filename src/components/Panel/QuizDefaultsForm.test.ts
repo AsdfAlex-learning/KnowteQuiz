@@ -43,7 +43,7 @@ describe('QuizDefaultsForm', () => {
       },
     });
 
-    const modeSelect = wrapper.find('select[aria-label="Default quiz mode"]');
+    const modeSelect = wrapper.find('[data-testid="default-mode"]');
     expect(modeSelect.exists()).toBe(true);
 
     await modeSelect.setValue('advanced');

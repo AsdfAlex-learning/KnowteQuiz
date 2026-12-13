@@ -17,6 +17,9 @@ vi.mock('@/composables/useI18n', () => ({
     t: (key: string) => {
       const translations: Record<string, string> = {
         'reader.find_in_note': 'Find in note...',
+        'reader.previous_match': 'Previous match',
+        'reader.next_match': 'Next match',
+        'reader.close_search': 'Close search',
         'reader.outline': 'Outline',
         'reader.loading': 'Loading note...',
         'reader.no_content': 'Select a note...',

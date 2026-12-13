@@ -42,6 +42,7 @@
       </div>
       <div
         v-if="mistakeStore.exportError"
+        role="alert"
         class="t-caption-2 text-[var(--color-error)]"
         :title="mistakeStore.exportError"
       >

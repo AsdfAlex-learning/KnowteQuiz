@@ -2,6 +2,7 @@
   <div class="h-full flex flex-col">
     <div
       v-if="quizStore.hasSession && quizStore.error"
+      role="alert"
       class="mx-4 mt-4 rounded-[var(--radius-md)] bg-[var(--tint-error)] p-3"
     >
       <p class="t-caption-1 font-semibold text-[var(--color-error)]">{{ t('common.error') }}</p>
@@ -122,6 +123,7 @@
         </button>
         <p
           v-if="currentQuestion && mistakeStore.errorFor(currentQuestion.id)"
+          role="alert"
           class="t-caption-1 text-[var(--color-error)]"
         >
           {{ mistakeStore.errorFor(currentQuestion.id) }}

@@ -5,6 +5,7 @@
   >
     <div
       v-if="settingsStore.error && !settingsStore.loaded"
+      role="alert"
       class="relative z-20 flex flex-wrap items-center justify-center gap-2 bg-[var(--tint-error)] px-3 py-1.5 text-xs text-[var(--color-error)] border-b border-[var(--separator)]"
     >
       <span>{{ t('settings_page.settings_load_failed') }}</span>

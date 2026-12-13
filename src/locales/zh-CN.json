@@ -25,6 +25,9 @@
     "loading": "加载笔记中...",
     "words": "{count} 字",
     "find_in_note": "在笔记中查找...",
+    "close_search": "关闭搜索",
+    "next_match": "下一个匹配",
+    "previous_match": "上一个匹配",
     "outline": "大纲",
     "no_content": "选择左侧的笔记开始阅读，或打开文件夹浏览 Markdown 文件。",
     "load_failed": "无法打开这篇笔记。"

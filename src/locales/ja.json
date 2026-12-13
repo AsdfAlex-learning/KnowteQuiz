@@ -25,6 +25,9 @@
     "loading": "ノートを読み込み中...",
     "words": "{count} 語",
     "find_in_note": "ノート内検索...",
+    "close_search": "検索を閉じる",
+    "next_match": "次の一致",
+    "previous_match": "前の一致",
     "outline": "目次",
     "no_content": "左側からノートを選択して読み始め、またはフォルダを開いて Markdown ファイルを参照してください。",
     "load_failed": "このノートを開けませんでした。"

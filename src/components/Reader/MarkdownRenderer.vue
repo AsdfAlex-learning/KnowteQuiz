@@ -16,17 +16,17 @@
         @keydown.escape="closeSearch"
       />
       <span class="t-caption-1 text-[var(--label-2)] min-w-[40px] text-center tabular-nums">{{ matchInfo }}</span>
-      <button class="btn btn--icon" title="Previous match" @click="findPrev">
+      <button class="btn btn--icon" :title="t('reader.previous_match')" @click="findPrev">
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
           <path d="M3 7.5L6 4.5l3 3" />
         </svg>
       </button>
-      <button class="btn btn--icon" title="Next match" @click="findNext">
+      <button class="btn btn--icon" :title="t('reader.next_match')" @click="findNext">
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
           <path d="M3 4.5l3 3 3-3" />
         </svg>
       </button>
-      <button class="btn btn--icon" title="Close search" @click="closeSearch">
+      <button class="btn btn--icon" :title="t('reader.close_search')" @click="closeSearch">
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
           <path d="M3 3l6 6M9 3l-6 6" />
         </svg>
@@ -89,7 +89,8 @@
     <!-- TOC toggle button -->
     <button
       v-if="tocHeadings.length > 0 && !showToc"
-      class="glass absolute right-4 bottom-4 w-9 h-9 rounded-full text-[var(--accent-text)] flex items-center justify-center z-10"
+      class="absolute right-4 bottom-4 w-9 h-9 rounded-full bg-[var(--bg-cell)] shadow-[var(--shadow-md)] text-[var(--accent-text)] flex items-center justify-center z-10"
+      data-glass-panel="content"
       :title="t('reader.outline')"
       :aria-label="t('reader.outline')"
       @click="showToc = true"

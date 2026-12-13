@@ -19,7 +19,7 @@
         <span v-if="selectedTemplate" class="t-caption-2 text-[var(--label-3)] mt-1 block">{{
           selectedTemplate.description
         }}</span>
-        <p v-if="templatesError" class="t-caption-1 text-[var(--color-warning)] mt-1">
+        <p v-if="templatesError" role="alert" class="t-caption-1 text-[var(--color-warning)] mt-1">
           {{ t('settings_page.templates_load_error') }}: {{ templatesError }}
         </p>
       </label>
@@ -43,8 +43,8 @@
         <span class="t-caption-1 text-[var(--label-2)] mb-1 block">{{ t('settings_page.default_mode') }}</span>
         <select
           :value="modelValue.default_mode"
-          aria-label="Default quiz mode"
           class="field w-full"
+          data-testid="default-mode"
           @change="update('default_mode', ($event.target as HTMLSelectElement).value)"
         >
           <option value="basic">{{ t('settings_page.basic') }}</option>

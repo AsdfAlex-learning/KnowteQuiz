@@ -14,7 +14,11 @@
     </div>
 
     <h2 class="t-title-3 text-[var(--label)] mb-2">{{ t('reader.load_failed') }}</h2>
-    <p class="t-footnote text-[var(--label-2)] max-w-md leading-relaxed break-words" data-testid="reader-error-message">
+    <p
+      role="alert"
+      class="t-footnote text-[var(--label-2)] max-w-md leading-relaxed break-words"
+      data-testid="reader-error-message"
+    >
       {{ message }}
     </p>
 

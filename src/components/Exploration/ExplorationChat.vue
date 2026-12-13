@@ -175,7 +175,7 @@
           </button>
         </div>
 
-        <p v-if="explorationStore.error" class="t-caption-1 text-[var(--color-error)]">
+        <p v-if="explorationStore.error" role="alert" class="t-caption-1 text-[var(--color-error)]">
           {{ explorationStore.error }}
         </p>
 
@@ -209,7 +209,7 @@
             </p>
           </template>
           <template v-else>
-            <p class="t-footnote text-[var(--label-2)]">
+            <p :role="explorationStore.error ? 'alert' : undefined" class="t-footnote text-[var(--label-2)]">
               {{ explorationStore.error || t('exploration.initializing_hint') }}
             </p>
             <button

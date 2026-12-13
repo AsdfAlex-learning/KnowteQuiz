@@ -402,7 +402,6 @@ a:not(:disabled) {
  * sidebar, inspector and floating sheets. Long-form content stays opaque.
  * The `content` scope flips it: the reader surface carries the material and the
  * chrome stays opaque. */
-.glass,
 [data-glassmorphism='global'] [data-glass-panel]:not([data-glass-panel='content']),
 [data-glassmorphism='content'] [data-glass-panel='content'] {
   background-color: rgba(var(--glass-rgb), calc(0.35 + var(--glass-opacity, 0.4) * 0.5));
@@ -431,7 +430,6 @@ a:not(:disabled) {
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .glass,
   [data-glassmorphism] [data-glass-panel] {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -831,7 +829,6 @@ input[type='range'] {
   height: 4px;
   border-radius: 2px;
   background: var(--fill);
-  outline: none;
   cursor: pointer;
 }
 input[type='range']::-webkit-slider-thumb {

@@ -47,7 +47,7 @@
     </div>
 
     <!-- Errors / warnings -->
-    <p v-if="error" class="t-footnote text-[var(--color-error)] max-w-md">{{ error }}</p>
+    <p v-if="error" role="alert" class="t-footnote text-[var(--color-error)] max-w-md">{{ error }}</p>
     <div v-if="warnings.length" class="max-w-md text-left w-full">
       <p class="t-caption-2 font-semibold text-[var(--label-3)] mb-1">
         {{ t('document.warnings') }}

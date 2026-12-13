@@ -153,7 +153,7 @@
           {{ t('mistakes.easy') }}
         </button>
       </div>
-      <p v-if="reviewError" class="t-caption-2 text-[var(--color-error)]">
+      <p v-if="reviewError" role="alert" class="t-caption-2 text-[var(--color-error)]">
         {{ reviewError }}
       </p>
       <span v-if="mistake.last_reviewed_at" class="t-caption-2 text-[var(--label-3)]">

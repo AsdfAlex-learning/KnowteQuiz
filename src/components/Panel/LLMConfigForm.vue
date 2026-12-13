@@ -70,6 +70,7 @@
         </div>
         <p
           v-if="modelsMessage"
+          :role="modelsError ? 'alert' : 'status'"
           class="mt-1 t-caption-2"
           :class="modelsError ? 'text-[var(--color-error)]' : 'text-[var(--label-3)]'"
         >

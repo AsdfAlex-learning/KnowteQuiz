@@ -54,16 +54,26 @@
                 </h3>
                 <div class="grid grid-cols-2 gap-3">
                   <div class="space-y-1">
-                    <label class="t-caption-1 text-[var(--label-2)]">{{ t('settings_page.ui_language') }}</label>
-                    <select :value="localSettings.ui_language" class="field w-full" @change="handleLanguageChange">
+                    <label for="settings-ui-language" class="t-caption-1 text-[var(--label-2)]">{{
+                      t('settings_page.ui_language')
+                    }}</label>
+                    <select
+                      id="settings-ui-language"
+                      :value="localSettings.ui_language"
+                      class="field w-full"
+                      @change="handleLanguageChange"
+                    >
                       <option v-for="loc in availableLocales" :key="loc.value" :value="loc.value">
                         {{ loc.label }}
                       </option>
                     </select>
                   </div>
                   <div class="space-y-1">
-                    <label class="t-caption-1 text-[var(--label-2)]">{{ t('settings_page.quiz_language') }}</label>
+                    <label for="settings-quiz-language" class="t-caption-1 text-[var(--label-2)]">{{
+                      t('settings_page.quiz_language')
+                    }}</label>
                     <select
+                      id="settings-quiz-language"
                       :value="localSettings.quiz.default_language"
                       class="field w-full"
                       @change="handleQuizLanguageChange"
@@ -106,6 +116,7 @@
 
                 <div
                   v-if="connectionResult !== null"
+                  role="status"
                   class="flex items-center gap-2 t-caption-1 px-3 py-2 rounded-[var(--radius-md)]"
                   :class="
                     connectionResult.ok
@@ -151,7 +162,7 @@
                     {{ settingsStore.llmCapabilities.available_models.join(', ') }}
                   </p>
                 </div>
-                <div v-if="settingsStore.probeErr" class="t-caption-1 text-[var(--color-error)]">
+                <div v-if="settingsStore.probeErr" role="alert" class="t-caption-1 text-[var(--color-error)]">
                   {{ settingsStore.probeErr }}
                 </div>
 
@@ -186,7 +197,7 @@
                   </p>
                 </div>
 
-                <div v-if="settingsStore.cleanupErr" class="t-caption-1 text-[var(--color-error)]">
+                <div v-if="settingsStore.cleanupErr" role="alert" class="t-caption-1 text-[var(--color-error)]">
                   {{ settingsStore.cleanupErr }}
                 </div>
 
@@ -251,16 +262,21 @@
                     </div>
                   </div>
 
-                  <p v-else-if="settingsStore.dataStatusError" class="t-caption-1 text-[var(--color-error)]">
+                  <p
+                    v-else-if="settingsStore.dataStatusError"
+                    role="alert"
+                    class="t-caption-1 text-[var(--color-error)]"
+                  >
                     {{ settingsStore.dataStatusError }}
                   </p>
-                  <p v-if="settingsStore.openDirErr" class="t-caption-1 text-[var(--color-error)]">
+                  <p v-if="settingsStore.openDirErr" role="alert" class="t-caption-1 text-[var(--color-error)]">
                     {{ settingsStore.openDirErr }}
                   </p>
                 </div>
 
                 <div
                   v-if="settingsStore.error"
+                  role="alert"
                   class="rounded-[var(--radius-lg)] border border-[var(--color-error)]/40 bg-[var(--color-error)]/10 p-3"
                 >
                   <p class="t-caption-1 font-medium text-[var(--color-error)]">
@@ -375,14 +391,24 @@ function handleDialogKeydown(e: KeyboardEvent) {
   }
 }
 
+const connectionResult = ref<ConnectionTestResult | null>(null);
+/** Element focused before the dialog opened, so closing can hand focus back. */
+const previouslyFocused = ref<HTMLElement | null>(null);
+
 // Sync when modal opens (immediate covers mount-while-open in tests)
 watch(
   () => props.modelValue,
   (open) => {
     if (open) {
+      previouslyFocused.value = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      // A result from a previous session no longer describes the config on screen.
+      connectionResult.value = null;
       Object.assign(localSettings, JSON.parse(JSON.stringify(settingsStore.settings)));
       baselineSettings.value = JSON.parse(JSON.stringify(settingsStore.settings));
       void nextTick(focusFirstInDialog);
+    } else if (previouslyFocused.value) {
+      previouslyFocused.value.focus();
+      previouslyFocused.value = null;
     }
   },
   { immediate: true }
@@ -402,7 +428,6 @@ const backingUp = ref(false);
 const restoring = ref(false);
 const probing = ref(false);
 const saving = ref(false);
-const connectionResult = ref<ConnectionTestResult | null>(null);
 /**
  * The base_url that most recently passed a connection test this session.
  * Verification is only recorded for a config that was actually tested, so

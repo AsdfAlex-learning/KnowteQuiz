@@ -65,7 +65,7 @@
         <p v-if="modelValue.background_image" class="t-caption-2 text-[var(--label-2)] truncate">
           {{ modelValue.background_image }}
         </p>
-        <p v-if="imageError" class="t-caption-2 text-[var(--color-error)]">
+        <p v-if="imageError" role="alert" class="t-caption-2 text-[var(--color-error)]">
           {{ imageError }}
         </p>
 
@@ -95,7 +95,7 @@
         <p v-if="modelValue.background_video" class="t-caption-2 text-[var(--label-2)] truncate">
           {{ modelValue.background_video }}
         </p>
-        <p v-if="videoError" class="t-caption-2 text-[var(--color-error)]">
+        <p v-if="videoError" role="alert" class="t-caption-2 text-[var(--color-error)]">
           {{ videoError }}
         </p>
 
@@ -187,18 +187,26 @@
           <!-- Opacity Slider -->
           <div class="space-y-2">
             <div class="flex items-center justify-between">
-              <label class="t-caption-1 text-[var(--label-2)]">{{ t('appearance.opacity') }}</label>
+              <label for="glass-opacity" class="t-caption-1 text-[var(--label-2)]">{{ t('appearance.opacity') }}</label>
               <span class="t-caption-2 text-[var(--label-2)] font-mono">{{ modelValue.glassmorphism.opacity }}%</span>
             </div>
-            <input type="range" min="0" max="100" :value="modelValue.glassmorphism.opacity" @input="updateOpacity" />
+            <input
+              id="glass-opacity"
+              type="range"
+              min="0"
+              max="100"
+              :value="modelValue.glassmorphism.opacity"
+              @input="updateOpacity"
+            />
           </div>
 
           <!-- Blur Radius -->
           <div class="space-y-2">
             <div class="flex items-center justify-between">
-              <label class="t-caption-1 text-[var(--label-2)]">{{ t('appearance.blur') }}</label>
+              <label for="glass-blur" class="t-caption-1 text-[var(--label-2)]">{{ t('appearance.blur') }}</label>
               <div class="flex items-center gap-1">
                 <input
+                  id="glass-blur"
                   type="number"
                   min="0"
                   max="60"
@@ -218,6 +226,7 @@
                 max="60"
                 step="1"
                 class="flex-1"
+                :aria-label="t('appearance.blur')"
                 :value="modelValue.glassmorphism.blur"
                 @input="updateBlur"
               />

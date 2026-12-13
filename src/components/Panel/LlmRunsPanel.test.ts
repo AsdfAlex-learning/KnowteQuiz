@@ -79,7 +79,7 @@ describe('LlmRunsPanel', () => {
     const wrapper = mountPanel();
     await vi.waitFor(() => expect(wrapper.text()).toContain('Quiz'));
 
-    await wrapper.get('.border-b.cursor-pointer').trigger('click');
+    await wrapper.get('[data-testid="llm-run-row"]').trigger('click');
 
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain('PROMPT-TEXT');
@@ -105,11 +105,27 @@ describe('LlmRunsPanel', () => {
 
     const wrapper = mountPanel();
     await vi.waitFor(() => expect(wrapper.text()).toContain('Quiz'));
-    await wrapper.get('.border-b.cursor-pointer').trigger('click');
+    await wrapper.get('[data-testid="llm-run-row"]').trigger('click');
 
     await vi.waitFor(() => {
       expect(wrapper.text()).toContain('Not recorded');
     });
+  });
+
+  it('exposes each row as a button that reports its expanded state', async () => {
+    vi.mocked(llmRuns.listLlmRuns).mockResolvedValue([summary()]);
+    vi.mocked(llmRuns.getLlmRun).mockResolvedValue({ ...summary(), endpoint_host: 'h', request_params: null });
+    vi.mocked(llmRuns.getRunContent).mockResolvedValue('');
+
+    const wrapper = mountPanel();
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Quiz'));
+
+    const row = wrapper.get('[data-testid="llm-run-row"]');
+    expect(row.element.tagName).toBe('BUTTON');
+    expect(row.attributes('aria-expanded')).toBe('false');
+
+    await row.trigger('click');
+    await vi.waitFor(() => expect(row.attributes('aria-expanded')).toBe('true'));
   });
 
   it('surfaces a load failure in the error banner', async () => {

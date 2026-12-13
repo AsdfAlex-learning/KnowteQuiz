@@ -74,7 +74,7 @@
           >
             {{ t('folder_picker.empty') }}
           </p>
-          <p v-if="error" class="px-2 py-2 text-[length:var(--text-xs)] text-[var(--color-error)]">
+          <p v-if="error" role="alert" class="px-2 py-2 text-[length:var(--text-xs)] text-[var(--color-error)]">
             {{ error }}
           </p>
         </div>

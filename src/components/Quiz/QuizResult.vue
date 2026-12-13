@@ -67,7 +67,11 @@
         >
           {{ quizStore.isOverridden(q.id) ? t('quiz.undo_mark_correct') : t('quiz.mark_correct') }}
         </button>
-        <p v-if="mistakeStore.errorFor(q.id)" class="text-[length:var(--text-caption-1)] text-[var(--color-error)]">
+        <p
+          v-if="mistakeStore.errorFor(q.id)"
+          role="alert"
+          class="text-[length:var(--text-caption-1)] text-[var(--color-error)]"
+        >
           {{ mistakeStore.errorFor(q.id) }}
         </p>
       </div>

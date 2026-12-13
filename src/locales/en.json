@@ -25,6 +25,9 @@
     "loading": "Loading note...",
     "words": "{count} words",
     "find_in_note": "Find in note...",
+    "close_search": "Close search",
+    "next_match": "Next match",
+    "previous_match": "Previous match",
     "outline": "Outline",
     "no_content": "Select a note from the explorer to start reading, or open a folder to browse your markdown files.",
     "load_failed": "This note could not be opened."

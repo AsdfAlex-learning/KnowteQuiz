@@ -91,12 +91,13 @@
 
         <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <label class="t-footnote font-medium text-[var(--label)]">
+            <label for="exploration-baseline" class="t-footnote font-medium text-[var(--label)]">
               {{ t('exploration.baseline') }}
             </label>
             <span class="t-caption-1 font-mono text-[var(--label-2)]"> {{ baseline }} · {{ baselineLabel }} </span>
           </div>
           <input
+            id="exploration-baseline"
             type="range"
             min="0"
             max="100"
@@ -134,7 +135,7 @@
               @change="handleImport"
             />
           </div>
-          <p v-if="explorationStore.error" class="t-caption-1 text-[var(--color-error)]">
+          <p v-if="explorationStore.error" role="alert" class="t-caption-1 text-[var(--color-error)]">
             {{ explorationStore.error }}
           </p>
         </div>

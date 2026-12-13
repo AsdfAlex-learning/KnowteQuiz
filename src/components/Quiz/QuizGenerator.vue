@@ -67,7 +67,7 @@
       {{ t('quiz.llm_not_configured') }}
     </p>
 
-    <div v-if="quizStore.error" class="rounded-[var(--radius-md)] bg-[var(--tint-error)] p-3">
+    <div v-if="quizStore.error" role="alert" class="rounded-[var(--radius-md)] bg-[var(--tint-error)] p-3">
       <p class="t-caption-1 font-semibold text-[var(--color-error)]">{{ t('common.error') }}</p>
       <p class="mt-1 t-caption-1 leading-relaxed text-[var(--label-2)]">
         {{ quizStore.error }}

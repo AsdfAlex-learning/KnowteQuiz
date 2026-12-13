@@ -18,7 +18,11 @@
       </button>
     </div>
 
-    <div v-if="error" class="px-3 py-2 t-caption-1 text-[var(--color-error)] border-b border-[var(--separator)]">
+    <div
+      v-if="error"
+      role="alert"
+      class="px-3 py-2 t-caption-1 text-[var(--color-error)] border-b border-[var(--separator)]"
+    >
       {{ error }}
     </div>
 
@@ -32,14 +36,15 @@
         <p class="mt-1 t-caption-1 text-[var(--label-3)]">{{ t('llm_runs.empty_hint') }}</p>
       </div>
       <div v-else>
-        <div
-          v-for="run in runs"
-          :key="run.id"
-          class="border-b border-[var(--separator)] cursor-pointer hover:bg-[var(--fill-2)] transition-colors"
-          @click="toggleExpand(run.id)"
-        >
+        <div v-for="run in runs" :key="run.id" class="border-b border-[var(--separator)]">
           <!-- Row -->
-          <div class="px-3 py-2 flex items-center gap-2">
+          <button
+            type="button"
+            class="w-full px-3 py-2 flex items-center gap-2 text-left cursor-pointer hover:bg-[var(--fill-2)] transition-colors"
+            data-testid="llm-run-row"
+            :aria-expanded="expandedId === run.id"
+            @click="toggleExpand(run.id)"
+          >
             <span class="badge shrink-0" :class="kindBadgeClass(run.kind)">
               {{ kindLabel(run.kind) }}
             </span>
@@ -57,11 +62,11 @@
                 :class="run.error ? 'bg-[var(--color-error)]' : 'bg-[var(--color-success)]'"
               />
             </span>
-          </div>
+          </button>
 
           <!-- Expanded detail -->
           <div v-if="expandedId === run.id" class="px-3 pb-3 space-y-2">
-            <div v-if="expandedError" class="t-caption-2 text-[var(--color-error)]">
+            <div v-if="expandedError" role="alert" class="t-caption-2 text-[var(--color-error)]">
               {{ expandedError }}
             </div>
             <div v-else-if="contentLoading" class="t-caption-2 text-[var(--label-3)]">

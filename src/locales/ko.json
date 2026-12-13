@@ -25,6 +25,9 @@
     "loading": "노트 로딩 중...",
     "words": "{count} 단어",
     "find_in_note": "노트에서 찾기...",
+    "close_search": "검색 닫기",
+    "next_match": "다음 일치",
+    "previous_match": "이전 일치",
     "outline": "목차",
     "no_content": "왼쪽에서 노트를 선택하여 읽기를 시작하거나, 폭다를 열어 Markdown 파일을 탐색하세요.",
     "load_failed": "이 노트를 열 수 없습니다."

@@ -6,7 +6,11 @@
     data-testid="app-error-boundary"
   >
     <h2 class="t-title-3 text-[var(--label)] mb-2">{{ t('common.render_failed') }}</h2>
-    <p class="t-footnote text-[var(--label-2)] max-w-md leading-relaxed break-words" data-testid="app-error-message">
+    <p
+      role="alert"
+      class="t-footnote text-[var(--label-2)] max-w-md leading-relaxed break-words"
+      data-testid="app-error-message"
+    >
       {{ message }}
     </p>
     <button class="btn btn--prominent mt-6" data-testid="app-error-retry" @click="message = null">

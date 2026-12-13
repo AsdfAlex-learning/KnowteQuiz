@@ -184,6 +184,41 @@ describe('SettingsModal', () => {
     wrapper.unmount();
   });
 
+  it('drops the previous connection result when the dialog is reopened', async () => {
+    vi.mocked(settingsService.testConnection).mockResolvedValue({
+      ok: true,
+      kind: 'ok',
+      message: 'Connection successful',
+      status: 200,
+    });
+    const wrapper = mountModal();
+
+    await clickButton('Test Connection');
+    expect(bodyText()).toContain('Connected');
+
+    await wrapper.setProps({ modelValue: false });
+    await wrapper.setProps({ modelValue: true });
+    await vi.dynamicImportSettled();
+
+    expect(bodyText()).not.toContain('Connected');
+    wrapper.unmount();
+  });
+
+  it('returns focus to the opener when the dialog closes', async () => {
+    const opener = document.createElement('button');
+    document.body.appendChild(opener);
+    opener.focus();
+
+    const wrapper = mountModal();
+    await vi.dynamicImportSettled();
+    expect(document.activeElement).not.toBe(opener);
+
+    await wrapper.setProps({ modelValue: false });
+
+    expect(document.activeElement).toBe(opener);
+    wrapper.unmount();
+  });
+
   it('closes on escape and focuses inside the dialog with dialog semantics', async () => {
     const wrapper = mountModal();
     await vi.dynamicImportSettled();
