@@ -1,10 +1,14 @@
 <template>
-  <div class="space-y-2.5">
+  <div class="space-y-2.5" data-testid="exploration-turn">
     <div class="space-y-1">
       <p class="t-caption-2 font-semibold text-[var(--label-3)]">
         {{ conceptTitle }}
       </p>
-      <MarkdownContent class="t-footnote text-[var(--label)] leading-relaxed" :content="group.question.prompt_md" />
+      <MarkdownContent
+        class="t-footnote text-[var(--label)] leading-relaxed"
+        :content="group.question.prompt_md"
+        data-testid="exploration-turn-question"
+      />
     </div>
 
     <div v-if="group.answer" class="flex justify-end">

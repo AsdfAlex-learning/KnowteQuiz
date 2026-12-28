@@ -46,6 +46,7 @@ fn default_settings() -> Settings {
         workspace: WorkspaceState::default(),
         theme_config: ThemeConfig::default(),
         exploration: ExplorationSettings::default(),
+        whiteboard: WhiteboardSettings::default(),
         cors: crate::models::settings::CorsSettings::default(),
     }
 }
@@ -229,6 +230,7 @@ mod tests {
         assert_eq!(settings.version, "1.0.0");
         assert_eq!(settings.ui_language, "zh-CN");
         assert_eq!(settings.exploration.default_baseline, 50);
+        assert_eq!(settings.whiteboard.detail, "standard");
         assert!(dir.join("settings.json").exists());
     }
 
@@ -317,6 +319,7 @@ mod tests {
             "/theme_config/background_color",
             "/theme_config/accent_color",
             "/exploration/default_baseline",
+            "/whiteboard/detail",
         ] {
             assert_eq!(
                 actual.pointer(pointer),

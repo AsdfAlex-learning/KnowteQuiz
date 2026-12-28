@@ -1,7 +1,10 @@
 import { mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import { describe, expect, it, vi } from 'vitest';
 import QuizDefaultsForm from './QuizDefaultsForm.vue';
 import { defaultSettings } from '@/utils/defaults';
+import * as promptTemplatesService from '@/services/promptTemplates';
+import type { PromptTemplateSet } from '@/types/promptTemplates';
 
 vi.mock('@/composables/useI18n', () => ({
   useI18n: () => ({
@@ -30,17 +33,36 @@ vi.mock('@/composables/useI18n', () => ({
   }),
 }));
 
-vi.mock('@/services/mistake', () => ({
-  listPromptTemplates: vi.fn(async () => []),
+vi.mock('@/services/promptTemplates', () => ({
+  listPromptTemplateSets: vi.fn(async () => []),
+  savePromptTemplateSet: vi.fn(),
+  deletePromptTemplateSet: vi.fn(),
 }));
+
+function templateSet(name: string): PromptTemplateSet {
+  return {
+    name,
+    label: name.toUpperCase(),
+    description: `${name} description`,
+    quiz_template: 'quiz',
+    diagnosis_initial_template: 'initial',
+    diagnosis_followup_template: 'followup',
+    diagnosis_report_template: 'report',
+    builtin: name !== 'my-set',
+    customized: false,
+  };
+}
 
 describe('QuizDefaultsForm', () => {
   it('emits default mode changes', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
     const quiz = defaultSettings().quiz;
     const wrapper = mount(QuizDefaultsForm, {
       props: {
         modelValue: quiz,
       },
+      global: { plugins: [pinia] },
     });
 
     const modeSelect = wrapper.find('[data-testid="default-mode"]');
@@ -52,5 +74,39 @@ describe('QuizDefaultsForm', () => {
       ...quiz,
       default_mode: 'advanced',
     });
+  });
+
+  it('offers loaded template sets in the prompt template select', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    vi.mocked(promptTemplatesService.listPromptTemplateSets).mockResolvedValue([
+      templateSet('default'),
+      templateSet('my-set'),
+    ]);
+    const quiz = defaultSettings().quiz;
+    const wrapper = mount(QuizDefaultsForm, {
+      props: { modelValue: quiz },
+      global: { plugins: [pinia] },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const options = wrapper.findAll('[data-testid="prompt-template-select"] option');
+    expect(options.map((option) => option.attributes('value'))).toEqual(['default', 'my-set']);
+  });
+
+  it('opens the prompt template editor from the manage button', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const quiz = defaultSettings().quiz;
+    const wrapper = mount(QuizDefaultsForm, {
+      props: { modelValue: quiz },
+      attachTo: document.body,
+      global: { plugins: [pinia] },
+    });
+
+    await wrapper.find('[data-testid="manage-prompt-templates"]').trigger('click');
+
+    expect(document.body.querySelector('[data-testid="prompt-templates-modal"]')).not.toBeNull();
+    wrapper.unmount();
   });
 });

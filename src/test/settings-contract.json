@@ -40,6 +40,7 @@
     "ui.layout.right_width": "number",
     "ui_language": "string",
     "version": "string",
+    "whiteboard.detail": "string",
     "workspace.expanded_dirs": "array",
     "workspace.last_active_date": "string",
     "workspace.root_path": "string",

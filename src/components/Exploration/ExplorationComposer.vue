@@ -6,13 +6,19 @@
       :placeholder="t('exploration.answer_placeholder')"
       :disabled="busy"
       class="field field--area w-full resize-none disabled:opacity-60"
+      data-testid="exploration-input"
       @keydown.enter.exact="handleEnter"
       @keydown.ctrl.enter="handleCtrlEnter"
     ></textarea>
     <p class="t-caption-2 text-[var(--label-3)]">{{ t('exploration.command_hint') }}</p>
     <div class="flex items-center justify-between gap-3">
       <p class="t-caption-2 text-[var(--label-3)]">{{ t('exploration.answer_hint') }}</p>
-      <button class="btn btn--prominent" :disabled="busy || !text.trim()" @click="submit">
+      <button
+        class="btn btn--prominent"
+        :disabled="busy || !text.trim()"
+        data-testid="exploration-send"
+        @click="submit"
+      >
         {{ busy ? t('exploration.thinking') : t('exploration.send') }}
       </button>
     </div>

@@ -107,7 +107,9 @@
     "mark_correct": "我答对了",
     "undo_mark_correct": "撤销：标记为答对",
     "generation_ended": "出题流意外结束",
-    "diagnosis_ended": "诊断流意外结束"
+    "diagnosis_ended": "诊断流意外结束",
+    "whiteboard_show": "查看白板讲解",
+    "whiteboard_hide": "收起白板"
   },
   "settings_page": {
     "title": "设置",
@@ -128,6 +130,7 @@
     "api_url": "API 地址",
     "api_key": "API 密钥",
     "model": "模型",
+    "model_custom": "自定义模型…",
     "temperature": "温度",
     "max_tokens": "最大 Token 数",
     "test_connection": "测试连接",
@@ -178,7 +181,13 @@
     "general_tab": "常规",
     "appearance_tab": "外观",
     "not_loaded": "设置尚未加载，已拒绝覆盖保存",
-    "data_dir_desktop_only": "仅桌面端支持打开数据目录"
+    "data_dir_desktop_only": "仅桌面端支持打开数据目录",
+    "whiteboard_section": "白板",
+    "whiteboard_detail": "白板详略",
+    "whiteboard_detail_hint": "AI 白板的丰富程度：简洁仅保留文字、最省 token；标准在有帮助时加入交互可视化；详尽更积极地使用可视化。",
+    "whiteboard_detail_concise": "简洁（仅文字）",
+    "whiteboard_detail_standard": "标准（按需可视化）",
+    "whiteboard_detail_detailed": "详尽（更丰富的可视化）"
   },
   "appearance": {
     "background_color": "背景颜色",
@@ -396,6 +405,41 @@
     "cancel": "取消",
     "empty": "没有子文件夹",
     "loading": "加载中…"
+  },
+  "prompt_templates": {
+    "manage": "管理模板…",
+    "title": "提示词模板",
+    "sets": "模板套",
+    "builtin": "内置",
+    "custom": "自定义",
+    "modified": "已修改",
+    "new_set": "新建模板套",
+    "load_failed": "模板套加载失败",
+    "name": "标识",
+    "name_hint": "用于标识模板套，保存后不可修改。",
+    "label": "显示名称",
+    "description": "描述",
+    "quiz_template": "出题",
+    "diagnosis_initial_template": "诊断 · 首轮分析",
+    "diagnosis_followup_template": "诊断 · 追问",
+    "diagnosis_report_template": "诊断 · 最终报告",
+    "vars_hint": "可用占位符",
+    "select_hint": "在左侧选择一个模板套，或新建一个。",
+    "save": "保存",
+    "saving": "保存中…",
+    "delete": "删除",
+    "reset": "恢复内置默认",
+    "confirm_delete": "确定删除这个模板套吗？",
+    "confirm_reset": "放弃修改，恢复为内置默认版本？",
+    "error_name_required": "标识不能为空",
+    "error_name_taken": "该标识已被其他模板套使用"
+  },
+  "whiteboard": {
+    "viz_error": "这个可视化无法渲染。",
+    "unsupported": "不支持的可视化类型。",
+    "step_of": "第 {current} / {total} 步",
+    "prev_step": "上一步",
+    "next_step": "下一步"
   },
   "enums": {
     "mode": {

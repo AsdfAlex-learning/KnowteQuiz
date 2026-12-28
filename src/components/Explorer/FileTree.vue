@@ -77,7 +77,7 @@
 
     <!-- Mode toggle -->
     <div class="border-t border-[var(--separator)] p-2">
-      <button class="mode-toggle" :title="modeTitle" @click="layoutStore.toggleViewMode()">
+      <button class="mode-toggle" :title="modeTitle" data-testid="mode-toggle" @click="layoutStore.toggleViewMode()">
         <svg
           v-if="isExploration"
           class="w-4 h-4 shrink-0"

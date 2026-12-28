@@ -49,17 +49,36 @@
 
       <div class="block">
         <span class="t-caption-1 text-[var(--label-2)] mb-1 block">{{ t('settings_page.model') }}</span>
-        <div class="flex items-center gap-2">
+        <div class="flex items-start gap-2">
+          <div v-if="models.length > 0" class="flex-1 min-w-0 space-y-1.5">
+            <select
+              :value="modelSelectValue"
+              class="field w-full font-mono"
+              data-testid="llm-model-select"
+              @change="handleModelSelect"
+            >
+              <option v-if="llm.model && !models.includes(llm.model) && !customModel" :value="llm.model">
+                {{ llm.model }}
+              </option>
+              <option v-for="model in models" :key="model" :value="model">{{ model }}</option>
+              <option value="__custom__">{{ t('settings_page.model_custom') }}</option>
+            </select>
+            <input
+              v-if="customModel"
+              :value="llm.model"
+              class="field w-full font-mono"
+              placeholder="model-name"
+              data-testid="llm-model-custom"
+              @input="update('model', ($event.target as HTMLInputElement).value)"
+            />
+          </div>
           <input
+            v-else
             :value="llm.model"
-            list="llm-model-options"
             class="field flex-1 min-w-0 font-mono"
             placeholder="model-name"
             @input="update('model', ($event.target as HTMLInputElement).value)"
           />
-          <datalist id="llm-model-options">
-            <option v-for="model in models" :key="model" :value="model" />
-          </datalist>
           <button
             class="btn btn--secondary btn--sm shrink-0"
             :disabled="fetching || !llm.base_url.trim()"
@@ -131,20 +150,33 @@ const models = ref<string[]>([]);
 const fetching = ref(false);
 const modelsMessage = ref<string | null>(null);
 const modelsError = ref(false);
+// Once a list is available the field becomes a <select>; this flag switches
+// to a free-text input for models the provider does not list.
+const customModel = ref(false);
 
 const selectedPreset = computed(() => findProviderPreset(props.llm.provider));
 const selectedProviderId = computed(() => selectedPreset.value?.id ?? 'custom');
+const modelSelectValue = computed(() => (customModel.value ? '__custom__' : props.llm.model));
+
+function clearModels() {
+  models.value = [];
+  modelsMessage.value = null;
+  modelsError.value = false;
+  customModel.value = false;
+}
 
 function update(key: keyof SettingsLLM, value: string | number) {
+  if (key === 'base_url' && value !== props.llm.base_url) {
+    // Models fetched from a different endpoint no longer apply.
+    clearModels();
+  }
   emit('update:llm', { ...props.llm, [key]: value });
 }
 
 function handleProviderChange(event: Event) {
   const id = (event.target as HTMLSelectElement).value;
   const preset = findProviderPreset(id);
-  models.value = [];
-  modelsMessage.value = null;
-  modelsError.value = false;
+  clearModels();
 
   if (!preset) {
     emit('update:llm', { ...props.llm, provider: 'custom' });
@@ -159,6 +191,16 @@ function handleProviderChange(event: Event) {
   });
 }
 
+function handleModelSelect(event: Event) {
+  const value = (event.target as HTMLSelectElement).value;
+  if (value === '__custom__') {
+    customModel.value = true;
+    return;
+  }
+  customModel.value = false;
+  update('model', value);
+}
+
 async function fetchModels() {
   if (!props.llm.base_url.trim() || fetching.value) return;
   fetching.value = true;
@@ -167,11 +209,12 @@ async function fetchModels() {
   try {
     const list = await listLlmModels(props.llm);
     models.value = list;
+    customModel.value = false;
     if (list.length === 0) {
       modelsMessage.value = t('settings_page.models_empty');
     } else {
       modelsMessage.value = t('settings_page.models_found', { count: list.length });
-      if (!props.llm.model && list.length > 0) {
+      if (!props.llm.model) {
         emit('update:llm', { ...props.llm, model: list[0] });
       }
     }

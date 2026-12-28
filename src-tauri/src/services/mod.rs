@@ -8,5 +8,6 @@ pub mod llm_service;
 pub mod media_service;
 pub mod mistake_service;
 pub mod note_service;
+pub mod prompt_template_service;
 pub mod quiz_engine;
 pub mod storage;

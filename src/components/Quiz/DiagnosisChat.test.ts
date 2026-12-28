@@ -49,4 +49,46 @@ describe('DiagnosisChat', () => {
 
     expect(wrapper.get('[data-testid="end-diagnosis"]').attributes('disabled')).toBeUndefined();
   });
+
+  it('renders whiteboard blocks expanded and lets the learner fold them', async () => {
+    const wrapper = mount(DiagnosisChat, {
+      props: {
+        ...baseProps,
+        messages: [
+          {
+            role: 'ai',
+            content: 'Explanation.',
+            blind_spots: [],
+            whiteboard_blocks: [
+              { type: 'markdown', md: 'Board text.' },
+              {
+                type: 'viz',
+                viz: { kind: 'stepper', title: 'Walkthrough', steps: [{ title: 's1', md: 'one' }] },
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    expect(wrapper.find('[data-testid="whiteboard-blocks"]').exists()).toBe(true);
+    const toggle = wrapper.find('[data-testid="diagnosis-whiteboard-toggle-0"]');
+    expect(toggle.exists()).toBe(true);
+    expect(toggle.text()).toBe('quiz.whiteboard_hide');
+
+    await toggle.trigger('click');
+    expect(wrapper.find('[data-testid="whiteboard-blocks"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="diagnosis-whiteboard-toggle-0"]').text()).toBe('quiz.whiteboard_show');
+  });
+
+  it('shows no whiteboard toggle when the agent attached no blocks', () => {
+    const wrapper = mount(DiagnosisChat, {
+      props: {
+        ...baseProps,
+        messages: [{ role: 'ai', content: 'Plain answer.', blind_spots: [] }],
+      },
+    });
+
+    expect(wrapper.find('[data-testid="diagnosis-whiteboard-toggle-0"]').exists()).toBe(false);
+  });
 });

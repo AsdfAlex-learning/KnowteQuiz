@@ -15,8 +15,10 @@ vi.mock('@/services/quiz', () => ({
   cleanupSessions: vi.fn(),
 }));
 
-vi.mock('@/services/mistake', () => ({
-  listPromptTemplates: vi.fn(async () => []),
+vi.mock('@/services/promptTemplates', () => ({
+  listPromptTemplateSets: vi.fn(async () => []),
+  savePromptTemplateSet: vi.fn(),
+  deletePromptTemplateSet: vi.fn(),
 }));
 
 let pinia: ReturnType<typeof createPinia>;

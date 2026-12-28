@@ -90,6 +90,7 @@ const fullyPopulated: Settings = {
     video_time: 0,
   },
   exploration: { default_baseline: 50 },
+  whiteboard: { detail: 'standard' },
   cors: { allow_origins: [] },
 };
 

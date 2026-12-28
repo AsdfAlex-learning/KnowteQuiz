@@ -99,6 +99,33 @@
 
               <div class="border-t border-[var(--separator)]" />
 
+              <!-- Whiteboard -->
+              <div class="space-y-2">
+                <h3 class="t-caption-1 font-semibold text-[var(--label-2)] px-1">
+                  {{ t('settings_page.whiteboard_section') }}
+                </h3>
+                <label class="block">
+                  <span class="t-caption-1 text-[var(--label-2)] mb-1 block">{{
+                    t('settings_page.whiteboard_detail')
+                  }}</span>
+                  <select
+                    :value="localSettings.whiteboard.detail"
+                    class="field w-full"
+                    data-testid="whiteboard-detail"
+                    @change="handleWhiteboardDetailChange"
+                  >
+                    <option value="concise">{{ t('settings_page.whiteboard_detail_concise') }}</option>
+                    <option value="standard">{{ t('settings_page.whiteboard_detail_standard') }}</option>
+                    <option value="detailed">{{ t('settings_page.whiteboard_detail_detailed') }}</option>
+                  </select>
+                  <span class="t-caption-2 text-[var(--label-3)] mt-1 block">{{
+                    t('settings_page.whiteboard_detail_hint')
+                  }}</span>
+                </label>
+              </div>
+
+              <div class="border-t border-[var(--separator)]" />
+
               <!-- Data Management -->
               <div class="space-y-3">
                 <h3 class="t-caption-1 font-semibold text-[var(--label-2)] px-1">
@@ -326,7 +353,14 @@ import { useI18n } from '@/composables/useI18n';
 import LLMConfigForm from './LLMConfigForm.vue';
 import QuizDefaultsForm from './QuizDefaultsForm.vue';
 import AppearanceSettings from './AppearanceSettings.vue';
-import type { ConnectionTestResult, Settings, SettingsLLM, SettingsQuiz, ThemeConfig } from '@/types/settings';
+import type {
+  ConnectionTestResult,
+  Settings,
+  SettingsLLM,
+  SettingsQuiz,
+  ThemeConfig,
+  WhiteboardDetail,
+} from '@/types/settings';
 
 const props = defineProps<{
   modelValue: boolean;
@@ -445,6 +479,11 @@ function updateQuiz(quiz: SettingsQuiz) {
 
 function updateThemeConfig(themeConfig: ThemeConfig) {
   localSettings.theme_config = themeConfig;
+}
+
+function handleWhiteboardDetailChange(e: Event) {
+  const target = e.target as HTMLSelectElement;
+  localSettings.whiteboard.detail = target.value as WhiteboardDetail;
 }
 
 function handleLanguageChange(e: Event) {

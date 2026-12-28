@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { exportMistakes, loadMistakes, markMistakeReviewed, saveMistake, listPromptTemplates } from './mistake';
+import { exportMistakes, loadMistakes, markMistakeReviewed, saveMistake } from './mistake';
 import type { MistakeEntry } from '../types/mistake';
 import { translate } from '../utils/i18n';
 
@@ -54,39 +54,6 @@ describe('mistake service', () => {
     );
 
     await expect(saveMistake(mockMistake())).rejects.toThrow('HTTP 500: Failed to write mistakes.jsonl');
-  });
-
-  it('lists prompt templates from the web endpoint', async () => {
-    const fetchMock = vi.fn(async () => ({
-      ok: true,
-      text: async () =>
-        JSON.stringify([
-          ['default', 'Default', 'Balanced question generation'],
-          ['strict', 'Strict', 'Rigorous assessment'],
-        ]),
-    }));
-    vi.stubGlobal('fetch', fetchMock);
-
-    const result = await listPromptTemplates();
-
-    expect(fetchMock).toHaveBeenCalledWith('/api/prompt-templates');
-    expect(result).toEqual([
-      { name: 'default', label: 'Default', description: 'Balanced question generation' },
-      { name: 'strict', label: 'Strict', description: 'Rigorous assessment' },
-    ]);
-  });
-
-  it('includes response text when listing prompt templates fails', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => ({
-        ok: false,
-        status: 500,
-        text: async () => 'Templates not found',
-      }))
-    );
-
-    await expect(listPromptTemplates()).rejects.toThrow('HTTP 500: Templates not found');
   });
 
   it('passes mistake filters as web query parameters', async () => {

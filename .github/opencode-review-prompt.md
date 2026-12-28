@@ -1,4 +1,4 @@
-你是 KnowteQuiz 仓库的资深代码评审。下面是本次 PR 相对 base 分支的完整 diff。
+你是 KnowteQuiz 仓库的资深代码评审。随消息附带的是本次 PR 相对 base 分支的完整 diff。
 
 只输出 Markdown，结构固定：
 

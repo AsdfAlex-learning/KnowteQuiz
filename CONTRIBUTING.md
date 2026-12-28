@@ -38,8 +38,17 @@ npm run build           # Build frontend
 | Rust lint | `cd src-tauri && cargo clippy --all-targets -- -D warnings` |
 | Format code | `npm run format` |
 | Format check | `npm run format:check` |
+| Frontend lint | `npm run lint` |
+| Frontend build | `npm run build` |
 | Browser E2E | `npx playwright install chromium && npm run test:e2e` |
-| All local gates | `./scripts/omp-verify.sh --rust` |
+
+Run lint, format check, type-check, unit tests, build and Rust checks before opening a PR.
+
+## CI / CD / AI review workflows
+
+- `.github/workflows/ci.yml` — CI on pushes to `main` and PRs: frontend lint/format/type-check/coverage/build, Rust fmt/test/clippy/check on Linux (plus tests on macOS/Windows), web-mode smoke test and Playwright E2E.
+- `.github/workflows/release.yml` — CD on `v*` tags: builds macOS (universal), Linux and Windows installers and uploads them to a draft GitHub Release.
+- `.github/workflows/opencode-review.yml` — AI PR review via headless OpenCode (`opencode run --standalone`), posting/updating a PR comment. Configure `DEEPSEEK_API_KEY` in repository secrets; optionally set repository variable `OPENCODE_MODEL` (default `deepseek/deepseek-flash`). Missing secret skips the job without failing.
 
 ## Code Style
 

@@ -1,3 +1,5 @@
+import type { WhiteboardBlock } from './whiteboard';
+
 export interface BlindSpot {
   tag: string;
   severity: string;
@@ -11,6 +13,9 @@ export interface DiagnosisRound {
   content: string;
   blind_spots: BlindSpot[];
   follow_up?: string;
+  /** Optional whiteboard blocks attached to this turn's explanation; present
+   * only when the agent judged a visual explanation necessary. */
+  whiteboard_blocks?: WhiteboardBlock[];
 }
 
 export interface DiagnosisReport {
@@ -32,9 +37,16 @@ export interface DiagnosisSession {
   final_report?: DiagnosisReport;
 }
 
+/** Payload of a `follow_up` diagnosis stream event. */
+export interface DiagnosisFollowUpData {
+  question: string;
+  blind_spots: BlindSpot[];
+  whiteboard_blocks?: WhiteboardBlock[];
+}
+
 export type DiagnosisEvent =
   | { event: 'phase'; data: { phase: string } }
   | { event: 'initial'; data: DiagnosisRound }
-  | { event: 'follow_up'; data: { question: string; blind_spots: BlindSpot[] } }
+  | { event: 'follow_up'; data: DiagnosisFollowUpData }
   | { event: 'report'; data: DiagnosisReport }
   | { event: 'error'; data: { message: string } };

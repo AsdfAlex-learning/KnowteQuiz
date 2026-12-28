@@ -10,19 +10,31 @@
         <select
           :value="modelValue.prompt_template"
           class="field w-full"
+          data-testid="prompt-template-select"
           @change="update('prompt_template', ($event.target as HTMLSelectElement).value)"
         >
           <option v-for="tmpl in templates" :key="tmpl.name" :value="tmpl.name" :title="tmpl.description">
             {{ tmpl.label }}
           </option>
         </select>
-        <span v-if="selectedTemplate" class="t-caption-2 text-[var(--label-3)] mt-1 block">{{
-          selectedTemplate.description
-        }}</span>
+        <div class="flex items-start justify-between gap-2 mt-1">
+          <span v-if="selectedTemplate" class="t-caption-2 text-[var(--label-3)] flex-1">{{
+            selectedTemplate.description
+          }}</span>
+          <button
+            class="btn btn--plain btn--sm shrink-0"
+            data-testid="manage-prompt-templates"
+            @click="showTemplateEditor = true"
+          >
+            {{ t('prompt_templates.manage') }}
+          </button>
+        </div>
         <p v-if="templatesError" role="alert" class="t-caption-1 text-[var(--color-warning)] mt-1">
           {{ t('settings_page.templates_load_error') }}: {{ templatesError }}
         </p>
       </label>
+
+      <PromptTemplatesModal v-model="showTemplateEditor" />
 
       <div>
         <span class="t-caption-1 text-[var(--label-2)] mb-1.5 block">{{ t('settings_page.question_types') }}</span>
@@ -89,9 +101,12 @@ import type { SettingsQuiz } from '@/types/settings';
 import { ref, computed, onMounted } from 'vue';
 import { useI18n } from '@/composables/useI18n';
 import type { QuestionType, QuizDifficulty } from '@/types/quiz';
-import { listPromptTemplates } from '@/services/mistake';
+import type { PromptTemplateSet } from '@/types/promptTemplates';
+import { usePromptTemplatesStore } from '@/stores/promptTemplates';
+import PromptTemplatesModal from './PromptTemplatesModal.vue';
 
 const { t } = useI18n();
+const templateStore = usePromptTemplatesStore();
 
 const props = defineProps<{
   modelValue: SettingsQuiz;
@@ -101,8 +116,25 @@ const emit = defineEmits<{
   'update:modelValue': [value: SettingsQuiz];
 }>();
 
-const templates = ref<Array<{ name: string; label: string; description: string }>>([]);
-const templatesError = ref<string | null>(null);
+const showTemplateEditor = ref(false);
+
+/** Minimal fallback so the select stays usable when loading fails. */
+const FALLBACK_TEMPLATES: PromptTemplateSet[] = [
+  {
+    name: 'default',
+    label: 'Default',
+    description: 'Balanced, comprehensive question generation',
+    quiz_template: '',
+    diagnosis_initial_template: '',
+    diagnosis_followup_template: '',
+    diagnosis_report_template: '',
+    builtin: true,
+    customized: false,
+  },
+];
+
+const templates = computed(() => (templateStore.sets.length > 0 ? templateStore.sets : FALLBACK_TEMPLATES));
+const templatesError = computed(() => templateStore.error);
 
 const selectedTemplate = computed(() => {
   return templates.value.find((tmpl) => tmpl.name === props.modelValue.prompt_template);
@@ -131,17 +163,9 @@ function update<K extends keyof SettingsQuiz>(key: K, value: SettingsQuiz[K]) {
   emit('update:modelValue', { ...props.modelValue, [key]: value });
 }
 
-onMounted(async () => {
-  try {
-    templates.value = await listPromptTemplates();
-    templatesError.value = null;
-  } catch (e) {
-    templatesError.value = e instanceof Error ? e.message : String(e);
-    templates.value = [
-      { name: 'default', label: 'Default', description: 'Balanced, comprehensive question generation' },
-      { name: 'creative', label: 'Creative', description: 'Generates open-ended, scenario-based questions' },
-      { name: 'strict', label: 'Strict', description: 'Precise, rigorous academic assessment' },
-    ];
+onMounted(() => {
+  if (!templateStore.loaded) {
+    void templateStore.loadSets();
   }
 });
 </script>

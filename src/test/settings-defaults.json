@@ -27,5 +27,8 @@
   },
   "exploration": {
     "default_baseline": 50
+  },
+  "whiteboard": {
+    "detail": "standard"
   }
 }

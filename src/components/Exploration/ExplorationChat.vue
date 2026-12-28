@@ -160,6 +160,7 @@
           <MarkdownContent
             class="t-footnote text-[var(--label)] leading-relaxed"
             :content="currentGroup.question.prompt_md"
+            data-testid="exploration-question"
           />
           <AsideBubble v-for="aside in asidesAt(activeIndex)" :key="aside.id" :aside="aside" />
           <ExplorationComposer :busy="explorationStore.thinking" />

@@ -4,9 +4,10 @@ use super::quiz::{
     send_missing_session_error, submit_diagnosis_handler,
 };
 use super::security::{
-    allowed_cors_origins, cors_origins, host_is_allowed, listener_addr, origin_is_loopback,
+    allowed_cors_origins, cors_origins, host_is_allowed, host_is_allowed_for_lan,
+    lan_listener_addr, listener_addr, origin_is_loopback, origin_matches_host,
 };
-use super::{build_router, AppState};
+use super::{build_router, build_router_with_lan, AppState};
 
 use axum::body::{to_bytes, Body};
 use axum::extract::{Query, State};
@@ -829,6 +830,129 @@ fn host_and_origin_guards_cover_ipv6_forms() {
     assert!(!origin_is_loopback("https://evil.example"));
 }
 
+#[test]
+fn lan_listener_binds_all_interfaces() {
+    assert_eq!(lan_listener_addr(14200), "0.0.0.0:14200");
+}
+
+#[test]
+fn lan_host_policy_allows_private_ips_and_mdns_only() {
+    // Loopback stays allowed.
+    assert!(host_is_allowed_for_lan(Some("127.0.0.1:14200")));
+    assert!(host_is_allowed_for_lan(Some("localhost:14200")));
+    // Private LAN literals and .local hostnames are allowed.
+    assert!(host_is_allowed_for_lan(Some("192.168.1.23:14200")));
+    assert!(host_is_allowed_for_lan(Some("10.0.0.5:14200")));
+    assert!(host_is_allowed_for_lan(Some("172.20.1.2:14200")));
+    assert!(host_is_allowed_for_lan(Some("169.254.10.2:14200")));
+    assert!(host_is_allowed_for_lan(Some("macbook.local:14200")));
+    assert!(host_is_allowed_for_lan(Some("[fe80::1]:14200")));
+    assert!(host_is_allowed_for_lan(Some("[fd12:3456::1]:14200")));
+    // Public hostnames and public IPs stay rejected (DNS rebinding).
+    assert!(!host_is_allowed_for_lan(Some("evil.example:14200")));
+    assert!(!host_is_allowed_for_lan(Some("8.8.8.8:14200")));
+    assert!(!host_is_allowed_for_lan(Some("172.32.0.1:14200")));
+    assert!(!host_is_allowed_for_lan(Some("[2001:4860::8888]:14200")));
+}
+
+#[test]
+fn lan_origin_policy_requires_same_origin() {
+    let host = Some("192.168.1.23:14200");
+    assert!(origin_matches_host("http://192.168.1.23:14200", host));
+    assert!(!origin_matches_host("http://192.168.1.23:9999", host));
+    assert!(!origin_matches_host("https://192.168.1.23:14200", host));
+    assert!(!origin_matches_host("https://evil.example", host));
+    assert!(!origin_matches_host("http://192.168.1.24:14200", host));
+    assert!(!origin_matches_host("http://192.168.1.23:14200", None));
+    assert!(origin_matches_host(
+        "http://[fd12::1]:14200",
+        Some("[fd12::1]:14200")
+    ));
+}
+
+#[tokio::test]
+async fn lan_router_serves_private_hosts_and_same_origin_mutations_only() {
+    let data_dir = temp_data_dir("lan_router_serves_private_hosts");
+    let state = Arc::new(AppState {
+        data_dir,
+        diagnosis_sessions: Mutex::new(HashMap::new()),
+    });
+    let lan_app = build_router_with_lan(state.clone(), Path::new("../dist"), true);
+    let local_app = build_router(state, Path::new("../dist"));
+
+    // Default (loopback-only) router still rejects a LAN Host.
+    let rejected = local_app
+        .oneshot(
+            Request::builder()
+                .uri("/api/settings")
+                .header(header::HOST, "192.168.1.23:14200")
+                .body(Body::empty())
+                .expect("request should build"),
+        )
+        .await
+        .expect("request should complete");
+    assert_eq!(rejected.status(), StatusCode::FORBIDDEN);
+
+    // LAN router serves the SPA API for a private IP Host.
+    let served = lan_app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/settings")
+                .header(header::HOST, "192.168.1.23:14200")
+                .body(Body::empty())
+                .expect("request should build"),
+        )
+        .await
+        .expect("request should complete");
+    assert_eq!(served.status(), StatusCode::OK);
+
+    // Same-origin POST from the LAN page is allowed.
+    let same_origin = lan_app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/data/backup")
+                .header(header::HOST, "192.168.1.23:14200")
+                .header(header::ORIGIN, "http://192.168.1.23:14200")
+                .body(Body::empty())
+                .expect("request should build"),
+        )
+        .await
+        .expect("request should complete");
+    assert_eq!(same_origin.status(), StatusCode::OK);
+
+    // Cross-origin POST from another origin is still rejected.
+    let cross_origin = lan_app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/data/backup")
+                .header(header::HOST, "192.168.1.23:14200")
+                .header(header::ORIGIN, "https://evil.example")
+                .body(Body::empty())
+                .expect("request should build"),
+        )
+        .await
+        .expect("request should complete");
+    assert_eq!(cross_origin.status(), StatusCode::FORBIDDEN);
+
+    // DNS rebinding (public Host name) stays rejected even in LAN mode.
+    let rebinding = lan_app
+        .oneshot(
+            Request::builder()
+                .uri("/api/settings")
+                .header(header::HOST, "evil.example:14200")
+                .body(Body::empty())
+                .expect("request should build"),
+        )
+        .await
+        .expect("request should complete");
+    assert_eq!(rebinding.status(), StatusCode::FORBIDDEN);
+}
+
 #[tokio::test]
 async fn router_rejects_cross_origin_and_adds_security_headers() {
     let data_dir = temp_data_dir("router_rejects_cross_origin_and_adds_security_headers");
@@ -937,4 +1061,121 @@ async fn get_media_supports_range_requests() {
     assert_eq!(response.status(), StatusCode::PARTIAL_CONTENT);
     let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
     assert_eq!(&body[..], b"2345");
+}
+
+#[tokio::test]
+async fn prompt_template_routes_save_list_delete_roundtrip() {
+    let data_dir = temp_data_dir("prompt_template_routes_roundtrip");
+    let state = Arc::new(AppState {
+        data_dir,
+        diagnosis_sessions: Mutex::new(HashMap::new()),
+    });
+    let app = build_router(state, Path::new("../dist"));
+
+    let template = serde_json::json!({
+        "name": "my-set",
+        "label": "My Set",
+        "description": "custom",
+        "quiz_template": "quiz",
+        "diagnosis_initial_template": "initial",
+        "diagnosis_followup_template": "followup",
+        "diagnosis_report_template": "report"
+    });
+    let response = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/prompt-templates")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(template.to_string()))
+                .expect("request should build"),
+        )
+        .await
+        .expect("request should complete");
+    assert_eq!(response.status(), StatusCode::OK);
+
+    let response = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/prompt-templates")
+                .body(Body::empty())
+                .expect("request should build"),
+        )
+        .await
+        .expect("request should complete");
+    assert_eq!(response.status(), StatusCode::OK);
+    let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let sets: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    let names: Vec<&str> = sets
+        .as_array()
+        .expect("sets array")
+        .iter()
+        .map(|set| set["name"].as_str().expect("name field"))
+        .collect();
+    assert_eq!(names, ["default", "creative", "strict", "my-set"]);
+    let custom = sets.as_array().unwrap().last().unwrap();
+    assert_eq!(custom["builtin"], serde_json::json!(false));
+    assert_eq!(custom["customized"], serde_json::json!(true));
+
+    let response = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("DELETE")
+                .uri("/api/prompt-templates/my-set")
+                .body(Body::empty())
+                .expect("request should build"),
+        )
+        .await
+        .expect("request should complete");
+    assert_eq!(response.status(), StatusCode::OK);
+    let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    assert_eq!(bytes.as_ref(), b"true");
+
+    let response = app
+        .oneshot(
+            Request::builder()
+                .uri("/api/prompt-templates")
+                .body(Body::empty())
+                .expect("request should build"),
+        )
+        .await
+        .expect("request should complete");
+    let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let sets: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(sets.as_array().expect("sets array").len(), 3);
+}
+
+#[tokio::test]
+async fn prompt_template_save_rejects_invalid_payload() {
+    let data_dir = temp_data_dir("prompt_template_save_rejects_invalid");
+    let state = Arc::new(AppState {
+        data_dir,
+        diagnosis_sessions: Mutex::new(HashMap::new()),
+    });
+    let app = build_router(state, Path::new("../dist"));
+
+    let template = serde_json::json!({
+        "name": "   ",
+        "label": "Broken",
+        "description": "",
+        "quiz_template": "quiz",
+        "diagnosis_initial_template": "initial",
+        "diagnosis_followup_template": "followup",
+        "diagnosis_report_template": "report"
+    });
+    let response = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/prompt-templates")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(template.to_string()))
+                .expect("request should build"),
+        )
+        .await
+        .expect("request should complete");
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
 }

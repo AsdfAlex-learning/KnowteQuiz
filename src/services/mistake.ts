@@ -26,14 +26,6 @@ function mistakeFilterQuery(filter?: MistakeFilter): string {
   return query ? `?${query}` : '';
 }
 
-export async function listPromptTemplates(): Promise<Array<{ name: string; label: string; description: string }>> {
-  const result = await apiCall<Array<[string, string, string]>>({
-    command: 'list_prompt_templates',
-    path: '/api/prompt-templates',
-  });
-  return result.map(([name, label, description]) => ({ name, label, description }));
-}
-
 export function markMistakeReviewed(mistakeId: string, quality: number): Promise<boolean> {
   return apiCall({
     command: 'mark_mistake_reviewed',

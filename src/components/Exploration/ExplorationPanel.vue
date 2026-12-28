@@ -32,11 +32,11 @@
         {{ t('exploration.whiteboard') }}
       </h2>
       <div class="flex-1 min-h-0 overflow-auto px-3 pb-4">
-        <div v-if="whiteboard" class="space-y-2">
+        <div v-if="whiteboard && whiteboardBlocks.length" class="space-y-2">
           <p v-if="whiteboard.title" class="t-caption-1 font-medium text-[var(--label-2)]">
             {{ whiteboard.title }}
           </p>
-          <MarkdownContent class="t-footnote text-[var(--label)] leading-relaxed" :content="whiteboard.content_md" />
+          <WhiteboardBlocks :blocks="whiteboardBlocks" />
         </div>
         <div
           v-else
@@ -65,13 +65,15 @@
 import { computed } from 'vue';
 import { useExplorationStore } from '@/stores/exploration';
 import { useI18n } from '@/composables/useI18n';
-import MarkdownContent from '@/components/common/MarkdownContent.vue';
+import { whiteboardBlocksOf } from '@/types/exploration';
+import WhiteboardBlocks from '@/components/Whiteboard/WhiteboardBlocks.vue';
 
 const explorationStore = useExplorationStore();
 const { t } = useI18n();
 
 const session = computed(() => explorationStore.session);
 const whiteboard = computed(() => explorationStore.currentWhiteboard);
+const whiteboardBlocks = computed(() => (whiteboard.value ? whiteboardBlocksOf(whiteboard.value) : []));
 
 const statusLabel = computed(() => {
   switch (session.value?.status) {

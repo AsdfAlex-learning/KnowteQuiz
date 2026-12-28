@@ -109,7 +109,9 @@
     "mark_correct": "I answered this correctly",
     "undo_mark_correct": "Undo: mark as correct",
     "generation_ended": "Generation stream ended unexpectedly",
-    "diagnosis_ended": "Diagnosis stream ended unexpectedly"
+    "diagnosis_ended": "Diagnosis stream ended unexpectedly",
+    "whiteboard_show": "Show whiteboard",
+    "whiteboard_hide": "Hide whiteboard"
   },
   "settings_page": {
     "title": "Settings",
@@ -131,6 +133,7 @@
     "api_url": "API URL",
     "api_key": "API Key",
     "model": "Model",
+    "model_custom": "Custom model…",
     "temperature": "Temperature",
     "max_tokens": "Max Tokens",
     "test_connection": "Test Connection",
@@ -185,7 +188,13 @@
     "general_tab": "General",
     "appearance_tab": "Appearance",
     "not_loaded": "Settings are not loaded; refusing to overwrite them",
-    "data_dir_desktop_only": "Opening the data directory is only supported in the desktop app"
+    "data_dir_desktop_only": "Opening the data directory is only supported in the desktop app",
+    "whiteboard_section": "Whiteboard",
+    "whiteboard_detail": "Whiteboard detail",
+    "whiteboard_detail_hint": "How rich AI whiteboards may be: concise keeps text only and saves tokens; standard adds interactive visuals when they help; detailed uses them more generously.",
+    "whiteboard_detail_concise": "Concise (text only)",
+    "whiteboard_detail_standard": "Standard (visuals when helpful)",
+    "whiteboard_detail_detailed": "Detailed (richer visuals)"
   },
   "appearance": {
     "background_color": "Background Color",
@@ -410,6 +419,41 @@
     "cancel": "Cancel",
     "empty": "No subfolders",
     "loading": "Loading…"
+  },
+  "prompt_templates": {
+    "manage": "Manage templates…",
+    "title": "Prompt Templates",
+    "sets": "Template sets",
+    "builtin": "Built-in",
+    "custom": "Custom",
+    "modified": "Modified",
+    "new_set": "New set",
+    "load_failed": "Failed to load template sets",
+    "name": "ID",
+    "name_hint": "Identifies the set; cannot change after saving.",
+    "label": "Display name",
+    "description": "Description",
+    "quiz_template": "Quiz generation",
+    "diagnosis_initial_template": "Diagnosis · first analysis",
+    "diagnosis_followup_template": "Diagnosis · follow-up",
+    "diagnosis_report_template": "Diagnosis · final report",
+    "vars_hint": "Placeholders",
+    "select_hint": "Select a template set on the left, or create a new one.",
+    "save": "Save",
+    "saving": "Saving…",
+    "delete": "Delete",
+    "reset": "Reset to built-in",
+    "confirm_delete": "Delete this template set?",
+    "confirm_reset": "Discard your edits and restore the built-in version?",
+    "error_name_required": "Name is required",
+    "error_name_taken": "That name is already used by another set"
+  },
+  "whiteboard": {
+    "viz_error": "This visualisation could not be rendered.",
+    "unsupported": "Unsupported visualisation type.",
+    "step_of": "Step {current} / {total}",
+    "prev_step": "Previous",
+    "next_step": "Next"
   },
   "enums": {
     "mode": {

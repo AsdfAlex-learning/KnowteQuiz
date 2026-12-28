@@ -342,10 +342,17 @@ pub async fn ask_turn(
     let context = turn_context(&session, &concept, answer);
     let context_json = serde_json::to_string(&context)
         .map_err(|e| AppError::Internal(format!("Failed to serialize turn context: {e}")))?;
+    // Whiteboard detail level may raise the output-token budget so viz specs
+    // are not truncated mid-JSON; the user's llm.max_tokens stays the floor.
+    let mut turn_llm = settings.llm.clone();
+    turn_llm.max_tokens = crate::services::exploration::viz_spec::whiteboard_max_tokens(
+        turn_llm.max_tokens,
+        &settings.whiteboard.detail,
+    );
     let raw = quiz_engine::call_llm_with_system(
-        &settings.llm,
+        &turn_llm,
         prompt::EXPLORATION_SYSTEM_PROMPT,
-        &prompt::turn_prompt(&context_json),
+        &prompt::turn_prompt(&context_json, &settings.whiteboard.detail),
         0.4,
         LlmRunKind::ExplorationTurn,
         data_dir,
@@ -369,7 +376,7 @@ pub async fn ask_turn(
     };
 
     let response = parse_turn(&value)?;
-    apply_turn(&mut session, answer, response);
+    apply_turn(&mut session, answer, response, &settings.whiteboard.detail);
     session.updated_at = chrono::Local::now().to_rfc3339();
     session_store::save_session(data_dir, &session)?;
     Ok(session)
@@ -545,6 +552,7 @@ struct TurnResponse {
     next_concept_id: Option<String>,
     next_question: Option<String>,
     whiteboard_md: Option<String>,
+    whiteboard_blocks: Vec<crate::models::whiteboard::WhiteboardBlock>,
     covered_concepts: Vec<String>,
 }
 
@@ -601,6 +609,9 @@ fn parse_turn(value: &Value) -> Result<TurnResponse, AppError> {
         next_concept_id: optional_string(value.get("next_concept_id")),
         next_question: optional_string(value.get("next_question")),
         whiteboard_md: optional_string(value.get("whiteboard_md")),
+        whiteboard_blocks: crate::services::exploration::viz_spec::parse_whiteboard_blocks(
+            value.get("whiteboard_blocks"),
+        ),
         covered_concepts: value
             .get("covered_concepts")
             .and_then(|v| v.as_array())
@@ -623,7 +634,12 @@ fn optional_string(value: Option<&Value>) -> Option<String> {
         .map(str::to_string)
 }
 
-fn apply_turn(session: &mut ExplorationSession, answer: &str, response: TurnResponse) {
+fn apply_turn(
+    session: &mut ExplorationSession,
+    answer: &str,
+    response: TurnResponse,
+    detail: &str,
+) {
     let current_index = session.active_group;
     let concept_id = session.groups[current_index].concept_id.clone();
     let concept_title = session
@@ -663,13 +679,31 @@ fn apply_turn(session: &mut ExplorationSession, answer: &str, response: TurnResp
         covered.push(concept_id.clone());
     }
 
-    let whiteboard = response.whiteboard_md.map(|content_md| WhiteboardStep {
-        id: uuid::Uuid::new_v4().simple().to_string(),
-        concept_id: concept_id.clone(),
-        title: concept_title,
-        content_md,
-        group_index: current_index,
-    });
+    // Prefer the typed block array when the model provided one; fall back to the
+    // legacy single Markdown field. Invalid or detail-filtered viz blocks
+    // degrade to prose instead of losing the whiteboard entirely.
+    let mut blocks =
+        crate::services::exploration::viz_spec::apply_detail(response.whiteboard_blocks, detail);
+    if blocks.is_empty() {
+        if let Some(block) = response
+            .whiteboard_md
+            .as_deref()
+            .and_then(crate::services::exploration::viz_spec::markdown_block)
+        {
+            blocks.push(block);
+        }
+    }
+    let whiteboard = if blocks.is_empty() {
+        None
+    } else {
+        Some(WhiteboardStep {
+            id: uuid::Uuid::new_v4().simple().to_string(),
+            concept_id: concept_id.clone(),
+            title: concept_title,
+            blocks,
+            group_index: current_index,
+        })
+    };
 
     {
         let group = &mut session.groups[current_index];
@@ -794,6 +828,7 @@ pub(crate) async fn ensure_current_question(
     let context = serde_json::json!({
         "concept": concept,
         "baseline": session.baseline,
+        "is_first_question": session.groups.is_empty(),
         "graph": session
             .graph
             .concepts
@@ -801,7 +836,9 @@ pub(crate) async fn ensure_current_question(
             .map(|concept| serde_json::json!({
                 "id": concept.id,
                 "title": concept.title,
+                "summary": concept.summary,
                 "depth": concept.depth,
+                "prereqs": concept.prereqs,
                 "covered": concept.covered,
             }))
             .collect::<Vec<_>>(),
@@ -862,6 +899,13 @@ fn clean_question(raw: &str) -> String {
 
 fn turn_context(session: &ExplorationSession, concept: &Concept, answer: &str) -> Value {
     let covered: HashSet<String> = session.covered_concept_ids().into_iter().collect();
+    // `active_groups` stops before the pending group, so the question the
+    // learner is answering now must be passed explicitly. Without it the model
+    // judges against an earlier question and reuses stale numbers/examples.
+    let current_question = session
+        .groups
+        .get(session.active_group)
+        .map(|group| group.question.prompt_md.clone());
     let recent: Vec<Value> = session
         .active_groups()
         .iter()
@@ -880,6 +924,7 @@ fn turn_context(session: &ExplorationSession, concept: &Concept, answer: &str) -
 
     serde_json::json!({
         "current_concept": concept,
+        "current_question": current_question,
         "baseline": session.baseline,
         "concepts": session
             .graph
@@ -888,7 +933,9 @@ fn turn_context(session: &ExplorationSession, concept: &Concept, answer: &str) -
             .map(|concept| serde_json::json!({
                 "id": concept.id,
                 "title": concept.title,
+                "summary": concept.summary,
                 "depth": concept.depth,
+                "prereqs": concept.prereqs,
                 "covered": covered.contains(&concept.id),
             }))
             .collect::<Vec<_>>(),
@@ -1018,6 +1065,7 @@ mod tests {
             next_concept_id: Some("c2".to_string()),
             next_question: Some("Next question?".to_string()),
             whiteboard_md: Some("| a | b |".to_string()),
+            whiteboard_blocks: vec![],
             covered_concepts: covered.iter().map(|id| id.to_string()).collect(),
         }
     }
@@ -1034,6 +1082,20 @@ mod tests {
     }
 
     #[test]
+    fn turn_context_includes_the_current_question() {
+        let mut session = active_session();
+        session.groups[0].question.prompt_md = "Current question?".to_string();
+        let concept = graph().concepts[0].clone();
+
+        let context = turn_context(&session, &concept, "My answer.");
+
+        assert_eq!(context["current_question"], "Current question?");
+        assert_eq!(context["user_answer"], "My answer.");
+        assert_eq!(context["recent_turns"].as_array().map(Vec::len), Some(0));
+        assert_eq!(context["concepts"][0]["summary"], "");
+    }
+
+    #[test]
     fn apply_turn_ignores_coverage_of_unrelated_concepts() {
         let mut session = active_session();
 
@@ -1041,6 +1103,7 @@ mod tests {
             &mut session,
             "Because.",
             response(NextAction::Advance, &["c1", "c99"]),
+            "standard",
         );
 
         assert_eq!(session.groups[0].covered_after, vec!["c1"]);
@@ -1063,6 +1126,7 @@ mod tests {
             &mut session,
             "Because.",
             response(NextAction::Advance, &["c1"]),
+            "standard",
         );
 
         assert_eq!(session.status, SessionStatus::Active);
@@ -1080,9 +1144,62 @@ mod tests {
     fn advance_always_credits_the_current_concept() {
         let mut session = active_session();
 
-        apply_turn(&mut session, "Because.", response(NextAction::Advance, &[]));
+        apply_turn(
+            &mut session,
+            "Because.",
+            response(NextAction::Advance, &[]),
+            "standard",
+        );
 
         assert_eq!(session.groups[0].covered_after, vec!["c1"]);
+    }
+
+    #[test]
+    fn viz_blocks_land_in_the_whiteboard_step() {
+        use crate::models::whiteboard::WhiteboardBlock;
+        let mut session = active_session();
+        let mut turn = response(NextAction::Advance, &["c1"]);
+        turn.whiteboard_blocks = crate::services::exploration::viz_spec::parse_whiteboard_blocks(
+            Some(&serde_json::json!([
+                { "type": "markdown", "md": "Intro" },
+                { "type": "viz", "viz": { "kind": "stepper", "title": "T", "steps": [{ "title": "s1", "md": "step one" }] } }
+            ])),
+        );
+
+        apply_turn(&mut session, "Because.", turn, "standard");
+
+        let blocks = &session.groups[0]
+            .whiteboard
+            .as_ref()
+            .expect("whiteboard should exist")
+            .blocks;
+        assert_eq!(blocks.len(), 2);
+        assert!(matches!(&blocks[1], WhiteboardBlock::Viz { .. }));
+    }
+
+    #[test]
+    fn concise_detail_drops_viz_blocks_and_falls_back_to_prose() {
+        use crate::models::whiteboard::WhiteboardBlock;
+        let mut session = active_session();
+        let mut turn = response(NextAction::Advance, &["c1"]);
+        turn.whiteboard_blocks = crate::services::exploration::viz_spec::parse_whiteboard_blocks(
+            Some(&serde_json::json!([
+                { "type": "viz", "viz": { "kind": "stepper", "title": "T", "steps": [{ "title": "s1", "md": "step one" }] } }
+            ])),
+        );
+
+        apply_turn(&mut session, "Because.", turn, "concise");
+
+        let blocks = &session.groups[0]
+            .whiteboard
+            .as_ref()
+            .expect("whiteboard should fall back to prose")
+            .blocks;
+        assert_eq!(blocks.len(), 1);
+        assert!(
+            matches!(&blocks[0], WhiteboardBlock::Markdown { md } if md == "| a | b |"),
+            "legacy whiteboard_md should be the fallback: {blocks:?}"
+        );
     }
 
     #[test]
@@ -1093,6 +1210,7 @@ mod tests {
             &mut session,
             "I don't know",
             response(NextAction::Hint, &[]),
+            "standard",
         );
 
         assert_eq!(session.active_group, 1);
@@ -1112,6 +1230,7 @@ mod tests {
             &mut session,
             "Done.",
             response(NextAction::Complete, &["c1"]),
+            "standard",
         );
         assert_eq!(session.status, SessionStatus::Completed);
         assert_eq!(session.groups.len(), 1);
@@ -1123,6 +1242,7 @@ mod tests {
             &mut session,
             "Both.",
             response(NextAction::Advance, &["c1", "c2"]),
+            "standard",
         );
         assert_eq!(session.status, SessionStatus::Completed);
         assert_eq!(session.groups.len(), 1);
@@ -1145,6 +1265,7 @@ mod tests {
             &mut session,
             "Still not sure",
             response(NextAction::Hint, &[]),
+            "standard",
         );
 
         let result = session.groups[3].result.as_ref().expect("result");

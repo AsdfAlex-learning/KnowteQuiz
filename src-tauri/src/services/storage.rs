@@ -9,7 +9,7 @@ const APP_DATA_SUBDIR: &str = "knowtequiz";
 /// Tauri bundle identifier; `app_data_dir()` resolves to
 /// `<data_dir>/<identifier>`. Keep in sync with `tauri.conf.json`.
 pub const APP_IDENTIFIER: &str = "com.knowtequiz.app";
-const MANAGED_DATA_FILES: [&str; 8] = [
+const MANAGED_DATA_FILES: [&str; 10] = [
     "settings.json",
     "settings.json.bak",
     "mistakes.jsonl",
@@ -18,6 +18,8 @@ const MANAGED_DATA_FILES: [&str; 8] = [
     "mistakes.json.bak",
     "index.json",
     "index.json.bak",
+    "prompt_templates.json",
+    "prompt_templates.json.bak",
 ];
 
 /// User-data directories that belong in the same backup domain as the

@@ -31,6 +31,20 @@
         >
           {{ msg.follow_up }}
         </p>
+
+        <!-- Optional whiteboard explanation: the agent attaches these only when
+             the concept really needs a visual. Expanded by default since that
+             judgment already means "necessary"; the learner can tuck it away. -->
+        <div v-if="msg.whiteboard_blocks?.length" class="mt-2 pt-2 border-t border-[var(--separator)]">
+          <button
+            class="btn btn--plain btn--sm"
+            :data-testid="`diagnosis-whiteboard-toggle-${i}`"
+            @click="toggleWhiteboard(i)"
+          >
+            {{ isWhiteboardOpen(i) ? t('quiz.whiteboard_hide') : t('quiz.whiteboard_show') }}
+          </button>
+          <WhiteboardBlocks v-if="isWhiteboardOpen(i)" :blocks="msg.whiteboard_blocks" class="mt-2" />
+        </div>
       </div>
     </div>
 
@@ -67,9 +81,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { useI18n } from '@/composables/useI18n';
 import type { DiagnosisRound } from '@/types/diagnosis';
+import WhiteboardBlocks from '@/components/Whiteboard/WhiteboardBlocks.vue';
 
 const { t } = useI18n();
 
@@ -98,6 +113,22 @@ const emit = defineEmits<{
 }>();
 
 const reply = ref('');
+
+/** Whiteboards are expanded when they arrive (the agent only adds one when it
+ * judged the visual necessary); this set tracks the ones the learner folded. */
+const collapsedWhiteboards = reactive(new Set<number>());
+
+function isWhiteboardOpen(index: number): boolean {
+  return !collapsedWhiteboards.has(index);
+}
+
+function toggleWhiteboard(index: number) {
+  if (collapsedWhiteboards.has(index)) {
+    collapsedWhiteboards.delete(index);
+  } else {
+    collapsedWhiteboards.add(index);
+  }
+}
 
 function handleEnter(event: KeyboardEvent) {
   if (event.isComposing || event.keyCode === 229) return;

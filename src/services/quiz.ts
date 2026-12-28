@@ -3,8 +3,8 @@ import type {
   QuizQuestion,
   QuizEvent,
   DiagnosisEvent,
+  DiagnosisFollowUpData,
   DiagnosisReport,
-  BlindSpot,
   DiagnosisRound,
 } from '../types';
 import { runEventStream } from './tauri';
@@ -32,7 +32,7 @@ function dispatchQuizEvent(msg: QuizEvent, h: QuizEventHandlers): void {
 interface DiagnosisEventHandlers {
   onPhase?: (phase: string) => void;
   onInitial: (data: DiagnosisRound) => void;
-  onFollowUp: (data: { question: string; blind_spots: BlindSpot[] }) => void;
+  onFollowUp: (data: DiagnosisFollowUpData) => void;
   onReport: (data: DiagnosisReport) => void;
   onError: (msg: string) => void;
 }
@@ -72,7 +72,7 @@ export async function submitAnswerAdvanced(
   note_path: string,
   onPhase: ((phase: string) => void) | undefined,
   onInitial: (data: DiagnosisRound) => void,
-  onFollowUp: (data: { question: string; blind_spots: BlindSpot[] }) => void,
+  onFollowUp: (data: DiagnosisFollowUpData) => void,
   onReport: (data: DiagnosisReport) => void,
   onError: (msg: string) => void,
   options: StreamOptions = {}
@@ -107,7 +107,7 @@ export async function diagnoseFollowUp(
   sessionId: string,
   userReply: string,
   onPhase: ((phase: string) => void) | undefined,
-  onFollowUp: (data: { question: string; blind_spots: BlindSpot[] }) => void,
+  onFollowUp: (data: DiagnosisFollowUpData) => void,
   onReport: (data: DiagnosisReport) => void,
   onError: (msg: string) => void,
   options: StreamOptions = {}

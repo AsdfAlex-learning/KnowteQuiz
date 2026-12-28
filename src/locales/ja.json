@@ -107,7 +107,9 @@
     "mark_correct": "この答えは正解でした",
     "undo_mark_correct": "取り消し：正解としてマーク",
     "generation_ended": "問題生成のストリームが予期せず終了しました",
-    "diagnosis_ended": "診断のストリームが予期せず終了しました"
+    "diagnosis_ended": "診断のストリームが予期せず終了しました",
+    "whiteboard_show": "ホワイトボードを表示",
+    "whiteboard_hide": "ホワイトボードを隠す"
   },
   "settings_page": {
     "title": "設定",
@@ -128,6 +130,7 @@
     "api_url": "API URL",
     "api_key": "API キー",
     "model": "モデル",
+    "model_custom": "カスタムモデル…",
     "temperature": "温度",
     "max_tokens": "最大トークン数",
     "test_connection": "接続テスト",
@@ -178,7 +181,13 @@
     "general_tab": "一般",
     "appearance_tab": "外観",
     "not_loaded": "設定が読み込まれていないため、上書き保存を拒否しました",
-    "data_dir_desktop_only": "データフォルダを開けるのはデスクトップ版のみです"
+    "data_dir_desktop_only": "データフォルダを開けるのはデスクトップ版のみです",
+    "whiteboard_section": "ホワイトボード",
+    "whiteboard_detail": "ホワイトボードの詳細度",
+    "whiteboard_detail_hint": "AI ホワイトボードの豊富さ：簡潔は文字のみでトークン節約、標準は役立つときにインタラクティブな可視化を追加、詳細はより積極的に可視化を使います。",
+    "whiteboard_detail_concise": "簡潔（文字のみ）",
+    "whiteboard_detail_standard": "標準（必要に応じて可視化）",
+    "whiteboard_detail_detailed": "詳細（より豊富な可視化）"
   },
   "appearance": {
     "background_color": "背景色",
@@ -396,6 +405,41 @@
     "cancel": "キャンセル",
     "empty": "サブフォルダーはありません",
     "loading": "読み込み中…"
+  },
+  "prompt_templates": {
+    "manage": "テンプレートを管理…",
+    "title": "プロンプトテンプレート",
+    "sets": "テンプレートセット",
+    "builtin": "内蔵",
+    "custom": "カスタム",
+    "modified": "変更済み",
+    "new_set": "新規セット",
+    "load_failed": "テンプレートセットの読み込みに失敗しました",
+    "name": "ID",
+    "name_hint": "セットを識別するIDです。保存後は変更できません。",
+    "label": "表示名",
+    "description": "説明",
+    "quiz_template": "クイズ生成",
+    "diagnosis_initial_template": "診断 · 初回分析",
+    "diagnosis_followup_template": "診断 · 追加質問",
+    "diagnosis_report_template": "診断 · 最終レポート",
+    "vars_hint": "使用できるプレースホルダー",
+    "select_hint": "左からテンプレートセットを選ぶか、新規作成してください。",
+    "save": "保存",
+    "saving": "保存中…",
+    "delete": "削除",
+    "reset": "内蔵版に戻す",
+    "confirm_delete": "このテンプレートセットを削除しますか？",
+    "confirm_reset": "変更を破棄して内蔵版に戻しますか？",
+    "error_name_required": "IDを入力してください",
+    "error_name_taken": "このIDは既に使われています"
+  },
+  "whiteboard": {
+    "viz_error": "この可視化はレンダリングできませんでした。",
+    "unsupported": "サポートされていない可視化タイプです。",
+    "step_of": "ステップ {current} / {total}",
+    "prev_step": "前へ",
+    "next_step": "次へ"
   },
   "enums": {
     "mode": {

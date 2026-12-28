@@ -1,5 +1,6 @@
-export type SessionStatus = 'initializing' | 'awaiting_domain_confirm' | 'active' | 'completed';
+import type { WhiteboardBlock } from './whiteboard';
 
+export type SessionStatus = 'initializing' | 'awaiting_domain_confirm' | 'active' | 'completed';
 export type SessionOrigin = { kind: 'new' } | { kind: 'imported'; source_path: string };
 
 export type Verdict = 'correct' | 'partial' | 'wrong' | 'unknown';
@@ -61,8 +62,20 @@ export interface WhiteboardStep {
   id: string;
   concept_id: string;
   title: string;
-  content_md: string;
+  /** Typed content blocks; the backend always normalises legacy `content_md`
+   * into blocks, but the field stays optional for robustness. */
+  blocks?: WhiteboardBlock[];
+  /** Legacy single-Markdown shape, kept for older payloads. */
+  content_md?: string;
   group_index: number;
+}
+
+/** Blocks to render for a whiteboard step, folding the legacy shape into one
+ * Markdown block so callers never branch on the stored format. */
+export function whiteboardBlocksOf(step: WhiteboardStep): WhiteboardBlock[] {
+  if (step.blocks?.length) return step.blocks;
+  const legacy = step.content_md?.trim();
+  return legacy ? [{ type: 'markdown', md: legacy }] : [];
 }
 
 /** A `/btw` question and answer, kept outside the learning timeline. */

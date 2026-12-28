@@ -4,8 +4,11 @@ use crate::models::settings::{LlmConfig, Settings};
 use crate::services::llm_service::ConnectionTestResult;
 use crate::services::llm_service::LlmCapabilities;
 use crate::services::storage::{DataBackupResult, DataRestoreResult, DataStatus};
-use crate::services::{config, llm_service, media_service, mistake_service, storage};
+use crate::services::{
+    config, llm_service, media_service, mistake_service, prompt_template_service, storage,
+};
 use crate::utils::blocking::blocking_call;
+use crate::utils::prompt_templates::PromptTemplateSet;
 use tauri::{AppHandle, Manager};
 
 #[tauri::command]
@@ -25,8 +28,34 @@ pub async fn save_settings(app: AppHandle, settings: Settings) -> Result<bool, A
 }
 
 #[tauri::command]
-pub async fn list_prompt_templates() -> Result<Vec<(String, String, String)>, AppError> {
-    Ok(crate::utils::prompt_templates::list_template_sets())
+pub async fn list_prompt_templates(app: AppHandle) -> Result<Vec<PromptTemplateSet>, AppError> {
+    let data_dir = storage::get_data_dir(&app)?;
+    blocking_call("List prompt templates", move || {
+        prompt_template_service::list_effective_sets(&data_dir)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn save_prompt_template(
+    app: AppHandle,
+    template: PromptTemplateSet,
+) -> Result<bool, AppError> {
+    let data_dir = storage::get_data_dir(&app)?;
+    blocking_call("Save prompt template", move || {
+        prompt_template_service::save_set(&data_dir, &template)
+    })
+    .await?;
+    Ok(true)
+}
+
+#[tauri::command]
+pub async fn delete_prompt_template(app: AppHandle, name: String) -> Result<bool, AppError> {
+    let data_dir = storage::get_data_dir(&app)?;
+    blocking_call("Delete prompt template", move || {
+        prompt_template_service::delete_set(&data_dir, &name)
+    })
+    .await
 }
 
 #[tauri::command]

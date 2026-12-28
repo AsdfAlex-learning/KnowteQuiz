@@ -107,7 +107,9 @@
     "mark_correct": "이 답은 맞았습니다",
     "undo_mark_correct": "취소: 정답으로 표시",
     "generation_ended": "문제 생성 스트림이 예기치 않게 종료되었습니다",
-    "diagnosis_ended": "진단 스트림이 예기치 않게 종료되었습니다"
+    "diagnosis_ended": "진단 스트림이 예기치 않게 종료되었습니다",
+    "whiteboard_show": "화이트보드 보기",
+    "whiteboard_hide": "화이트보드 숨기기"
   },
   "settings_page": {
     "title": "설정",
@@ -128,6 +130,7 @@
     "api_url": "API URL",
     "api_key": "API 키",
     "model": "모델",
+    "model_custom": "사용자 지정 모델…",
     "temperature": "온도",
     "max_tokens": "최대 토큰 수",
     "test_connection": "연결 테스트",
@@ -178,7 +181,13 @@
     "general_tab": "일반",
     "appearance_tab": "외형",
     "not_loaded": "설정을 불러오지 않아 덮어쓰기를 거부했습니다",
-    "data_dir_desktop_only": "데이터 폴더 열기는 데스크톱 앱에서만 지원됩니다"
+    "data_dir_desktop_only": "데이터 폴더 열기는 데스크톱 앱에서만 지원됩니다",
+    "whiteboard_section": "화이트보드",
+    "whiteboard_detail": "화이트보드 상세도",
+    "whiteboard_detail_hint": "AI 화이트보드의 풍부함: 간결은 텍스트만 유지해 토큰을 절약하고, 표준은 도움이 될 때 인터랙티브 시각화를 추가하며, 상세는 시각화를 더 적극적으로 사용합니다.",
+    "whiteboard_detail_concise": "간결 (텍스트만)",
+    "whiteboard_detail_standard": "표준 (필요시 시각화)",
+    "whiteboard_detail_detailed": "상세 (더 풍부한 시각화)"
   },
   "appearance": {
     "background_color": "배경색",
@@ -396,6 +405,41 @@
     "cancel": "취소",
     "empty": "하위 폴더 없음",
     "loading": "불러오는 중…"
+  },
+  "prompt_templates": {
+    "manage": "템플릿 관리…",
+    "title": "프롬프트 템플릿",
+    "sets": "템플릿 세트",
+    "builtin": "기본 제공",
+    "custom": "사용자 지정",
+    "modified": "수정됨",
+    "new_set": "새 세트",
+    "load_failed": "템플릿 세트를 불러오지 못했습니다",
+    "name": "ID",
+    "name_hint": "세트를 식별하는 ID입니다. 저장 후에는 변경할 수 없습니다.",
+    "label": "표시 이름",
+    "description": "설명",
+    "quiz_template": "퀴즈 생성",
+    "diagnosis_initial_template": "진단 · 첫 분석",
+    "diagnosis_followup_template": "진단 · 추가 질문",
+    "diagnosis_report_template": "진단 · 최종 보고서",
+    "vars_hint": "사용 가능한 자리 표시자",
+    "select_hint": "왼쪽에서 템플릿 세트를 선택하거나 새로 만드세요.",
+    "save": "저장",
+    "saving": "저장 중…",
+    "delete": "삭제",
+    "reset": "기본 제공 버전으로 복원",
+    "confirm_delete": "이 템플릿 세트를 삭제할까요?",
+    "confirm_reset": "수정 사항을 버리고 기본 제공 버전으로 복원할까요?",
+    "error_name_required": "ID를 입력하세요",
+    "error_name_taken": "이 ID는 이미 다른 세트에서 사용 중입니다"
+  },
+  "whiteboard": {
+    "viz_error": "이 시각화를 렌더링할 수 없습니다.",
+    "unsupported": "지원되지 않는 시각화 유형입니다.",
+    "step_of": "{current} / {total} 단계",
+    "prev_step": "이전",
+    "next_step": "다음"
   },
   "enums": {
     "mode": {

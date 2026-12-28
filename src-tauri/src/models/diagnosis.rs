@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::models::whiteboard::WhiteboardBlock;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BlindSpot {
     pub tag: String,
@@ -17,6 +19,11 @@ pub struct DiagnosisRound {
     pub blind_spots: Vec<BlindSpot>,
     #[serde(default)]
     pub follow_up: Option<String>,
+    /// Optional whiteboard blocks attached to this turn's explanation. The
+    /// agent includes these only when a concept really needs a visual; older
+    /// sessions and most turns simply have none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub whiteboard_blocks: Vec<WhiteboardBlock>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

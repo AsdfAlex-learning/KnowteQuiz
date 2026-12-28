@@ -229,6 +229,8 @@ pub struct Settings {
     #[serde(default)]
     pub exploration: ExplorationSettings,
     #[serde(default)]
+    pub whiteboard: WhiteboardSettings,
+    #[serde(default)]
     pub cors: CorsSettings,
 }
 
@@ -251,6 +253,29 @@ impl Default for ExplorationSettings {
 
 pub fn default_baseline_level() -> u32 {
     50
+}
+
+/// Whiteboard rendering preferences shared by the exploration whiteboard and
+/// the diagnosis chat. `detail` also drives how much output-token budget the
+/// LLM calls that may produce visualisations are given.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WhiteboardSettings {
+    /// One of `concise` | `standard` | `detailed`. Unknown values fall back
+    /// to `standard` at use sites, so this stays forward compatible.
+    #[serde(default = "default_whiteboard_detail")]
+    pub detail: String,
+}
+
+impl Default for WhiteboardSettings {
+    fn default() -> Self {
+        Self {
+            detail: default_whiteboard_detail(),
+        }
+    }
+}
+
+pub fn default_whiteboard_detail() -> String {
+    "standard".to_string()
 }
 
 fn default_ui_language() -> String {

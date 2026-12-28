@@ -1,11 +1,12 @@
-//! Data directory backup/status endpoints and prompt template listing.
+//! Data directory backup/status endpoints and prompt template management.
 
-use axum::extract::{Json, State};
+use axum::extract::{Json, Path, State};
 use std::sync::Arc;
 
 use crate::errors::AppError;
 use crate::services::storage;
 use crate::utils::blocking::blocking_call;
+use crate::utils::prompt_templates::PromptTemplateSet;
 
 use super::AppState;
 
@@ -41,6 +42,36 @@ pub(super) async fn restore_latest_backup_handler(
 }
 
 pub(super) async fn list_prompt_templates_handler(
-) -> Result<Json<Vec<(String, String, String)>>, AppError> {
-    Ok(Json(crate::utils::prompt_templates::list_template_sets()))
+    State(state): State<Arc<AppState>>,
+) -> Result<Json<Vec<PromptTemplateSet>>, AppError> {
+    let data_dir = state.data_dir.clone();
+    let sets = blocking_call("List prompt templates", move || {
+        crate::services::prompt_template_service::list_effective_sets(&data_dir)
+    })
+    .await?;
+    Ok(Json(sets))
+}
+
+pub(super) async fn save_prompt_template_handler(
+    State(state): State<Arc<AppState>>,
+    Json(template): Json<PromptTemplateSet>,
+) -> Result<Json<bool>, AppError> {
+    let data_dir = state.data_dir.clone();
+    blocking_call("Save prompt template", move || {
+        crate::services::prompt_template_service::save_set(&data_dir, &template)
+    })
+    .await?;
+    Ok(Json(true))
+}
+
+pub(super) async fn delete_prompt_template_handler(
+    State(state): State<Arc<AppState>>,
+    Path(name): Path<String>,
+) -> Result<Json<bool>, AppError> {
+    let data_dir = state.data_dir.clone();
+    let removed = blocking_call("Delete prompt template", move || {
+        crate::services::prompt_template_service::delete_set(&data_dir, &name)
+    })
+    .await?;
+    Ok(Json(removed))
 }

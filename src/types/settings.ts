@@ -131,6 +131,14 @@ export interface ExplorationSettings {
   default_baseline: number;
 }
 
+/** Whiteboard rendering preferences shared by exploration and diagnosis. */
+export type WhiteboardDetail = 'concise' | 'standard' | 'detailed';
+
+export interface WhiteboardSettings {
+  /** How rich LLM-generated whiteboards may be; `concise` disables interactive blocks. */
+  detail: WhiteboardDetail;
+}
+
 export interface Settings {
   version: string;
   ui_language: string;
@@ -140,5 +148,6 @@ export interface Settings {
   workspace: WorkspaceState;
   theme_config: ThemeConfig;
   exploration: ExplorationSettings;
+  whiteboard: WhiteboardSettings;
   cors: CorsSettings;
 }

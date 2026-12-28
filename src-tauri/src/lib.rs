@@ -51,6 +51,8 @@ pub fn run_desktop() {
             settings::get_settings,
             settings::save_settings,
             settings::list_prompt_templates,
+            settings::save_prompt_template,
+            settings::delete_prompt_template,
             settings::test_connection,
             settings::probe_llm,
             settings::list_models,
@@ -93,23 +95,25 @@ pub fn run_desktop() {
         .expect("error while running KnowteQuiz");
 }
 
-pub fn run_web_server(port: u16, data_dir_override: Option<String>) {
+pub fn run_web_server(port: u16, data_dir_override: Option<String>, lan: bool) {
     let rt = tokio::runtime::Runtime::new().expect("Failed to create tokio runtime");
     if let Err(e) = rt.block_on(web_server::start(
         port,
         data_dir_override.map(std::path::PathBuf::from),
+        lan,
     )) {
         eprintln!("Web server failed: {}", e);
         std::process::exit(1);
     }
 }
 
-pub fn run_both(port: u16, data_dir_override: Option<String>) {
+pub fn run_both(port: u16, data_dir_override: Option<String>, lan: bool) {
     std::thread::spawn(move || {
         let rt = tokio::runtime::Runtime::new().expect("Failed to create tokio runtime");
         if let Err(e) = rt.block_on(web_server::start(
             port,
             data_dir_override.map(std::path::PathBuf::from),
+            lan,
         )) {
             // The web server is an optional companion in `--mode=both`:
             // a busy port must not take the desktop window down with it.

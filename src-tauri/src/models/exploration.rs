@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::models::whiteboard::WhiteboardBlock;
+
 /// Version stamped on every persisted exploration session and learning-history
 /// export. Bump only when the on-disk shape changes incompatibly.
 pub const EXPLORATION_FORMAT_VERSION: u32 = 1;
@@ -115,14 +117,56 @@ pub struct TurnResult {
     pub hint: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// Typed content blocks (Markdown and interactive visualisations). Older
+/// sessions stored a single `content_md` string; the compat shim below folds
+/// that into one Markdown block on read. Serialization always emits `blocks`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(from = "WhiteboardStepCompat")]
 pub struct WhiteboardStep {
     pub id: String,
     pub concept_id: String,
     #[serde(default)]
     pub title: String,
-    pub content_md: String,
+    #[serde(default)]
+    pub blocks: Vec<WhiteboardBlock>,
     pub group_index: usize,
+}
+
+/// Accepts both the legacy `{ content_md }` shape and the current `{ blocks }`
+/// shape so sessions and learning-history exports written before interactive
+/// whiteboards keep loading unchanged.
+#[derive(Deserialize)]
+struct WhiteboardStepCompat {
+    id: String,
+    concept_id: String,
+    #[serde(default)]
+    title: String,
+    #[serde(default)]
+    content_md: Option<String>,
+    #[serde(default)]
+    blocks: Vec<WhiteboardBlock>,
+    group_index: usize,
+}
+
+impl From<WhiteboardStepCompat> for WhiteboardStep {
+    fn from(compat: WhiteboardStepCompat) -> Self {
+        let blocks = if !compat.blocks.is_empty() {
+            compat.blocks
+        } else {
+            compat
+                .content_md
+                .filter(|md| !md.trim().is_empty())
+                .map(|md| vec![WhiteboardBlock::Markdown { md }])
+                .unwrap_or_default()
+        };
+        WhiteboardStep {
+            id: compat.id,
+            concept_id: compat.concept_id,
+            title: compat.title,
+            blocks,
+            group_index: compat.group_index,
+        }
+    }
 }
 
 /// A `/btw` question. Kept out of the timeline: it never advances the cursor
@@ -137,7 +181,7 @@ pub struct AsideTurn {
     pub created_at: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TurnGroup {
     pub concept_id: String,
     pub question: Question,
@@ -297,6 +341,7 @@ impl ExplorationSession {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::models::whiteboard::{StepperSpec, StepperStep, VizSpec};
 
     fn group(concept_id: &str, covered: &[&str], group_index: usize) -> TurnGroup {
         TurnGroup {
@@ -316,7 +361,9 @@ mod tests {
                 id: format!("wb-{group_index}"),
                 concept_id: concept_id.to_string(),
                 title: "Board".to_string(),
-                content_md: "| a | b |".to_string(),
+                blocks: vec![WhiteboardBlock::Markdown {
+                    md: "| a | b |".to_string(),
+                }],
                 group_index,
             }),
             covered_after: covered.iter().map(|s| s.to_string()).collect(),
@@ -431,5 +478,59 @@ mod tests {
                 source_path: "old.md".to_string()
             }
         );
+    }
+
+    #[test]
+    fn whiteboard_accepts_legacy_content_md_as_a_markdown_block() {
+        let legacy = serde_json::json!({
+            "id": "wb-1",
+            "concept_id": "c1",
+            "title": "Board",
+            "content_md": "| a | b |",
+            "group_index": 0
+        });
+
+        let restored: WhiteboardStep =
+            serde_json::from_value(legacy).expect("legacy whiteboard should deserialize");
+
+        assert_eq!(
+            restored.blocks,
+            vec![WhiteboardBlock::Markdown {
+                md: "| a | b |".to_string()
+            }]
+        );
+    }
+
+    #[test]
+    fn whiteboard_roundtrips_blocks_including_viz() {
+        let step = WhiteboardStep {
+            id: "wb-2".to_string(),
+            concept_id: "c1".to_string(),
+            title: "Board".to_string(),
+            blocks: vec![
+                WhiteboardBlock::Markdown {
+                    md: "Intro".to_string(),
+                },
+                WhiteboardBlock::Viz {
+                    viz: VizSpec::Stepper(StepperSpec {
+                        title: "Derivation".to_string(),
+                        steps: vec![StepperStep {
+                            title: "Step 1".to_string(),
+                            md: "First.".to_string(),
+                        }],
+                    }),
+                },
+            ],
+            group_index: 1,
+        };
+
+        let json = serde_json::to_value(&step).expect("whiteboard should serialize");
+        assert_eq!(json["blocks"][0]["type"], "markdown");
+        assert_eq!(json["blocks"][1]["type"], "viz");
+        assert_eq!(json["blocks"][1]["viz"]["kind"], "stepper");
+
+        let restored: WhiteboardStep =
+            serde_json::from_value(json).expect("whiteboard should deserialize");
+        assert_eq!(restored, step);
     }
 }

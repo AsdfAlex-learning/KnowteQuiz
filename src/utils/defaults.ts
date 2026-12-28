@@ -48,6 +48,9 @@ export function defaultSettings(): Settings {
     exploration: {
       default_baseline: 50,
     },
+    whiteboard: {
+      detail: 'standard',
+    },
     theme_config: {
       preset: 'blue',
       background_color: '',

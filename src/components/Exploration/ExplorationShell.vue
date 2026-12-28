@@ -118,7 +118,12 @@
 
         <div class="pt-2 flex flex-col gap-3">
           <div class="flex items-center gap-3">
-            <button class="btn btn--prominent" :disabled="!explorationStore.canStart" @click="start">
+            <button
+              class="btn btn--prominent"
+              :disabled="!explorationStore.canStart"
+              data-testid="start-exploration"
+              @click="start"
+            >
               {{ explorationStore.creating ? t('exploration.starting') : t('exploration.start') }}
             </button>
             <button v-if="!explorerStore.rootPath" class="btn btn--secondary" @click="explorerStore.chooseFolder()">

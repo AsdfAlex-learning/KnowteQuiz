@@ -309,6 +309,7 @@ export const useQuizStore = defineStore('quiz', () => {
             content: data.question,
             blind_spots: data.blind_spots,
             follow_up: data.question,
+            ...(data.whiteboard_blocks?.length ? { whiteboard_blocks: data.whiteboard_blocks } : {}),
           });
         },
         (report) => {
@@ -362,6 +363,7 @@ export const useQuizStore = defineStore('quiz', () => {
             content: data.question,
             blind_spots: data.blind_spots,
             follow_up: data.question,
+            ...(data.whiteboard_blocks?.length ? { whiteboard_blocks: data.whiteboard_blocks } : {}),
           });
         },
         (report) => {

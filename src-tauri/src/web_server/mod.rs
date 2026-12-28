@@ -19,7 +19,7 @@ mod tests;
 
 use axum::extract::DefaultBodyLimit;
 use axum::handler::Handler;
-use axum::routing::{get, post};
+use axum::routing::{delete, get, post};
 use axum::Router;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -55,7 +55,11 @@ fn get_dist_dir() -> PathBuf {
     PathBuf::from("../dist")
 }
 
-pub async fn start(port: u16, data_dir_override: Option<PathBuf>) -> Result<(), AppError> {
+pub async fn start(
+    port: u16,
+    data_dir_override: Option<PathBuf>,
+    lan: bool,
+) -> Result<(), AppError> {
     // An explicit --data-dir (used by hermetic smoke tests) skips the legacy
     // migration: it is a scratch dir, not a user profile.
     let data_dir = match data_dir_override {
@@ -94,13 +98,28 @@ pub async fn start(port: u16, data_dir_override: Option<PathBuf>) -> Result<(), 
         diagnosis_sessions: Mutex::new(HashMap::new()),
     });
 
-    let app = build_router(app_state, &get_dist_dir());
+    let app = build_router_with_lan(app_state, &get_dist_dir(), lan);
 
-    let listener = tokio::net::TcpListener::bind(security::listener_addr(port))
+    let bind_addr = if lan {
+        security::lan_listener_addr(port)
+    } else {
+        security::listener_addr(port)
+    };
+    let listener = tokio::net::TcpListener::bind(&bind_addr)
         .await
         .map_err(|e| AppError::Internal(format!("Failed to bind TCP listener: {}", e)))?;
 
     println!("KnowteQuiz web server running on http://localhost:{}", port);
+    if lan {
+        for ip in lan_ipv4_addresses() {
+            println!("  LAN: http://{}:{}", ip, port);
+        }
+        println!(
+            "  LAN access enabled (--lan): the API has no authentication. Anyone on this \
+             network can read your notes, change settings and use your configured LLM. \
+             Use only on a trusted network."
+        );
+    }
 
     axum::serve(listener, app)
         .await
@@ -109,10 +128,59 @@ pub async fn start(port: u16, data_dir_override: Option<PathBuf>) -> Result<(), 
     Ok(())
 }
 
+/// Best-effort LAN IPv4 addresses for the startup banner. On Unix the
+/// interface list comes from `ifconfig` (multiple interfaces / VPNs); Windows
+/// and other platforms fall back to a UDP `connect` probe (sends no packets,
+/// just asks the OS which local address would be routed out). Only private
+/// addresses are reported: they are the ones the `--lan` Host policy accepts.
+fn lan_ipv4_addresses() -> Vec<std::net::Ipv4Addr> {
+    let mut ips: Vec<std::net::Ipv4Addr> = Vec::new();
+
+    #[cfg(unix)]
+    if let Ok(output) = std::process::Command::new("ifconfig").output() {
+        let text = String::from_utf8_lossy(&output.stdout);
+        for line in text.lines() {
+            let Some(rest) = line.trim().strip_prefix("inet ") else {
+                continue;
+            };
+            let Some(ip) = rest
+                .split_whitespace()
+                .next()
+                .and_then(|raw| raw.parse::<std::net::Ipv4Addr>().ok())
+            else {
+                continue;
+            };
+            if ip.is_private() && !ips.contains(&ip) {
+                ips.push(ip);
+            }
+        }
+    }
+
+    if ips.is_empty() {
+        if let Ok(socket) = std::net::UdpSocket::bind("0.0.0.0:0") {
+            if socket.connect("8.8.8.8:80").is_ok() {
+                if let Ok(addr) = socket.local_addr() {
+                    if let std::net::IpAddr::V4(ip) = addr.ip() {
+                        if ip.is_private() {
+                            ips.push(ip);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    ips
+}
+
 /// Single source of truth for the route table. Tests build this directly so
 /// the production path patterns are covered. Route params use axum 0.7 `:param`
 /// syntax — `{param}` is axum 0.8 syntax and never matches here.
+#[cfg(test)]
 fn build_router(state: Arc<AppState>, dist_dir: &Path) -> Router {
+    build_router_with_lan(state, dist_dir, false)
+}
+
+fn build_router_with_lan(state: Arc<AppState>, dist_dir: &Path, lan: bool) -> Router {
     let index_path = dist_dir.join("index.html");
     let serve_dir = ServeDir::new(dist_dir).fallback(ServeFile::new(index_path));
 
@@ -229,7 +297,11 @@ fn build_router(state: Arc<AppState>, dist_dir: &Path) -> Router {
         )
         .route(
             "/api/prompt-templates",
-            get(data::list_prompt_templates_handler),
+            get(data::list_prompt_templates_handler).post(data::save_prompt_template_handler),
+        )
+        .route(
+            "/api/prompt-templates/:name",
+            delete(data::delete_prompt_template_handler),
         )
         .route(
             "/api/mistakes",
@@ -256,7 +328,13 @@ fn build_router(state: Arc<AppState>, dist_dir: &Path) -> Router {
         .fallback_service(serve_dir)
         .layer(security::local_cors_layer(&extra_origins))
         .layer(axum::middleware::from_fn(security::security_headers_guard))
-        .layer(axum::middleware::from_fn(security::origin_guard))
-        .layer(axum::middleware::from_fn(security::host_guard))
+        .layer(axum::middleware::from_fn_with_state(
+            Arc::new(security::SecurityMode { lan }),
+            security::origin_guard,
+        ))
+        .layer(axum::middleware::from_fn_with_state(
+            Arc::new(security::SecurityMode { lan }),
+            security::host_guard,
+        ))
         .with_state(state)
 }

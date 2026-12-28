@@ -251,6 +251,7 @@ mod tests {
                     suggestion: "Review move examples.".to_string(),
                 }],
                 follow_up: Some("When does Rust clone?".to_string()),
+                whiteboard_blocks: vec![],
             }],
             current_round: 1,
             max_rounds: 3,

@@ -35,6 +35,7 @@ describe('defaultSettings', () => {
         accent_color: d.theme_config.accent_color,
       },
       exploration: d.exploration,
+      whiteboard: d.whiteboard,
     }).toEqual(golden);
   });
 });

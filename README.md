@@ -22,9 +22,11 @@
 - **Markdown quiz content** — Quiz questions and diagnosis reports render full Markdown + KaTeX.
 - **Mermaid diagrams** — `mermaid` fenced blocks in notes, quiz questions/explanations, diagnosis reports, and exploration whiteboards render as theme-aware SVG. Invalid diagrams fall back to an error message plus the escaped source.
 - **Document conversion** — Drop PDF / DOCX / PPTX / HTML files into your vault; they show up in the tree and convert to Markdown with one click. Text, headings, DOCX tables and embedded images are recovered, and the source file stays for lineage (a "stale" badge appears if you edit the original afterwards). Conversion is pure Rust — no Python, no external runtime.
-- **Exploratory learning** — Pick notes and let the AI reorganise them into a shallow-to-deep knowledge map, then learn it through Socratic questions with a per-turn whiteboard. A 0–100 baseline slider tunes the map and question difficulty. Sessions auto-save and resume on re-entry (silently within 2 hours, otherwise via a restore prompt with full session history). Supports `/undo` `/redo` `/btw` `/skip` `/end`, Markdown learning-history export/import, and step-by-step replay.
+- **Exploratory learning** — Pick notes and let the AI reorganise them into a shallow-to-deep knowledge map, then learn it through Socratic questions with a per-turn whiteboard. Whiteboards support Markdown, interactive function plots with parameter sliders, and step-by-step steppers; explanations follow the chain “original problem → why it is needed → what it is → an example”. A 0–100 baseline slider tunes the map and question difficulty. Sessions auto-save and resume on re-entry (silently within 2 hours, otherwise via a restore prompt with full session history). Supports `/undo` `/redo` `/btw` `/skip` `/end`, Markdown learning-history export/import, and step-by-step replay.
+- **Prompt template editor** — View and edit the built-in quiz/diagnosis templates or create custom sets in Settings; overrides persist locally in `prompt_templates.json`.
+- **Model picker** — Fetch the model list from your OpenAI-compatible endpoint and pick from a dropdown, with a custom-model input as fallback.
 - **Cross-platform** — Built with Tauri v2 for Windows, macOS, and Linux.
-- **Dual runtime** — Same app runs as a Tauri desktop window **or** as a standalone web server (Axum).
+- **Dual runtime** — Same app runs as a Tauri desktop window **or** as a standalone web server (Axum). Pass `--lan` explicitly to expose the web server to LAN devices (no authentication; trusted networks only).
 
 ---
 
@@ -60,6 +62,7 @@ node setup.cjs          # Interactive installer: check env → install deps → 
 ```bash
 node start.cjs              # Desktop app (auto-builds if needed)
 node start.cjs --web        # Web server on http://localhost:14200
+node start.cjs --web --lan  # Expose web server to the LAN (no auth; trusted networks only)
 node start.cjs --dev        # Development mode with hot-reload
 node start.cjs --both       # Desktop + Web simultaneously
 ```

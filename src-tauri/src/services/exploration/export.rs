@@ -2,10 +2,52 @@ use crate::errors::AppError;
 use crate::models::exploration::{
     ExplorationSession, SessionOrigin, SessionStatus, EXPLORATION_FORMAT_VERSION,
 };
+use crate::models::whiteboard::{VizSpec, WhiteboardBlock};
 use crate::services::config;
 use crate::services::exploration::session_store;
 use std::fmt::Write as _;
 use std::path::Path;
+
+/// Markdown exports cannot run interactive widgets, so viz blocks degrade to
+/// a readable static description. The hidden JSON appendix keeps the full
+/// spec, so importing the export restores the interactive version.
+fn render_viz_as_text(viz: &VizSpec) -> String {
+    match viz {
+        VizSpec::FunctionPlot(spec) => {
+            let mut out = format!(
+                "> [交互可视化：函数图像「{}」] `y = {}`",
+                if spec.title.is_empty() {
+                    "未命名"
+                } else {
+                    &spec.title
+                },
+                spec.expression
+            );
+            for variable in &spec.variables {
+                let label = if variable.label.is_empty() {
+                    &variable.name
+                } else {
+                    &variable.label
+                };
+                let _ = write!(out, " · {label} ∈ [{}, {}]", variable.min, variable.max);
+            }
+            out.push_str("（导入学习史后可交互）");
+            out
+        }
+        VizSpec::Stepper(spec) => {
+            let title = if spec.title.is_empty() {
+                "分步演示"
+            } else {
+                &spec.title
+            };
+            let mut out = format!("> [交互可视化：分步演示「{title}」]");
+            for (index, step) in spec.steps.iter().enumerate() {
+                let _ = write!(out, "\n> {}. {}", index + 1, step.title);
+            }
+            out
+        }
+    }
+}
 
 const SESSION_MARKER: &str = "<!-- knowtequiz:session";
 
@@ -103,11 +145,21 @@ pub fn render_markdown(session: &ExplorationSession) -> String {
         if let Some(whiteboard) = &group.whiteboard {
             let _ = writeln!(out, "**白板**：");
             let _ = writeln!(out);
-            let fence = fence_for(&whiteboard.content_md);
-            let _ = writeln!(out, "{fence}md");
-            let _ = writeln!(out, "{}", whiteboard.content_md);
-            let _ = writeln!(out, "{fence}");
-            let _ = writeln!(out);
+            for block in &whiteboard.blocks {
+                match block {
+                    WhiteboardBlock::Markdown { md } => {
+                        let fence = fence_for(md);
+                        let _ = writeln!(out, "{fence}md");
+                        let _ = writeln!(out, "{md}");
+                        let _ = writeln!(out, "{fence}");
+                        let _ = writeln!(out);
+                    }
+                    WhiteboardBlock::Viz { viz } => {
+                        let _ = writeln!(out, "{}", render_viz_as_text(viz));
+                        let _ = writeln!(out);
+                    }
+                }
+            }
         }
 
         for aside in session
@@ -428,7 +480,9 @@ mod tests {
                     id: "wb1".to_string(),
                     concept_id: "c1".to_string(),
                     title: "Symbols".to_string(),
-                    content_md: "| a | b |".to_string(),
+                    blocks: vec![WhiteboardBlock::Markdown {
+                        md: "| a | b |".to_string(),
+                    }],
                     group_index: 0,
                 }),
                 covered_after: vec!["c1".to_string()],
@@ -478,6 +532,43 @@ mod tests {
         assert_eq!(restored.asides.len(), 1);
         assert_eq!(restored.active_group, 1);
         assert!(restored.completed_early);
+    }
+
+    #[test]
+    fn viz_blocks_export_as_static_text_and_import_as_interactive() {
+        use crate::models::whiteboard::{FunctionPlotSpec, PlotVariable};
+        let mut value = session();
+        let whiteboard = value.groups[0].whiteboard.as_mut().expect("whiteboard");
+        whiteboard.blocks.push(WhiteboardBlock::Viz {
+            viz: VizSpec::FunctionPlot(FunctionPlotSpec {
+                title: "Sine".to_string(),
+                expression: "A * sin(x)".to_string(),
+                variables: vec![PlotVariable {
+                    name: "A".to_string(),
+                    label: "Amplitude".to_string(),
+                    min: 0.5,
+                    max: 3.0,
+                    step: 0.1,
+                    default: 1.0,
+                }],
+                x_range: None,
+                annotations: vec![],
+            }),
+        });
+
+        let markdown = render_markdown(&value);
+        assert!(markdown.contains("[交互可视化：函数图像「Sine」]"));
+        assert!(markdown.contains("`y = A * sin(x)`"));
+        assert!(markdown.contains("导入学习史后可交互"));
+
+        let restored = parse_import(&markdown).expect("history should parse");
+        let blocks = &restored.groups[0]
+            .whiteboard
+            .as_ref()
+            .expect("whiteboard")
+            .blocks;
+        assert_eq!(blocks.len(), 2);
+        assert!(matches!(&blocks[1], WhiteboardBlock::Viz { .. }));
     }
 
     #[test]

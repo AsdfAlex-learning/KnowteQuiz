@@ -6,3 +6,4 @@ pub mod mistake;
 pub mod note;
 pub mod quiz;
 pub mod settings;
+pub mod whiteboard;
