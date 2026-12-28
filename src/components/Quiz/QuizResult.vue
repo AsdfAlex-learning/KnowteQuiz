@@ -26,8 +26,11 @@
           <div class="flex-1 min-w-0">
             <MarkdownContent class="t-footnote text-[var(--label)] leading-snug" :content="q.question" />
             <div class="mt-1.5 flex items-center gap-3 t-caption-1">
-              <span class="text-[var(--color-error)] flex items-start gap-1">
-                {{ t('quiz.wrong') }}:
+              <span
+                class="flex items-start gap-1"
+                :class="isCorrect(q) ? 'text-[var(--color-success)]' : 'text-[var(--color-error)]'"
+              >
+                {{ t('quiz.your_answer') }}:
                 <MarkdownContent class="inline-block" :content="formatUserAnswer(answers.get(q.id))" />
               </span>
               <span class="text-[var(--color-success)] flex items-start gap-1">
@@ -36,16 +39,23 @@
               </span>
             </div>
             <MarkdownContent
-              v-if="!isCorrect(q) && q.explanation"
+              v-if="q.explanation"
               class="t-caption-1 text-[var(--label-2)] mt-1 leading-relaxed"
               :content="q.explanation"
             />
+            <p
+              v-if="quizStore.advancedReasoningFor(q.id)"
+              class="t-caption-1 text-[var(--label-2)] mt-1 italic whitespace-pre-wrap"
+            >
+              {{ t('quiz.your_reasoning') }}: {{ quizStore.advancedReasoningFor(q.id) }}
+            </p>
           </div>
         </div>
 
-        <!-- Save mistake button for wrong answers -->
+        <!-- Any answered question can be added to the mistake book manually,
+             not only automatically graded wrong ones. -->
         <button
-          v-if="!isCorrect(q) && !mistakeStore.isSaved(q.id)"
+          v-if="!mistakeStore.isSaved(q.id)"
           class="text-[length:var(--text-caption-1)] text-[var(--accent-text)] hover:underline disabled:cursor-wait disabled:text-[var(--label-3)]"
           :disabled="mistakeStore.isSaving(q.id)"
           data-testid="save-mistake"
@@ -53,10 +63,7 @@
         >
           {{ mistakeStore.isSaving(q.id) ? '...' : t('quiz.save_mistake') }}
         </button>
-        <span
-          v-else-if="!isCorrect(q) && mistakeStore.isSaved(q.id)"
-          class="text-[length:var(--text-caption-1)] text-[var(--color-success)]"
-        >
+        <span v-else class="text-[length:var(--text-caption-1)] text-[var(--color-success)]">
           {{ t('quiz.saved') }} &#10003;
         </span>
         <button
@@ -156,8 +163,7 @@ async function handleSaveMistake(q: QuizQuestion) {
   const userAnswer = answers.value.get(q.id) || '';
   const notePath = quizStore.activeNotePath || explorerStore.selectedPath || '';
   const noteTitle = quizStore.activeNoteTitle || readerStore.currentNote?.title || '';
-  const questionReasoning =
-    props.mode === 'advanced' ? (quizStore.advancedReasoningFor(q.id) ?? props.reasoning) : props.reasoning;
+  const questionReasoning = quizStore.advancedReasoningFor(q.id) ?? props.reasoning;
   const questionDiagnosis = diagnosisFor(q.id);
 
   const entry: MistakeEntry = {

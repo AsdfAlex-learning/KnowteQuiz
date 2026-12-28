@@ -174,12 +174,48 @@ describe('QuizResult', () => {
     await wrapper.get('[data-testid="mark-correct"]').trigger('click');
 
     expect(wrapper.get('[data-testid="quiz-score"]').text()).toContain('1 / 1');
-    expect(wrapper.find('[data-testid="save-mistake"]').exists()).toBe(false);
+    // Correct answers can still be added to the mistake book manually.
+    expect(wrapper.find('[data-testid="save-mistake"]').exists()).toBe(true);
 
     await wrapper.get('[data-testid="mark-correct"]').trigger('click');
 
     expect(wrapper.get('[data-testid="quiz-score"]').text()).toContain('0 / 1');
     expect(wrapper.find('[data-testid="save-mistake"]').exists()).toBe(true);
+  });
+
+  it('lets the learner manually save a correctly answered question', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const quizStore = useQuizStore();
+    const mistakeStore = useMistakeStore();
+    mistakeStore.saveEntry = vi.fn().mockResolvedValue(true);
+    vi.stubGlobal('crypto', undefined);
+
+    quizStore.questions = [
+      makeQuestion({
+        question: 'Which ownership claim is true?',
+        options: ['A. Values always copy', 'B. Moves transfer ownership'],
+        answer: 'B',
+      }),
+    ];
+    quizStore.answers = new Map([['q1', 'B']]);
+
+    const wrapper = mount(QuizResult, {
+      props: { mode: 'basic', reasoning: 'I remembered moves transfer ownership.', diagnosisReport: null },
+      global: { plugins: [pinia] },
+    });
+
+    expect(wrapper.get('[data-testid="quiz-score"]').text()).toContain('1 / 1');
+    await wrapper.get('[data-testid="save-mistake"]').trigger('click');
+
+    expect(mistakeStore.saveEntry).toHaveBeenCalledWith(
+      'q1',
+      expect.objectContaining({
+        user_answer: 'B',
+        correct_answer: 'B',
+        user_reasoning: 'I remembered moves transfer ownership.',
+      })
+    );
   });
 
   it('does not offer self-grading for choice questions', () => {

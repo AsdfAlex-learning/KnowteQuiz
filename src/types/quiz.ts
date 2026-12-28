@@ -17,6 +17,8 @@ export interface QuizStreamParams {
   count: number;
   difficulty: QuizDifficulty;
   lang: QuizLanguage;
+  /** Optional knowledge points / note sections to focus the quiz on. */
+  topics?: string[];
 }
 
 export type QuizEvent =

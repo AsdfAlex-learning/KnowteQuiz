@@ -158,7 +158,9 @@ pub async fn generate_quiz_stream(
         data_dir,
         &settings.quiz.prompt_template,
     );
-    let prompt = crate::utils::prompt_templates::fill_template(&template_set.quiz_template, &vars);
+    let mut prompt =
+        crate::utils::prompt_templates::fill_template(&template_set.quiz_template, &vars);
+    append_focus_topics(&mut prompt, &params.topics);
 
     if tx
         .send(QuizStreamEvent::Phase {
@@ -352,13 +354,15 @@ pub async fn generate_quiz_stream(
             // empty/partial answer alone can produce a quiz unrelated to the note.
             let mut fixup_llm = llm.clone();
             fixup_llm.max_tokens = max_tokens;
+            let focus_block = focus_topics_block(&params.topics);
             let fixup_prompt = format!(
-                "你刚才返回了以下内容，但它不是有效的 JSON 格式。请基于下面的笔记内容和原始要求，重新输出完整的题目数组。\n\n【笔记内容】\n{}\n\n【原始要求】\n- 题型：{}\n- 数量：{} 道\n- 难度：{}\n- 语言：{}\n\n原始返回内容：\n```\n{}\n```\n\n题目和解析用大白话写：短句、常用词，不写套话和空洞的夸奖。\n\n请严格按照以下格式输出：\n```json\n{{\n  \"questions\": [\n    {{\n      \"question_type\": \"single\",\n      \"question\": \"题目文本\",\n      \"options\": [\"A. 选项\", \"B. 选项\"],\n      \"answer\": \"正确答案字母或文本\",\n      \"explanation\": \"解释\"\n    }}\n  ]\n}}\n```",
+                "你刚才返回了以下内容，但它不是有效的 JSON 格式。请基于下面的笔记内容和原始要求，重新输出完整的题目数组。\n\n【笔记内容】\n{}\n\n【原始要求】\n- 题型：{}\n- 数量：{} 道\n- 难度：{}\n- 语言：{}\n{}\n原始返回内容：\n```\n{}\n```\n\n题目和解析用大白话写：短句、常用词，不写套话和空洞的夸奖。\n\n请严格按照以下格式输出：\n```json\n{{\n  \"questions\": [\n    {{\n      \"question_type\": \"single\",\n      \"question\": \"题目文本\",\n      \"options\": [\"A. 选项\", \"B. 选项\"],\n      \"answer\": \"正确答案字母或文本\",\n      \"explanation\": \"解释\"\n    }}\n  ]\n}}\n```",
                 truncated_content,
                 question_types_str,
                 params.count,
                 params.difficulty,
                 params.lang,
+                focus_block,
                 accumulated
             );
             match call_llm(
@@ -473,6 +477,46 @@ fn raw_preview(raw: &str) -> &str {
         end -= 1;
     }
     &raw[..end]
+}
+
+/// Build the constraint block for learner-selected knowledge points. Empty
+/// selections (or only blank entries) produce an empty string so the prompt
+/// stays unchanged when the whole note is in scope.
+fn focus_topics_block(topics: &[String]) -> String {
+    let mut cleaned: Vec<String> = Vec::new();
+    for topic in topics {
+        let trimmed = topic.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let clipped: String = trimmed.chars().take(120).collect();
+        if !cleaned.iter().any(|seen| seen == &clipped) {
+            cleaned.push(clipped);
+        }
+        if cleaned.len() >= 20 {
+            break;
+        }
+    }
+    if cleaned.is_empty() {
+        return String::new();
+    }
+    let mut block = String::from(
+        "【本次考察范围】\n只围绕以下知识点/章节出题，题目与解析都要直接对应这些内容，不要扩展到范围外的内容：\n",
+    );
+    for topic in &cleaned {
+        block.push_str("- ");
+        block.push_str(topic);
+        block.push('\n');
+    }
+    block.trim_end().to_string()
+}
+
+fn append_focus_topics(prompt: &mut String, topics: &[String]) {
+    let block = focus_topics_block(topics);
+    if !block.is_empty() {
+        prompt.push_str("\n\n");
+        prompt.push_str(&block);
+    }
 }
 
 fn parse_quiz_response(raw: &str) -> Result<Vec<QuizQuestion>, AppError> {
@@ -1532,6 +1576,7 @@ mod tests {
             count: 5,
             difficulty: "medium".to_string(),
             lang: "zh".to_string(),
+            topics: vec![],
         };
         let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
 
@@ -1553,6 +1598,7 @@ mod tests {
             count: 5,
             difficulty: "medium".to_string(),
             lang: "zh".to_string(),
+            topics: vec![],
         };
         let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
 
@@ -1587,6 +1633,27 @@ mod tests {
         // Use a path that can't be created (e.g., inside a file)
         let dir = std::path::Path::new("/nonexistent/readonly/debug_test");
         save_llm_debug_log(dir, "quiz", "test"); // should not panic
+    }
+
+    #[test]
+    fn focus_topics_block_targets_selected_knowledge_points() {
+        assert!(focus_topics_block(&[]).is_empty());
+        assert!(focus_topics_block(&["  ".to_string()]).is_empty());
+
+        let block = focus_topics_block(&[
+            "  CNF  ".to_string(),
+            "".to_string(),
+            "CKY".to_string(),
+            "CNF".to_string(),
+        ]);
+        assert!(block.contains("【本次考察范围】"));
+        assert!(block.contains("- CNF"));
+        assert!(block.contains("- CKY"));
+        assert_eq!(block.matches("- CNF").count(), 1);
+
+        let mut prompt = "base prompt".to_string();
+        append_focus_topics(&mut prompt, &["CNF".to_string()]);
+        assert!(prompt.starts_with("base prompt\n\n【本次考察范围】"));
     }
 
     #[test]

@@ -25,6 +25,9 @@ pub struct QuizStreamParams {
     pub count: u32,
     pub difficulty: String,
     pub lang: String,
+    /// Optional knowledge points / note sections to focus the quiz on.
+    #[serde(default)]
+    pub topics: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

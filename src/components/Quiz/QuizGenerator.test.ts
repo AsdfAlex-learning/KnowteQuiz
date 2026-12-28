@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import QuizGenerator from './QuizGenerator.vue';
 import { useExplorerStore } from '@/stores/explorer';
+import { useReaderStore } from '@/stores/reader';
 import { useQuizStore } from '@/stores/quiz';
 import { useMistakeStore } from '@/stores/mistakes';
 import { makeQuestion } from '@/test/fixtures';
@@ -300,5 +301,49 @@ describe('QuizGenerator', () => {
       ?.trigger('click');
 
     expect(settingsStore.settings.quiz.default_types).toEqual(['single', 'short']);
+  });
+
+  it('lets the learner pick note headings or custom knowledge points as the quiz scope', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    useConfiguredLlm();
+    const explorerStore = useExplorerStore();
+    const readerStore = useReaderStore();
+    explorerStore.selectedPath = '/notes/rust.md';
+    readerStore.currentNote = {
+      path: '/notes/rust.md',
+      title: 'Rust',
+      content: '# Rust\n\n## Ownership\n\n## Borrowing\n',
+      metadata: {},
+    };
+    mockGeneratedQuiz();
+
+    const wrapper = mount(QuizGenerator, {
+      global: {
+        plugins: [pinia],
+      },
+    });
+    await nextTick();
+
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Ownership')
+      ?.trigger('click');
+    await wrapper.get('[data-testid="custom-topics"]').setValue('CNF, CKY');
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Start Quiz')
+      ?.trigger('click');
+
+    expect(generateQuiz).toHaveBeenCalledWith(
+      expect.objectContaining({
+        topics: ['Ownership', 'CNF', 'CKY'],
+      }),
+      expect.any(Function),
+      expect.any(Function),
+      expect.any(Function),
+      expect.any(Function),
+      { signal: expect.any(AbortSignal) }
+    );
   });
 });

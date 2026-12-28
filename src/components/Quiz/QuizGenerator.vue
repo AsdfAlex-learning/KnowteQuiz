@@ -51,6 +51,39 @@
       </select>
     </label>
 
+    <!-- Knowledge point / section scope -->
+    <div class="space-y-2">
+      <span class="t-caption-1 text-[var(--label-2)] block">{{ t('quiz.focus_topics') }}</span>
+      <div v-if="knowledgePoints.length > 0" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+        <button
+          class="chip"
+          :aria-pressed="selectedTopics.length === 0"
+          data-testid="topic-all"
+          @click="selectedTopics = []"
+        >
+          {{ t('quiz.focus_topics_all') }}
+        </button>
+        <button
+          v-for="point in knowledgePoints"
+          :key="point"
+          class="chip"
+          :aria-pressed="selectedTopics.includes(point)"
+          :data-testid="'topic-' + point"
+          @click="toggleTopic(point)"
+        >
+          {{ point }}
+        </button>
+      </div>
+      <input
+        v-model="customTopics"
+        class="field w-full"
+        :placeholder="t('quiz.custom_topic_placeholder')"
+        :aria-label="t('quiz.custom_topic_label')"
+        data-testid="custom-topics"
+      />
+      <p class="t-caption-2 text-[var(--label-3)]">{{ t('quiz.focus_topics_hint') }}</p>
+    </div>
+
     <!-- Generate button -->
     <button
       class="btn btn--prominent btn--block"
@@ -87,6 +120,7 @@ import { useI18n } from '@/composables/useI18n';
 import ModeToggle from './ModeToggle.vue';
 import type { QuizMode } from '@/stores/quiz';
 import type { QuestionType, QuizDifficulty, QuizLanguage } from '@/types/quiz';
+import { extractHeadings } from '@/utils/markdown';
 
 const quizStore = useQuizStore();
 const { t } = useI18n();
@@ -100,8 +134,43 @@ const selectedTypes = ref<QuestionType[]>([]);
 const count = ref(5);
 const difficulty = ref<QuizDifficulty>('medium');
 const lang = ref<QuizLanguage>('zh');
+const selectedTopics = ref<string[]>([]);
+const customTopics = ref('');
 
 const notePath = ref<string | null>(null);
+
+/** Note headings (levels 1-3) as selectable knowledge points, deduped in order. */
+const knowledgePoints = computed(() => {
+  const content = readerStore.currentNote?.content ?? '';
+  const seen = new Set<string>();
+  const points: string[] = [];
+  for (const heading of extractHeadings(content)) {
+    if (heading.level > 3) continue;
+    const text = heading.text.trim();
+    if (!text || seen.has(text)) continue;
+    seen.add(text);
+    points.push(text);
+    if (points.length >= 30) break;
+  }
+  return points;
+});
+
+const focusTopics = computed(() => {
+  const custom = customTopics.value
+    .split(/[,，、;\n]/)
+    .map((value) => value.trim())
+    .filter(Boolean);
+  return Array.from(new Set([...selectedTopics.value, ...custom]));
+});
+
+function toggleTopic(point: string) {
+  const index = selectedTopics.value.indexOf(point);
+  if (index >= 0) {
+    selectedTopics.value.splice(index, 1);
+  } else {
+    selectedTopics.value.push(point);
+  }
+}
 
 /** Preflight: refuse to start a generation with no endpoint to send it to. */
 const llmConfigured = computed(() => settingsStore.settings.llm.base_url.trim().length > 0);
@@ -152,6 +221,7 @@ async function handleGenerate() {
       count: count.value,
       difficulty: difficulty.value,
       lang: lang.value,
+      topics: focusTopics.value,
     },
     readerStore.currentNote?.title ?? null
   );
@@ -160,6 +230,10 @@ async function handleGenerate() {
 watch(
   () => explorerStore.selectedPath,
   (path) => {
+    if (path !== notePath.value) {
+      selectedTopics.value = [];
+      customTopics.value = '';
+    }
     notePath.value = path;
   },
   { immediate: true }

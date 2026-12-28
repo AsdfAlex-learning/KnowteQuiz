@@ -59,6 +59,8 @@ export const useQuizStore = defineStore('quiz', () => {
   const showResults = computed(() => quizState.value === 'result');
   const isLastQuestion = computed(() => currentIndex.value >= questions.value.length - 1);
   const userAnswers = computed(() => answers.value);
+  const answeredCount = computed(() => questions.value.filter((q) => answers.value.has(q.id)).length);
+  const allAnswered = computed(() => questions.value.length > 0 && answeredCount.value === questions.value.length);
   const progress = computed(() =>
     questions.value.length > 0 ? ((currentIndex.value + 1) / questions.value.length) * 100 : 0
   );
@@ -146,6 +148,22 @@ export const useQuizStore = defineStore('quiz', () => {
   function nextQuestion() {
     if (currentIndex.value < questions.value.length - 1) {
       currentIndex.value++;
+    }
+  }
+
+  function goToQuestion(index: number) {
+    if (index < 0 || index >= questions.value.length) return;
+    currentIndex.value = index;
+  }
+
+  /// Persist the learner's explanation per question so revisiting an answered
+  /// question can show it again and diagnosis/saving can reuse it.
+  function setQuestionReasoning(questionId: string, text: string) {
+    const trimmed = text.trim();
+    if (trimmed) {
+      advancedReasoning.value.set(questionId, trimmed);
+    } else {
+      advancedReasoning.value.delete(questionId);
     }
   }
 
@@ -426,6 +444,8 @@ export const useQuizStore = defineStore('quiz', () => {
     showResults,
     isLastQuestion,
     userAnswers,
+    answeredCount,
+    allAnswered,
     progress,
     score,
     setMode,
@@ -435,6 +455,8 @@ export const useQuizStore = defineStore('quiz', () => {
     setAnswer,
     submitAnswer,
     nextQuestion,
+    goToQuestion,
+    setQuestionReasoning,
     finishQuiz,
     addDiagnosisMessage,
     setDiagnosisReport,

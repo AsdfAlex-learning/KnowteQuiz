@@ -478,6 +478,35 @@ describe('quiz store answer evaluation', () => {
     expect(store.generatingPhase).toBeNull();
   });
 
+  it('navigates between questions and tracks answered state', () => {
+    const store = useQuizStore();
+    store.addQuestion(makeQuestion({ id: 'q1' }));
+    store.addQuestion(makeQuestion({ id: 'q2' }));
+    expect(store.allAnswered).toBe(false);
+
+    store.submitAnswer('q1', 'A');
+    store.goToQuestion(1);
+    store.submitAnswer('q2', 'B');
+
+    expect(store.currentIndex).toBe(1);
+    expect(store.answeredCount).toBe(2);
+    expect(store.allAnswered).toBe(true);
+
+    store.goToQuestion(0);
+    expect(store.currentIndex).toBe(0);
+    store.goToQuestion(99);
+    expect(store.currentIndex).toBe(0);
+  });
+
+  it('stores per-question reasoning for revisits and manual mistake saves', () => {
+    const store = useQuizStore();
+    store.setQuestionReasoning('q1', '  I picked A because...  ');
+    expect(store.advancedReasoningFor('q1')).toBe('I picked A because...');
+
+    store.setQuestionReasoning('q1', '   ');
+    expect(store.advancedReasoningFor('q1')).toBeUndefined();
+  });
+
   it('stores advanced diagnosis context per question and clears it on reset', () => {
     const store = useQuizStore();
     const conversation = [

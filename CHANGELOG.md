@@ -30,6 +30,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
   warning.
 - Settings model picker: after fetching models the field becomes a select
   dropdown with a “custom model” text option.
+- Quiz scope picker: choose one or more note headings (or type custom
+  knowledge points) to focus generated questions on.
+- Quiz reasoning space: explain why an option was chosen in any mode; in basic
+  mode the learner can then hand that explanation to AI for diagnosis.
+- Quiz question navigation: jump back to answered questions, restoring the
+  submitted answer, explanation, reasoning and any stored diagnosis report.
+- Manual “Save to Mistake Book” for any answered question (choice or short,
+  correct or wrong) during the quiz, from the diagnosis report, and in the
+  result review.
 
 ### Changed
 
