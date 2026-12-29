@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createMarkdownIt, extractHeadings, renderMarkdownWithFallback, renderQuizMarkdown } from './markdown';
+import {
+  createMarkdownIt,
+  extractHeadingTopics,
+  extractHeadings,
+  renderMarkdownWithFallback,
+  renderQuizMarkdown,
+} from './markdown';
 
 describe('markdown rendering safety', () => {
   it('returns rendered html when the renderer succeeds', () => {
@@ -154,6 +160,31 @@ describe('extract headings for TOC', () => {
       { level: 2, text: 'Overview', id: 'overview-2' },
       { level: 3, text: 'Overview', id: 'overview-3' },
     ]);
+  });
+});
+
+describe('knowledge point extraction from headings', () => {
+  it('prefers H2-H4 over the note title and cleans numbering and markup', () => {
+    const content = [
+      '# 操作系统复习',
+      '## 1. 进程与线程',
+      '### 1.1 **调度算法**',
+      '## 二、内存管理',
+      '## 目录',
+      '## 进程与线程',
+    ].join('\n');
+
+    expect(extractHeadingTopics(content)).toEqual(['进程与线程', '调度算法', '内存管理']);
+  });
+
+  it('falls back to headings when the note only has H1 headings', () => {
+    const content = ['# 进程管理', '# 内存管理'].join('\n');
+
+    expect(extractHeadingTopics(content)).toEqual(['进程管理', '内存管理']);
+  });
+
+  it('returns an empty list when the note has no headings', () => {
+    expect(extractHeadingTopics('just some plain text')).toEqual([]);
   });
 });
 

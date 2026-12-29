@@ -8,6 +8,7 @@ use serde_json::Value;
 pub enum LlmRunKind {
     Quiz,
     QuizFixup,
+    QuizTopics,
     DiagnosisInitial,
     DiagnosisFollowup,
     DiagnosisReport,
@@ -25,6 +26,7 @@ impl LlmRunKind {
         match self {
             LlmRunKind::Quiz => "quiz",
             LlmRunKind::QuizFixup => "quiz_fixup",
+            LlmRunKind::QuizTopics => "quiz_topics",
             LlmRunKind::DiagnosisInitial => "diagnosis_initial",
             LlmRunKind::DiagnosisFollowup => "diagnosis_followup",
             LlmRunKind::DiagnosisReport => "diagnosis_report",
@@ -163,6 +165,10 @@ mod tests {
             "\"quiz_fixup\""
         );
         assert_eq!(
+            serde_json::to_string(&LlmRunKind::QuizTopics).unwrap(),
+            "\"quiz_topics\""
+        );
+        assert_eq!(
             serde_json::to_string(&LlmRunKind::DiagnosisInitial).unwrap(),
             "\"diagnosis_initial\""
         );
@@ -189,6 +195,7 @@ mod tests {
         for kind in [
             LlmRunKind::Quiz,
             LlmRunKind::QuizFixup,
+            LlmRunKind::QuizTopics,
             LlmRunKind::DiagnosisInitial,
             LlmRunKind::DiagnosisFollowup,
             LlmRunKind::DiagnosisReport,

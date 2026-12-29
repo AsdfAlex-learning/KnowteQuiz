@@ -31,8 +31,14 @@ test('allows topic scope, reasoning, revisiting questions and manual mistake sav
   await page.goto('/');
   await openNote(page, 'concepts', 'rust-ownership');
 
-  // Pick one note heading as the quiz scope.
-  await page.getByRole('button', { name: 'Move Semantics' }).click();
+  // Local heading parsing is shown for confirmation; then AI extraction can
+  // replace the candidates with note-derived knowledge points.
+  await expect(page.getByTestId('topics-status')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Move Semantics' })).toBeVisible();
+  await page.getByTestId('topic-instruction').fill('按考点识别');
+  await page.getByTestId('ai-extract-topics').click();
+  await expect(page.getByTestId('topic-Ownership')).toBeVisible();
+  await page.getByTestId('topic-Borrowing').click();
   await page.getByTestId('generate-quiz').click();
 
   await expect(page.getByTestId('question-text')).toContainText('What does ownership guarantee');

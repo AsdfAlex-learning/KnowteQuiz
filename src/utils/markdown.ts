@@ -192,6 +192,61 @@ export function extractHeadings(content: string): TocHeading[] {
   return headings;
 }
 
+const GENERIC_TOPIC_HEADINGS = new Set([
+  '目录',
+  '前言',
+  '序言',
+  '练习',
+  '习题',
+  '参考答案',
+  '答案',
+  '附录',
+  '参考文献',
+  'contents',
+  'table of contents',
+  'preface',
+  'exercises',
+  'answers',
+  'references',
+  'appendix',
+]);
+
+function cleanHeadingTopic(text: string): string {
+  return text
+    .replace(/[*_`]/g, '')
+    .replace(/^\s*(?:第[一二三四五六七八九十百\d]+[章节部分]\s*[:：.、．]?)\s*/, '')
+    .replace(/^\s*(?:[（(][一二三四五六七八九十百\d]+[）)]|[一二三四五六七八九十百]+[、.．)）])\s*/, '')
+    .replace(/^\s*\d+(?:\.\d+)+\s+/, '')
+    .replace(/^\s*\d+(?:\.\d+)*[、.．)）]\s*/, '')
+    .trim();
+}
+
+/**
+ * Local knowledge-point candidates derived from Markdown headings.
+ *
+ * Prefer H2-H4 (H1 is usually the note title), clean numbering/markup, skip
+ * purely structural headings, dedupe and cap the list. Callers show these as
+ * selectable chips for confirmation; the LLM fallback handles notes whose
+ * headings are missing or unsuitable.
+ */
+export function extractHeadingTopics(content: string, limit = 30): string[] {
+  const headings = extractHeadings(content);
+  const preferred = headings.filter((heading) => heading.level >= 2 && heading.level <= 4);
+  const source = preferred.length > 0 ? preferred : headings.filter((heading) => heading.level <= 3);
+  const seen = new Set<string>();
+  const topics: string[] = [];
+  for (const heading of source) {
+    const text = cleanHeadingTopic(heading.text);
+    if (!text) continue;
+    const key = text.toLowerCase();
+    if (GENERIC_TOPIC_HEADINGS.has(key) || seen.has(key)) continue;
+    seen.add(key);
+    topics.push(text);
+    if (topics.length >= limit) break;
+  }
+  return topics;
+}
+
 function baseHeadingId(text: string): string {
   return text
     .toLowerCase()

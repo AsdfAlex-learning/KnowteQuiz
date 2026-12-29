@@ -22,6 +22,7 @@ pub fn run_desktop() {
             note::read_note,
             note::list_directories,
             quiz::generate_quiz,
+            quiz::extract_knowledge_points,
             quiz::submit_answer_advanced,
             quiz::diagnose_follow_up,
             quiz::generate_diagnosis_report,

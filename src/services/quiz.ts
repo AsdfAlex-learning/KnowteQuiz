@@ -9,7 +9,7 @@ import type {
 } from '../types';
 import { runEventStream } from './tauri';
 import { createLocalId } from '../utils/id';
-import { apiCall } from './http';
+import { apiCall, jsonPost } from './http';
 
 export interface StreamOptions {
   signal?: AbortSignal;
@@ -61,6 +61,16 @@ export async function generateQuiz(
     body: params,
     dispatch: (msg) => dispatchQuizEvent(msg, handlers),
     signal: options.signal,
+  });
+}
+
+export function extractKnowledgePoints(path: string, instruction?: string): Promise<string[]> {
+  const trimmedInstruction = instruction?.trim() || null;
+  return apiCall({
+    command: 'extract_knowledge_points',
+    args: { notePath: path, instruction: trimmedInstruction },
+    path: '/api/quiz/knowledge-points',
+    init: jsonPost({ path, instruction: trimmedInstruction }),
   });
 }
 

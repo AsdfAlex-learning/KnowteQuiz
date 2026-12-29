@@ -31,7 +31,11 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Settings model picker: after fetching models the field becomes a select
   dropdown with a “custom model” text option.
 - Quiz scope picker: choose one or more note headings (or type custom
-  knowledge points) to focus generated questions on.
+  knowledge points) to focus generated questions on. Heading candidates are
+  cleaned (numbering/markup stripped, H1 title skipped when H2-H4 exist) and
+  shown for confirmation; a learner-triggered AI extraction pass can replace
+  them from the note body with optional instructions, while manual topics stay
+  available as fallback.
 - Quiz reasoning space: explain why an option was chosen in any mode; in basic
   mode the learner can then hand that explanation to AI for diagnosis.
 - Quiz question navigation: jump back to answered questions, restoring the

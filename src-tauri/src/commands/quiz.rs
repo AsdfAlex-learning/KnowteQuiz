@@ -38,6 +38,16 @@ pub async fn generate_quiz(
 }
 
 #[tauri::command]
+pub async fn extract_knowledge_points(
+    app: AppHandle,
+    note_path: String,
+    instruction: Option<String>,
+) -> Result<Vec<String>, AppError> {
+    let data_dir = crate::services::storage::get_data_dir(&app)?;
+    quiz_engine::extract_knowledge_points(&data_dir, &note_path, instruction.as_deref()).await
+}
+
+#[tauri::command]
 pub async fn submit_answer_advanced(
     app: AppHandle,
     question: String,

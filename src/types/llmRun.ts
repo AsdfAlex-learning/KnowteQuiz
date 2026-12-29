@@ -17,6 +17,7 @@ export type LlmUsageSource = 'body' | 'stream_options' | 'unavailable';
 export type LlmRunKind =
   | 'quiz'
   | 'quiz_fixup'
+  | 'quiz_topics'
   | 'diagnosis_initial'
   | 'diagnosis_followup'
   | 'diagnosis_report'

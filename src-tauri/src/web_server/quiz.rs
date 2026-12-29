@@ -64,6 +64,30 @@ pub(super) fn finish_diagnosis_session(
     diagnosis_session_service::finish_session(&state.diagnosis_sessions, &state.data_dir, session)
 }
 
+#[derive(serde::Deserialize)]
+pub(super) struct ExtractKnowledgePointsBody {
+    #[serde(default)]
+    path: String,
+    #[serde(default)]
+    instruction: Option<String>,
+}
+
+pub(super) async fn extract_knowledge_points_handler(
+    State(state): State<Arc<AppState>>,
+    Json(body): Json<ExtractKnowledgePointsBody>,
+) -> Result<Json<Vec<String>>, AppError> {
+    if body.path.trim().is_empty() {
+        return Err(AppError::InvalidInput("path must not be empty".to_string()));
+    }
+    let topics = quiz_engine::extract_knowledge_points(
+        &state.data_dir,
+        &body.path,
+        body.instruction.as_deref(),
+    )
+    .await?;
+    Ok(Json(topics))
+}
+
 pub(super) async fn generate_quiz_handler(
     State(state): State<Arc<AppState>>,
     Json(params): Json<QuizStreamParams>,

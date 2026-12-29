@@ -9,7 +9,7 @@ import { useQuizStore } from '@/stores/quiz';
 import { useMistakeStore } from '@/stores/mistakes';
 import { makeQuestion } from '@/test/fixtures';
 import { useSettingsStore } from '@/stores/settings';
-import { generateQuiz } from '@/services/quiz';
+import { extractKnowledgePoints, generateQuiz } from '@/services/quiz';
 
 vi.mock('@/composables/useI18n', () => ({
   useI18n: () => ({
@@ -42,6 +42,7 @@ vi.mock('@/composables/useI18n', () => ({
 
 vi.mock('@/services/quiz', () => ({
   generateQuiz: vi.fn(),
+  extractKnowledgePoints: vi.fn(),
   submitAnswerAdvanced: vi.fn(),
   diagnoseFollowUp: vi.fn(),
   generateDiagnosisReport: vi.fn(),
@@ -345,5 +346,77 @@ describe('QuizGenerator', () => {
       expect.any(Function),
       { signal: expect.any(AbortSignal) }
     );
+  });
+
+  it('lets the learner confirm local heading points and fall back to AI extraction with instructions', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    useConfiguredLlm();
+    const explorerStore = useExplorerStore();
+    const readerStore = useReaderStore();
+    explorerStore.selectedPath = '/notes/rust.md';
+    readerStore.currentNote = {
+      path: '/notes/rust.md',
+      title: 'Rust',
+      content: '# Rust\n\n## 1. Ownership\n\n## Borrowing\n',
+      metadata: {},
+    };
+    vi.mocked(extractKnowledgePoints).mockResolvedValue(['Ownership', 'Move semantics']);
+    mockGeneratedQuiz();
+
+    const wrapper = mount(QuizGenerator, {
+      global: { plugins: [pinia] },
+    });
+    await nextTick();
+
+    // Local parsing is shown for confirmation first.
+    expect(wrapper.find('[data-testid="topics-status"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="topic-Ownership"]').exists()).toBe(true);
+
+    await wrapper.get('[data-testid="topic-instruction"]').setValue('按考点识别');
+    await wrapper.get('[data-testid="ai-extract-topics"]').trigger('click');
+    await nextTick();
+
+    expect(extractKnowledgePoints).toHaveBeenCalledWith('/notes/rust.md', '按考点识别');
+    expect(wrapper.find('[data-testid="topic-Ownership"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="topic-Move semantics"]').exists()).toBe(true);
+
+    await wrapper.get('[data-testid="topic-Move semantics"]').trigger('click');
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Start Quiz')
+      ?.trigger('click');
+
+    expect(generateQuiz).toHaveBeenCalledWith(
+      expect.objectContaining({ topics: ['Move semantics'] }),
+      expect.any(Function),
+      expect.any(Function),
+      expect.any(Function),
+      expect.any(Function),
+      { signal: expect.any(AbortSignal) }
+    );
+  });
+
+  it('surfaces AI topic extraction errors without losing the manual inputs', async () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    useConfiguredLlm();
+    const explorerStore = useExplorerStore();
+    const readerStore = useReaderStore();
+    explorerStore.selectedPath = '/notes/empty.md';
+    readerStore.currentNote = { path: '/notes/empty.md', title: 'Empty', content: 'no headings here', metadata: {} };
+    vi.mocked(extractKnowledgePoints).mockRejectedValue(new Error('No LLM endpoint configured'));
+
+    const wrapper = mount(QuizGenerator, {
+      global: { plugins: [pinia] },
+    });
+    await nextTick();
+
+    expect(wrapper.find('[data-testid="topics-empty"]').exists()).toBe(true);
+    await wrapper.get('[data-testid="ai-extract-topics"]').trigger('click');
+    await nextTick();
+
+    expect(wrapper.get('[data-testid="topics-status"]').text()).toContain('No LLM endpoint configured');
+    expect(wrapper.find('[data-testid="custom-topics"]').exists()).toBe(true);
   });
 });

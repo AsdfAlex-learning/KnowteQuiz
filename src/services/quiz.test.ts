@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanupSessions, diagnoseFollowUp, generateDiagnosisReport, generateQuiz, submitAnswerAdvanced } from './quiz';
+import {
+  cleanupSessions,
+  diagnoseFollowUp,
+  extractKnowledgePoints,
+  generateDiagnosisReport,
+  generateQuiz,
+  submitAnswerAdvanced,
+} from './quiz';
 import { webStream } from './tauri';
 import type { QuizStreamParams } from '../types/quiz';
 
@@ -106,6 +113,25 @@ describe('quiz service', () => {
       expect.any(Function),
       undefined
     );
+  });
+
+  it('requests LLM knowledge point extraction from the web endpoint', async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      text: async () => JSON.stringify(['CNF', 'CKY']),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const topics = await extractKnowledgePoints('/notes/nlp.md', ' 按考点识别 ');
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/quiz/knowledge-points',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ path: '/notes/nlp.md', instruction: '按考点识别' }),
+      })
+    );
+    expect(topics).toEqual(['CNF', 'CKY']);
   });
 
   it('cleans up sessions through the web endpoint', async () => {

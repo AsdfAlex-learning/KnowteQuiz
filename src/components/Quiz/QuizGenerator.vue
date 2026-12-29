@@ -53,8 +53,25 @@
 
     <!-- Knowledge point / section scope -->
     <div class="space-y-2">
-      <span class="t-caption-1 text-[var(--label-2)] block">{{ t('quiz.focus_topics') }}</span>
-      <div v-if="knowledgePoints.length > 0" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <span class="t-caption-1 text-[var(--label-2)]">{{ t('quiz.focus_topics') }}</span>
+        <button
+          class="btn btn--plain btn--sm"
+          :disabled="extractingTopics || !notePath || !llmConfigured"
+          data-testid="ai-extract-topics"
+          @click="extractTopicsWithAi"
+        >
+          {{ extractingTopics ? t('quiz.extracting_topics') : t('quiz.ai_extract_topics') }}
+        </button>
+      </div>
+      <input
+        v-model="topicInstruction"
+        class="field w-full"
+        :placeholder="t('quiz.topic_instruction_placeholder')"
+        :aria-label="t('quiz.topic_instruction_label')"
+        data-testid="topic-instruction"
+      />
+      <div v-if="detectedTopics.length > 0" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
         <button
           class="chip"
           :aria-pressed="selectedTopics.length === 0"
@@ -64,7 +81,7 @@
           {{ t('quiz.focus_topics_all') }}
         </button>
         <button
-          v-for="point in knowledgePoints"
+          v-for="point in detectedTopics"
           :key="point"
           class="chip"
           :aria-pressed="selectedTopics.includes(point)"
@@ -74,6 +91,18 @@
           {{ point }}
         </button>
       </div>
+      <p v-else class="t-caption-2 text-[var(--label-3)]" data-testid="topics-empty">
+        {{ t('quiz.topics_no_headings') }}
+      </p>
+      <p
+        v-if="topicStatus"
+        :role="topicError ? 'alert' : 'status'"
+        class="t-caption-2"
+        :class="topicError ? 'text-[var(--color-error)]' : 'text-[var(--label-3)]'"
+        data-testid="topics-status"
+      >
+        {{ topicStatus }}
+      </p>
       <input
         v-model="customTopics"
         class="field w-full"
@@ -120,7 +149,8 @@ import { useI18n } from '@/composables/useI18n';
 import ModeToggle from './ModeToggle.vue';
 import type { QuizMode } from '@/stores/quiz';
 import type { QuestionType, QuizDifficulty, QuizLanguage } from '@/types/quiz';
-import { extractHeadings } from '@/utils/markdown';
+import { extractKnowledgePoints } from '@/services/quiz';
+import { extractHeadingTopics } from '@/utils/markdown';
 
 const quizStore = useQuizStore();
 const { t } = useI18n();
@@ -136,23 +166,28 @@ const difficulty = ref<QuizDifficulty>('medium');
 const lang = ref<QuizLanguage>('zh');
 const selectedTopics = ref<string[]>([]);
 const customTopics = ref('');
+const topicInstruction = ref('');
+const aiTopics = ref<string[]>([]);
+const topicsSource = ref<'headings' | 'ai'>('headings');
+const extractingTopics = ref(false);
+const topicError = ref<string | null>(null);
 
 const notePath = ref<string | null>(null);
 
-/** Note headings (levels 1-3) as selectable knowledge points, deduped in order. */
-const knowledgePoints = computed(() => {
-  const content = readerStore.currentNote?.content ?? '';
-  const seen = new Set<string>();
-  const points: string[] = [];
-  for (const heading of extractHeadings(content)) {
-    if (heading.level > 3) continue;
-    const text = heading.text.trim();
-    if (!text || seen.has(text)) continue;
-    seen.add(text);
-    points.push(text);
-    if (points.length >= 30) break;
+/** Local heading candidates; AI results replace them after the learner asks. */
+const headingTopics = computed(() => extractHeadingTopics(readerStore.currentNote?.content ?? ''));
+const detectedTopics = computed(() =>
+  topicsSource.value === 'ai' && aiTopics.value.length > 0 ? aiTopics.value : headingTopics.value
+);
+
+const topicStatus = computed(() => {
+  if (topicError.value) return topicError.value;
+  if (topicsSource.value === 'ai' && aiTopics.value.length > 0) {
+    return t('quiz.topics_from_ai', { count: aiTopics.value.length });
   }
-  return points;
+  const count = headingTopics.value.length;
+  if (count > 0) return t('quiz.topics_from_headings', { count });
+  return '';
 });
 
 const focusTopics = computed(() => {
@@ -169,6 +204,27 @@ function toggleTopic(point: string) {
     selectedTopics.value.splice(index, 1);
   } else {
     selectedTopics.value.push(point);
+  }
+}
+
+async function extractTopicsWithAi() {
+  if (!notePath.value || extractingTopics.value) return;
+  extractingTopics.value = true;
+  topicError.value = null;
+  try {
+    const topics = await extractKnowledgePoints(notePath.value, topicInstruction.value);
+    if (topics.length === 0) {
+      topicError.value = t('quiz.topics_ai_empty');
+      return;
+    }
+    aiTopics.value = topics;
+    topicsSource.value = 'ai';
+    // Keep selections that still exist; drop stale heading selections.
+    selectedTopics.value = selectedTopics.value.filter((topic) => topics.includes(topic));
+  } catch (error) {
+    topicError.value = error instanceof Error ? error.message : String(error);
+  } finally {
+    extractingTopics.value = false;
   }
 }
 
@@ -233,6 +289,10 @@ watch(
     if (path !== notePath.value) {
       selectedTopics.value = [];
       customTopics.value = '';
+      topicInstruction.value = '';
+      aiTopics.value = [];
+      topicsSource.value = 'headings';
+      topicError.value = null;
     }
     notePath.value = path;
   },

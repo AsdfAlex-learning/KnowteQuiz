@@ -312,6 +312,10 @@ fn build_router_with_lan(state: Arc<AppState>, dist_dir: &Path, lan: bool) -> Ro
             post(mistakes::mark_mistake_reviewed_handler),
         )
         .route("/api/quiz/generate", post(quiz::generate_quiz_handler))
+        .route(
+            "/api/quiz/knowledge-points",
+            post(quiz::extract_knowledge_points_handler),
+        )
         .route("/api/quiz/diagnose", post(quiz::submit_diagnosis_handler))
         .route(
             "/api/quiz/diagnose/:session_id/follow_up",

@@ -140,6 +140,9 @@ function notePathFrom(prompt) {
 }
 
 function completionContent(prompt) {
+  if (prompt.includes('Read the note below and list the concrete knowledge points')) {
+    return JSON.stringify({ topics: ['Ownership', 'Borrowing'] });
+  }
   if (prompt.includes('Build a factual digest of one note')) {
     return JSON.stringify(digestResponse());
   }
