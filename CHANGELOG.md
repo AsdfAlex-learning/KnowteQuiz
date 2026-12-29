@@ -7,6 +7,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0-preview.1] - 2026-12-29
+
+First public preview release.
+
 ### Added
 
 - Tag-driven release workflow that builds macOS (universal), Linux and Windows
@@ -94,5 +98,6 @@ First public release.
 - Local-first storage with backup/restore and LLM run observability.
 - Dual runtime: Tauri desktop app and standalone Axum web server.
 
-[Unreleased]: https://github.com/AsdfAlex-learning/KnowteQuiz/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/AsdfAlex-learning/KnowteQuiz/compare/v1.0.0-preview.1...HEAD
+[1.0.0-preview.1]: https://github.com/AsdfAlex-learning/KnowteQuiz/releases/tag/v1.0.0-preview.1
 [1.0.0]: https://github.com/AsdfAlex-learning/KnowteQuiz/releases/tag/v1.0.0

@@ -18,14 +18,18 @@ Maintainer checklist for cutting a public release.
 
 ## Cut the release
 
+Preview versions use a semver prerelease tag (for example `v1.0.0-preview.1`);
+stable versions use `vX.Y.Z`.
+
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.0.0-preview.1
+git push origin v1.0.0-preview.1
 ```
 
 The `Release` workflow (`.github/workflows/release.yml`) builds macOS
 (universal), Linux and Windows bundles and uploads them to a **draft** GitHub
-Release. The tag must match `package.json` or the workflow fails.
+Release. Tags containing `-` are marked as prereleases. The tag must match
+`package.json` or the workflow fails.
 
 - [ ] Draft release contains `.dmg`, `.AppImage`/`.deb`, `.msi`/`.exe` (or the
       formats enabled in `src-tauri/tauri.conf.json`)

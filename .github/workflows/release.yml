@@ -1,8 +1,9 @@
 name: Release
 
-# Tag-driven release: `git tag v1.0.0 && git push origin v1.0.0` builds the
-# desktop installers for macOS, Linux and Windows and uploads them to a draft
-# GitHub Release. Publish the draft after checking the artifacts.
+# Tag-driven release: `git tag v1.0.0-preview.1 && git push origin v1.0.0-preview.1`
+# builds the desktop installers for macOS, Linux and Windows and uploads them to
+# a draft GitHub Release. Tags containing `-` (e.g. preview/rc) are marked as
+# prereleases. Publish the draft after checking the artifacts.
 #
 # Signing is optional: when the secrets below are configured, Tauri signs and
 # notarizes the bundles; when they are absent the workflow still produces
@@ -93,5 +94,5 @@ jobs:
 
             macOS builds are notarized only when the signing secrets are configured; otherwise allow the app in System Settings → Privacy & Security on first launch.
           releaseDraft: true
-          prerelease: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
           args: ${{ matrix.args }}

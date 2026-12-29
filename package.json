@@ -1,7 +1,7 @@
 {
   "name": "knowtequiz",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.0-preview.1",
   "description": "Local-first Markdown quiz app with AI-powered blind-spot diagnosis",
   "license": "MIT",
   "repository": {
